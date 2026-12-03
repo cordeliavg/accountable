@@ -45,6 +45,8 @@ test("an organization's page shows its contacts and deals, and adds linked ones"
   await dealForm.getByLabel("Value (US dollars)").fill("9000");
   await dealForm.getByRole("button", { name: "Add deal" }).click();
   await expect(deals.getByRole("link", { name: "Depot scanners" })).toBeVisible();
+  // Record pages show cents (R40).
+  await expect(deals.getByRole("listitem").filter({ hasText: "Depot scanners" })).toContainText("$9,000.00");
 });
 
 test("a contact's page shows the organization, deals and timeline", async ({ page }) => {
@@ -54,6 +56,7 @@ test("a contact's page shows the organization, deals and timeline", async ({ pag
   await expect(page.getByRole("region", { name: "Details" }).getByRole("link", { name: "Halden Logistics" })).toBeVisible();
   const deals = page.getByRole("region", { name: /Deals/ });
   await expect(deals.getByRole("link", { name: "Route planning, year 2" })).toBeVisible();
+  await expect(deals.getByRole("listitem").first()).toContainText(/\$[\d,]+\.\d{2}/); // cents (R40)
   await expect(page.getByRole("list", { name: "Timeline" }).getByText(/Became a customer: .* won/)).toBeVisible();
   await page.getByRole("region", { name: "Details" }).getByRole("link", { name: "Halden Logistics" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Halden Logistics" })).toBeVisible();

@@ -100,7 +100,7 @@ export function OrganizationPage() {
                     </div>
                     <div className="rt">
                       {d.late ? <LateBadge /> : null}
-                      <Money cents={d.value_cents} />
+                      <Money cents={d.value_cents} withCents />
                       <StagePill stage={d.stage} />
                     </div>
                   </li>

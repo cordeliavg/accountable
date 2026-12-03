@@ -11,6 +11,7 @@ from accountable.db import contacts, deals, organizations
 from accountable.records import get_row
 from accountable.rules import stages
 from accountable.rules.timeline import deal_timeline, iso_date, iso_time
+from accountable.search import fold
 from accountable.schemas import DealIn, DealPatch, MoveIn, Stage, check_required
 
 router = APIRouter(prefix="/api/deals", tags=["deals"])
@@ -18,6 +19,8 @@ router = APIRouter(prefix="/api/deals", tags=["deals"])
 org = organizations.alias("o")
 person = contacts.alias("p")
 STAGE_ORDER = case(stages.ORDER, value=deals.c.stage)
+# The stage as its folded name ("negotiation"), so the search finds the Stage column (R7).
+STAGE_TEXT = case({s.key: fold(s.name) for s in stages.STAGES}, value=deals.c.stage)
 SORTS = {
     "name": deals.c.name_key,
     "organization": org.c.name_key,
@@ -66,7 +69,7 @@ def list_deals(
     page_size: PageSize = 25,
 ):
     query = select(*DEAL_COLUMNS).select_from(DEAL_JOINS)
-    where = search_clause(q, [deals.c.search_text, org.c.name_key, person.c.name_key])
+    where = search_clause(q, [deals.c.search_text, org.c.name_key, person.c.name_key, STAGE_TEXT])
     if where is not None:
         query = query.where(where)
     if stage:

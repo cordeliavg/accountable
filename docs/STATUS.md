@@ -170,3 +170,12 @@ A third review of `mvp` against `main` found one Important bug and four smaller 
 spec.md section 10 records the close-date rule.
 
 `npm run typecheck` and `npm test` pass: 244 backend, 63 frontend and 37 end-to-end tests.
+
+## 2026-12-03: Fourth review's fixes
+
+A fourth review of `mvp` against `main` found one Important bug and two smaller spec mismatches. Security found nothing. Each fix has a test that failed before it:
+- **Important: two saves at the same moment, and the second failed (R3).** Every save reads before it writes. Each request's transaction started with a plain `BEGIN`, and with SQLite in WAL mode such a transaction can't switch to writing once another save has finished in between. It failed at once with `database is locked`, and the user got a 500 ("nothing was saved"). On a real server with a throwaway database, 25 of 50 edits sent two at a time failed, and 69 of 80 sent sixteen at a time. A request that may write (POST, PATCH, PUT, DELETE) now starts with `BEGIN IMMEDIATE`, so the second save waits for the first instead of failing. Reads keep a plain `BEGIN` and never wait (`IMMEDIATE` in `db.py`, `get_conn` in `api/common.py`). The same probe now gets 0 failures (50 of 50, 80 of 80). `backend/tests/test_concurrency.py` runs two overlapping saves through the app's own `get_conn`, and checks that a read made during a save doesn't wait for it. The tests never saw this before because Playwright runs one test at a time.
+- **The search skipped the Stage and Status columns (R7).** Typing "won" in Deals or "customer" in Contacts said "No results". The Deals search now also matches the stage's name, and the Contacts search the status (`api/deals.py`, `api/contacts.py`; `test_search.py`). The speed test still passes at R42 size.
+- **Linked deals on organization and contact pages showed whole dollars (R40).** Record pages show cents, so these lists now do too (`OrganizationPage.tsx`, `ContactPage.tsx`; `e2e/contacts.spec.ts`).
+
+`npm run typecheck` and `npm test` pass: 247 backend, 63 frontend and 37 end-to-end tests.

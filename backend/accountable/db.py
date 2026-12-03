@@ -125,6 +125,10 @@ settings = Table(
 )
 
 
+# The execution option that makes a connection's transactions start with BEGIN IMMEDIATE.
+IMMEDIATE = "accountable_begin_immediate"
+
+
 def make_engine(path: Path) -> Engine:
     """An engine for the SQLite file at `path`, with foreign keys on and WAL mode."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -146,6 +150,11 @@ def make_engine(path: Path) -> Engine:
 
     @event.listens_for(engine, "begin")
     def _on_begin(conn):
-        conn.exec_driver_sql("BEGIN")
+        # A transaction that may write starts with BEGIN IMMEDIATE, which takes the write
+        # lock at once (waiting up to `timeout` for another save). With a plain BEGIN, a
+        # save that reads first fails with "database is locked" if another save
+        # finished in between (WAL mode). Reads keep a plain BEGIN, so they never wait.
+        immediate = conn.get_execution_options().get(IMMEDIATE, False)
+        conn.exec_driver_sql("BEGIN IMMEDIATE" if immediate else "BEGIN")
 
     return engine

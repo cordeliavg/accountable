@@ -62,7 +62,9 @@ def list_contacts(
         contacts.c.created_at,
         org.c.name.label("organization_name"),
     ).select_from(contacts.outerjoin(org, org.c.id == contacts.c.organization_id))
-    where = search_clause(q, [contacts.c.search_text, org.c.name_key])
+    # The status keys are their names in lower case ("customer"), so the search finds
+    # the Status column as it reads (R7).
+    where = search_clause(q, [contacts.c.search_text, org.c.name_key, contacts.c.status])
     if where is not None:
         query = query.where(where)
     if status:

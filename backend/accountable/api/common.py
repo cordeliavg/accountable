@@ -10,6 +10,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.sql import Select
 
 from accountable import clock
+from accountable.db import IMMEDIATE
 from accountable.errors import ValidationFailed
 from accountable.rules.stages import OPEN_STAGES
 from accountable.search import fold
@@ -17,10 +18,19 @@ from accountable.search import fold
 PAGE_SIZE = 25
 
 
+READ_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+
+
 def get_conn(request: Request) -> Iterator[Connection]:
-    """One short transaction per request, committed before the response is sent."""
-    with request.app.state.engine.begin() as conn:
-        yield conn
+    """One short transaction per request, committed before the response is sent.
+
+    A request that may write takes the write lock when it starts, so two saves at once
+    run one after the other instead of the second failing (R3). Reads don't wait.
+    """
+    with request.app.state.engine.connect() as conn:
+        conn.execution_options(**{IMMEDIATE: request.method not in READ_METHODS})
+        with conn.begin():
+            yield conn
 
 
 Conn = Annotated[Connection, Depends(get_conn, scope="function")]

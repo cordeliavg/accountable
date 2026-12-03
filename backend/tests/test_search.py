@@ -53,3 +53,17 @@ def test_search_treats_wildcards_as_text(client):
     assert found(client, "/api/organizations", "100%") == ["100% Organic"]
     assert found(client, "/api/organizations", "%") == ["100% Organic"]
     assert found(client, "/api/organizations", "_") == []
+
+
+def test_search_matches_the_stage_and_status_columns(client):
+    """R7: the search matches any text column, including Stage on Deals and Status on Contacts."""
+    org = make_org(client, "Acme")
+    make_deal(client, "Rollout", organization_id=org["id"], stage="won")
+    make_deal(client, "Pilot", organization_id=org["id"], stage="negotiation")
+    make_contact(client, "Ana Lopez", status="customer")
+    make_contact(client, "Ben Ortiz", status="lead")
+    assert found(client, "/api/deals", "won") == ["Rollout"]
+    assert found(client, "/api/deals", "NEGOTIATION") == ["Pilot"]
+    assert found(client, "/api/deals", "acme won") == ["Rollout"]  # every word, across columns
+    assert found(client, "/api/contacts", "customer") == ["Ana Lopez"]
+    assert found(client, "/api/contacts", "lead") == ["Ben Ortiz"]
