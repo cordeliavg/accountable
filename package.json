@@ -23,7 +23,8 @@
     "lint:frontend": "eslint frontend",
     "lint:backend": "uv run ruff check backend",
     "typecheck:backend": "uv run ty check",
-    "secrets": "gitleaks git --no-banner --redact . && gitleaks dir --no-banner --redact ."
+    "secrets": "gitleaks git --no-banner --redact . && gitleaks dir --no-banner --redact .",
+    "prepare": "lefthook install"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -33,6 +34,7 @@
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
+    "lefthook": "^2.2.4",
     "prettier": "^3.10.2",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0"

@@ -1,0 +1,41 @@
+# Git hooks (lefthook). `npm install` installs them, through the `prepare` script.
+# pre-commit: formats the staged files and stages the result, then runs lint, types and
+# gitleaks. The tests are left to `npm run check`, so a commit stays quick.
+# Skip once with `git commit --no-verify` or `LEFTHOOK=0 git commit`.
+
+glob_matcher: doublestar
+
+pre-commit:
+  piped: true # format first; the checks then see the formatted files
+  jobs:
+    - name: format
+      group:
+        parallel: true
+        jobs:
+          - name: prettier
+            glob: "frontend/**/*"
+            run: npx prettier --write --ignore-unknown {staged_files}
+            stage_fixed: true
+          - name: ruff format
+            glob: "backend/**/*.py"
+            run: uv run ruff format {staged_files}
+            stage_fixed: true
+
+    - name: checks
+      group:
+        parallel: true
+        jobs:
+          - name: eslint
+            glob: "frontend/**/*.{ts,tsx}"
+            run: npx eslint {staged_files}
+          - name: ruff check
+            glob: "backend/**/*.py"
+            run: uv run ruff check {staged_files}
+          - name: tsc
+            glob: "frontend/**/*"
+            run: npm run --silent typecheck
+          - name: ty
+            glob: ["backend/**/*.py", "pyproject.toml"]
+            run: uv run ty check
+          - name: gitleaks
+            run: gitleaks git --pre-commit --staged --redact --no-banner .

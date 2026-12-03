@@ -22,6 +22,11 @@ Update `docs/STATUS.md` when you finish a piece of work
 - `npm run check:quick` runs the same without the end-to-end tests, for quick turns while working. `npm run format` fixes the formatting (Prettier and ruff format).
 - gitleaks is a separate program, not an npm package: install it once (`brew install gitleaks` on a Mac).
 
+## Hooks
+
+- **Git pre-commit (lefthook, `lefthook.yml`):** formats the staged files with Prettier and ruff format and stages the result, then runs ESLint and ruff check on the staged files, tsc and ty, and gitleaks on the staged changes. No tests, so it stays quick. `npm install` installs it (the `prepare` script). Fix what it finds rather than skipping it with `--no-verify`.
+- **Claude Code (`.claude/settings.json`, scripts in `.claude/hooks/`):** when Claude finishes a turn, `check-on-stop.mjs` runs `npm run check:quick` and sends any failure back to fix. It blocks the stop once, then lets Claude stop, so it can't loop. `protect-env.mjs` blocks any edit to a `.env` file.
+
 ## Testing
 
 - `npm test` runs every test: pytest (backend), Vitest (frontend), then Playwright (end-to-end, in the installed Chrome). It runs all three even if one fails, prints a summary, and exits with 1 if any test failed.

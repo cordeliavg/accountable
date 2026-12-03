@@ -218,6 +218,36 @@ What the checks found, all fixed without changing a rule or adding an ignore:
 
 `npm run check` passes: 247 backend tests at 93.20% coverage, 131 frontend tests (statements 92.95%, branches 85.74%, functions 93.64%, lines 93.48%) and 37 end-to-end tests.
 
+## 2026-12-03: Hooks
+
+- **Git pre-commit, with lefthook** (`lefthook.yml`; `npm install` installs it through the `prepare` script, because npm no longer runs lefthook's own install script without approval).
+  - It formats the staged files (Prettier for `frontend/`, ruff format for `backend/`) and stages the result.
+  - Then it runs, side by side, ESLint and ruff check on the staged files, tsc and ty, and `gitleaks git --pre-commit --staged`. Each job runs only when matching files are staged.
+  - No tests. A commit of one frontend and one backend file took 3 s.
+- **Claude Code Stop hook** (`.claude/hooks/check-on-stop.mjs`): when Claude finishes a turn it runs `npm run check:quick`.
+  - On a failure it exits with 2, which blocks the stop and sends Claude each failed step's output (its last 60 lines) and the summary.
+  - When Claude stops again after fixing (`stop_hook_active`), it lets it stop without running anything, so it blocks at most once in a row.
+- **Claude Code PreToolUse hook** (`.claude/hooks/protect-env.mjs`): blocks Edit, Write, MultiEdit and NotebookEdit on any file named `.env`.
+  - For Bash it looks at each simple command, leaving out heredoc bodies, which are data. It blocks a `>` or `>>` redirect into `.env`, or a command that changes files (tee, `sed -i`, cp, mv, rm, truncate and the like) and names `.env`.
+  - This is pattern matching, so a write built some other way, such as a script that opens the file, gets past it.
+  - `.env.example` is not affected. The existing `Read(./.env)` deny rule still applies.
+
+How each was tested:
+- **pre-commit**, in a throwaway clone with the current work (`git clone` plus the working tree, never in this repo):
+  - Badly formatted TypeScript and Python were committed formatted.
+  - An unused variable and an unused import were refused (ESLint, tsc, ruff), and so were type errors (tsc, ty) and a made-up GitHub token (gitleaks). None of the refused commits was made.
+  - With part of a file staged, the commit took only the staged part, and the unstaged part was kept.
+  - A docs-only commit skipped every job but gitleaks.
+- **Stop hook**, run with sample hook input:
+  - With `stop_hook_active: true` it exited 0 at once.
+  - On this repo, which passes, it ran the check (28 s) and exited 0.
+  - In the clone, with an unused variable and an unused import planted, it exited 2. Claude would have received the four failed steps (ESLint, ruff format, ruff check, tsc) and the summary.
+- **.env hook:**
+  - 28 sample inputs: every edit and write of `.env` was blocked, including through a heredoc and after `&&`. `.env.example`, `.envrc`, `git check-ignore .env`, reads and docs text that mentions `.env` were allowed.
+  - In this session it went live as soon as it was saved and blocked a Bash command that wrote `.env`.
+  - Its first version matched across the whole command, so it also blocked a docs edit whose text mentioned `.env` and `rm`. It now checks each simple command and skips heredoc bodies.
+  - A live Write of `.env` was refused first by the older `Read(./.env)` deny rule, so the hook's file-tool branch is tested with sample inputs only.
+
 ## Ideas for later
 
 - Import organizations, contacts and deals from an Excel or CSV file laid out in set columns (a template to download), so a team moving off spreadsheets doesn't retype its records. Import is out of the MVP (intent.md, spec R6).
