@@ -13,6 +13,7 @@ from accountable.db import make_engine
 from accountable.main import create_app
 from accountable.migrate import upgrade
 from accountable.seed import volume
+from conftest import LOCAL
 
 LIMIT_SECONDS = 1.0
 
@@ -25,7 +26,7 @@ def big_client(tmp_path_factory):
     with engine.begin() as conn:
         volume.fill(conn, clock.today(), clock.now())
     engine.dispose()
-    with TestClient(create_app(Settings(db_path=path, api_port=0, test_mode=False))) as client:
+    with TestClient(create_app(Settings(db_path=path, api_port=0, test_mode=False)), base_url=LOCAL) as client:
         yield client
 
 

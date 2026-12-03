@@ -104,7 +104,7 @@ That way the build can stop and pick up again at any phase. Tests are written al
 1. Add the root `package.json` with workspaces and scripts, `pyproject.toml`, and the Vite, React and TypeScript app in `frontend/`.
 2. Build a FastAPI app with `GET /api/health`, and a frontend page that calls it through the Vite proxy.
 3. Make `npm run dev` start both with `concurrently`, using `uv run uvicorn`. The first time, `uv run` installs the Python packages by itself, so setup is `npm install` and nothing else.
-4. Make `npm test` run pytest, then Vitest, then Playwright, stopping at the first failure. Each gets one trivial test, including a Playwright test that opens the page with no console errors.
+4. Make `npm test` run pytest, then Vitest, then Playwright. Each gets one trivial test, including a Playwright test that opens the page with no console errors. *Changed after the build, at the owner's request (2026-12-02):* `npm test` runs all three even when one fails, prints a summary, and exits with 1 if any failed (`scripts/test.mjs`). Vitest and Playwright fail on a leftover `.only`.
 5. Add the design tokens, the `@fontsource` fonts and the top bar, with empty pages for the five sections.
 
 **Done when:**
@@ -235,7 +235,7 @@ Each risk says what could go wrong, the evidence where there is some, and what t
 19. **SQLite limits.** ALTER TABLE is limited, and only one writer works at a time.
     *Plan:* Alembic in batch mode, WAL mode, and one short transaction per request. The speed test checks R42.
 20. **No sign-in, so the data must stay on this computer.** A server listening on every network address would show the data to anyone on the same Wi-Fi.
-    *Plan:* Uvicorn and Vite listen on 127.0.0.1 only. A backend test checks the dev command's host.
+    *Plan:* Uvicorn and Vite listen on 127.0.0.1 only. A backend test checks the dev command's host. *Added after the review (2026-12-03):* the API also answers only requests made to `127.0.0.1` or `localhost`, so a page on another site can't reach it by pointing its own domain at this computer (DNS rebinding). `test_security.py` checks it.
 21. **Tests touching the user's data, or each other's.**
     *Plan:* Playwright starts its own servers on their own ports, with a temporary database, so it never opens `data/accountable.db`. It runs one worker, and each file starts with `/api/test/reset`. That endpoint exists only with `ACCOUNTABLE_TEST=1`, and a backend test proves it returns 404 without it. Running tests in parallel can come later, as the course suggests.
 22. **The dashed current month in Recharts.** Recharts gives each line one dash style.

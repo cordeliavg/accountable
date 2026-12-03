@@ -242,6 +242,7 @@ Added during the build:
 - `GET /api/deals` also takes `stage`, and `GET /api/contacts` also takes `organization_id` (for the deal form's main-contact list).
 - `POST /api/{kind}/{id}/delete` also takes `dry_run: true`, which returns what the choice would delete without doing it, so the dialog never works out a delete's effect itself.
 - `POST /api/test/reset` puts the sample data back. It exists only when `ACCOUNTABLE_TEST=1`.
+- The API answers only requests made to `127.0.0.1` or `localhost`, on any port. Any other name in the `Host` header gets a 400 with the code `invalid_host` and no data, so a page on another site can't reach the data by pointing its own domain at this computer (DNS rebinding). Vite's dev server refuses other names too.
 - Lists answer `{items, total, page, page_size}`.
 
 The rules about stages, deletes and timelines live in the backend, in one module per area, so the API and any future client share them. The frontend never works out a stage's probability or a delete's effect by itself.
@@ -430,9 +431,9 @@ Dates are stored relative to the day of seeding, as offsets in days. That way th
 | 7. Sharp, on-brand, stunning dashboard | Section 5 and the chosen mockup |
 | 8. Used end to end in a real browser, no console errors | Section 8, plus a person using the app |
 
-## 10. Decisions taken in the build, for the owner to confirm
+## 10. Decisions taken in the build, confirmed by the owner
 
-`docs/plan.md` proposed these to fill gaps in this spec (its Risks 1 to 6). The build follows them; the owner hasn't confirmed them yet.
+`docs/plan.md` proposed these to fill gaps in this spec (its Risks 1 to 6). The build follows them, and the owner confirmed all six on 2026-12-03.
 
 1. **The funnel and deals that skipped a stage.** A deal counts at every open stage up to the furthest it reached. A won deal counts at every open stage and at Won. A lost deal counts up to the stage it was lost from. So the funnel always narrows.
 2. **Probability in the edit form.** Changing the stage in the form fills in that stage's default, which the user can still change. If a request changes the stage and sends a probability different from the deal's old one, the typed probability is kept; otherwise the default applies. Won and Lost are locked at 100% and 0%. The same rule applies to a close date typed in the same edit as a move to Won or Lost.

@@ -180,6 +180,9 @@ def update_activity(conn: Connection, activity_id: int, changes: dict[str, Any])
     values = {k: changes[k] for k in ACTIVITY_FIELDS if k in changes}
     if "kind" in values and values["kind"] not in USER_ACTIVITY_KINDS:
         raise ValidationFailed({"kind": "Choose note, call or email"})
+    if "follow_up_done" in values and values["follow_up_done"] is None:
+        # The column can't be empty: a null means "no change", as for a contact's status.
+        values.pop("follow_up_done")
     if "occurred_at" in values:
         if values["occurred_at"] is None:
             values.pop("occurred_at")

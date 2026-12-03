@@ -10,7 +10,9 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from accountable.api import mount
 from accountable.config import Settings, get_settings
@@ -25,6 +27,40 @@ log = logging.getLogger("accountable")
 
 def error_body(code: str, message: str, fields: dict[str, str] | None = None) -> dict:
     return {"error": {"code": code, "message": message, "fields": fields or {}}}
+
+
+LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost"})
+
+
+def host_name(header: str) -> str:
+    """The name in a Host header, lower case and without its port ("[::1]:8000" gives "::1")."""
+    header = header.strip().lower()
+    if header.startswith("["):
+        end = header.find("]")
+        return header[1:end] if end > 0 else ""
+    return header.split(":", 1)[0]
+
+
+class LocalHostsOnly:
+    """Answers only requests made to this computer's own names (Risk 20).
+
+    There's no sign-in, so a page on another site must not reach the data by pointing
+    its own domain at 127.0.0.1 (DNS rebinding). The browser sends the name it used in
+    the Host header, and Vite's proxy passes it on unchanged.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] in ("http", "websocket") and host_name(Headers(scope=scope).get("host", "")) not in LOCAL_HOSTS:
+            response = JSONResponse(
+                error_body("invalid_host", "Accountable only answers on this computer. Open it at http://localhost:5173."),
+                status_code=400,
+            )
+            await response(scope, receive, send)
+            return
+        await self.app(scope, receive, send)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -46,6 +82,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="Accountable", lifespan=lifespan)
     app.state.settings = settings
+    app.add_middleware(LocalHostsOnly)
 
     @app.get("/api/health")
     def health() -> dict:

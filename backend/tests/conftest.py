@@ -16,6 +16,8 @@ from accountable import records
 from accountable.rules import stages
 
 TODAY = date(2026, 12, 2)  # a Wednesday
+# Test clients call the API as the browser does, by this computer's own address.
+LOCAL = "http://127.0.0.1"
 NOW = datetime(2026, 12, 2, 15, 0, 0)  # UTC
 
 
@@ -100,7 +102,7 @@ def client(db_path):
     from accountable.main import create_app
 
     app = create_app(Settings(db_path=db_path, api_port=0, test_mode=True))
-    with TestClient(app) as test_client:
+    with TestClient(app, base_url=LOCAL) as test_client:
         yield test_client
 
 

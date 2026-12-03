@@ -97,6 +97,7 @@ Also fixed: sample notes on a deal with no main contact began "the team wants…
 - The deal form's main-contact list shows the first 50 contacts of the chosen organization.
 - Expected revenue is rounded to whole cents once per column and once for the board, so a column's figures can differ from the board's by a cent.
 - Times in the sample data are in UTC; the app shows them in the computer's time zone.
+- The app opens only at http://localhost:5173 or http://127.0.0.1:5173. Any other name for this computer, such as its network name, gets "Accountable only answers on this computer" (added after the 2026-12-03 review).
 
 ### Ideas (not built, per R6 and plan Risk 24)
 
@@ -129,3 +130,20 @@ All are fixed, and `docs/screenshots/` has new captures. Left as they are on pur
 - The search box keeps its icon.
 
 `npm test` passes: 227 backend, 56 frontend and 36 end-to-end tests.
+
+## 2026-12-03: Review, its fixes, and the build's decisions confirmed
+
+**Review.** `mvp` was reviewed against `main` with the review policy, in its three passes: bugs, security, and spec.md and plan.md. It found one Important problem, one smaller one, a plan out of date and six decisions waiting for the owner. Checked and sound:
+- **Security:** both servers listen only on 127.0.0.1, the reset endpoint exists only in test mode, and database queries use parameters. There's no raw HTML in the frontend, errors don't send internal details to the browser, and `.env` and `data/` stay out of git. A cross-site form or `text/plain` request can't write anything (422).
+- **Rules and screens:** the stage rules, card order, deletes, dashboard figures, timelines, the board's move and rollback, and the data hooks.
+- **API:** every endpoint matches spec section 4.
+
+**Fixes.** Each got a test that failed before the fix:
+- **DNS rebinding (Important):** the API answered whatever site name a request claimed, so a page on another site could point its own domain at 127.0.0.1 and read or change every record. A request claiming `Host: attacker.example` got all 25 contacts with their emails. The API now answers only to `127.0.0.1` and `localhost`, on any port. Any other name gets a 400 with the code `invalid_host` and no data (`LocalHostsOnly` in `backend/accountable/main.py`). `backend/tests/test_security.py` checks reads, writes, the health check and the accepted names. Checked with the real servers too: the app through Vite and the API direct still answer, and `Host: attacker.example` gets the 400 for reads and writes. Vite's port 5173 already refused other names. The backend tests now call the API as `http://127.0.0.1`, as the browser does (`LOCAL` in `conftest.py`). spec.md's API notes and plan.md's Risk 20 describe the rule.
+- **An activity edit could fail with a 500:** `{"follow_up_done": null}` hit the database's NOT NULL rule. A null now means "no change", as it already did for a contact's status. Only a direct API call could send it; the app's forms always send `true` or `false`.
+- **plan.md out of date:** step 4 said `npm test` stops at the first failure. It now says the suite runs everything, as changed at the owner's request on 2026-12-02.
+- **The review policy's file name:** it was in git as `docs/review.md`, but the course and the review prompt use `docs/REVIEW.md`, which a case-sensitive system wouldn't find. It's now `docs/REVIEW.md`, renamed with `git mv`, so git records the new name and the rename is already staged.
+
+**Decisions confirmed.** The owner confirmed the six decisions in spec section 10, now headed as confirmed: the funnel rule, the probability typed during a stage change, deals created at Won or Lost, the stage filter behind "View all in Deals", `npm install` once, and a click opening a card.
+
+`npm run typecheck` and `npm test` pass: 238 backend, 56 frontend and 36 end-to-end tests.

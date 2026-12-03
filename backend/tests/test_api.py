@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from accountable.config import Settings
 from accountable.main import create_app
-from conftest import TODAY, error_of
+from conftest import LOCAL, TODAY, error_of
 
 
 def make_org(client, name="Acme", **fields):
@@ -246,6 +246,18 @@ def test_activity_log_edit_and_delete(client):
     assert client.delete(f"/api/activities/{activity['id']}").status_code == 404
 
 
+def test_a_blank_follow_up_done_changes_nothing(client):
+    """The column can't be empty, so a null from the API is ignored, as for a contact's status."""
+    ana = make_contact(client, "Ana")
+    activity = client.post(
+        "/api/activities", json={"kind": "note", "description": "Noted", "contact_id": ana["id"], "follow_up_done": True}
+    ).json()
+    response = client.patch(f"/api/activities/{activity['id']}", json={"follow_up_done": None, "description": "Edited"})
+    assert response.status_code == 200, response.text
+    assert response.json()["follow_up_done"] is True
+    assert response.json()["description"] == "Edited"
+
+
 def test_activity_on_a_deal_with_the_box_unticked(client):
     ana = make_contact(client, "Ana")
     deal = make_deal(client, "Rollout", main_contact_id=ana["id"])
@@ -335,7 +347,7 @@ def test_winning_a_deal_shows_on_the_dashboard(seeded_client):
 
 def test_reset_is_not_there_without_the_test_switch(db_path):
     app = create_app(Settings(db_path=db_path, api_port=0, test_mode=False))
-    with TestClient(app) as plain:
+    with TestClient(app, base_url=LOCAL) as plain:
         response = plain.post("/api/test/reset")
     assert response.status_code == 404
 

@@ -16,12 +16,13 @@ from fastapi.testclient import TestClient
 from accountable.config import HOST, ROOT, Settings
 from accountable.db import make_engine, metadata
 from accountable.main import create_app
+from conftest import LOCAL
 
 BACKEND = Path(__file__).resolve().parents[1]
 
 
 def start(path):
-    return TestClient(create_app(Settings(db_path=path, api_port=0, test_mode=False)))
+    return TestClient(create_app(Settings(db_path=path, api_port=0, test_mode=False)), base_url=LOCAL)
 
 
 def test_a_new_database_is_created_and_filled_on_first_start(tmp_path):

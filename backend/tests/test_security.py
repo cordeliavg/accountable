@@ -1,0 +1,38 @@
+"""The API answers only to this computer's own names (Risk 20).
+
+There's no sign-in, so a web page on another site must not be able to reach the data
+by pointing its own domain at 127.0.0.1 (DNS rebinding). The Host header says which
+name the browser used; only 127.0.0.1 and localhost are accepted, on any port.
+"""
+
+import pytest
+
+from conftest import error_of
+
+
+@pytest.mark.parametrize("host", ["attacker.example", "attacker.example:8000", "127.0.0.1.attacker.example", "evil-localhost"])
+def test_a_foreign_host_is_refused_with_no_data(seeded_client, host):
+    response = seeded_client.get("/api/contacts", headers={"Host": host})
+    assert response.status_code == 400
+    error = error_of(response)
+    assert error["code"] == "invalid_host"
+    assert "@" not in response.text  # no contact emails in the answer
+
+
+def test_a_foreign_host_cannot_change_anything(seeded_client):
+    before = seeded_client.get("/api/organizations").json()["total"]
+    response = seeded_client.post("/api/organizations", json={"name": "Planted"}, headers={"Host": "attacker.example"})
+    assert response.status_code == 400
+    assert seeded_client.get("/api/organizations").json()["total"] == before
+
+
+@pytest.mark.parametrize("host", ["127.0.0.1:8000", "localhost:5173", "LOCALHOST", "127.0.0.1"])
+def test_this_computers_own_names_are_accepted(seeded_client, host):
+    response = seeded_client.get("/api/contacts", headers={"Host": host})
+    assert response.status_code == 200
+    assert response.json()["total"] > 0
+
+
+def test_the_health_check_also_needs_a_local_host(seeded_client):
+    assert seeded_client.get("/api/health", headers={"Host": "attacker.example"}).status_code == 400
+    assert seeded_client.get("/api/health", headers={"Host": "localhost:8000"}).status_code == 200
