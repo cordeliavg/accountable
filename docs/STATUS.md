@@ -19,3 +19,7 @@ The owner liked B's structure and charts with A's look and colors, so a fourth m
 ## 2026-12-02: Mockup chosen
 
 The owner chose mockup D (B's structure and charts in A's look), after the empty drop box was removed from its board. `docs/spec.md` now describes D's dashboard and pipeline, records the choice and the reasons, and adds R43 (search on the board). Next: the plan.
+
+## 2026-12-02: Plan written
+
+`docs/plan.md` lists the files that change, seven phases of work (skeleton, backend rules and sample data, API, tables and record pages, pipeline, dashboard, finish), 24 risks and the tests that prove each requirement and risk. A second review added six proposals for gaps in the spec: the funnel's rule for deals that skipped a stage, probability edited along with the stage, deals created at Won or Lost, a stage filter on Deals, the one-time `npm install`, and clicking a card. The owner should confirm them, and they go into `docs/spec.md` before Phase 2. No code yet.
