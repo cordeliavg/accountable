@@ -4,6 +4,7 @@
   edit also typed a different probability (Risk 2). Won and Lost are always 100 and 0.
 - Every change of stage adds a stage-change entry, stored as data {"from", "to"}.
 - Moving to Won or Lost sets the close date to today, unless the same edit typed one.
+  After that the date can be changed but not removed.
 - Moving to Won makes the main contact a customer, once.
 - Reopening keeps the close date and the customer status.
 - A deal created at Won or Lost is treated like a move, with one "Created in" entry.
@@ -192,6 +193,10 @@ def update_deal(conn: Connection, deal_id: int, changes: dict[str, Any]) -> None
         values["position"] = ordering.top_position(conn, new_stage, exclude_id=deal_id)
     elif new_stage in CLOSED_STAGES:
         values["probability"] = default_probability(new_stage)
+        if "close_date" in values and values["close_date"] is None:
+            # The board and the dashboard place a closed deal by its close date, so it
+            # can be changed but not removed (R25, R39).
+            raise ValidationFailed({"close_date": "Enter the date it closed"})
 
     merged = {**dict(deal), **values}
     values.update(_derived(merged), updated_at=clock.now())

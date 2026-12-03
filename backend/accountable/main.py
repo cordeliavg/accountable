@@ -49,13 +49,14 @@ class LocalHostsOnly:
     the Host header, and Vite's proxy passes it on unchanged.
     """
 
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(self, app: ASGIApp, web_port: int = 5173) -> None:
         self.app = app
+        self.message = f"Accountable only answers on this computer. Open it at http://localhost:{web_port}."
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] in ("http", "websocket") and host_name(Headers(scope=scope).get("host", "")) not in LOCAL_HOSTS:
             response = JSONResponse(
-                error_body("invalid_host", "Accountable only answers on this computer. Open it at http://localhost:5173."),
+                error_body("invalid_host", self.message),
                 status_code=400,
             )
             await response(scope, receive, send)
@@ -82,7 +83,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="Accountable", lifespan=lifespan)
     app.state.settings = settings
-    app.add_middleware(LocalHostsOnly)
+    app.add_middleware(LocalHostsOnly, web_port=settings.web_port)
 
     @app.get("/api/health")
     def health() -> dict:

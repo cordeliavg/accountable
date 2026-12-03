@@ -113,3 +113,13 @@ def test_activity_dates(client):
         client.post("/api/activities", json={"kind": "note", "description": "x", "contact_id": contact["id"], "follow_up_date": "soon"})
     )
     assert err["fields"] == {"follow_up_date": "Enter a date"}
+
+
+def test_a_won_deal_cant_be_saved_without_a_close_date(client, org_id):
+    deal = client.post(
+        "/api/deals", json={"name": "Closed", "organization_id": org_id, "value_cents": 500_000, "stage": "won"}
+    ).json()
+    response = client.patch(f"/api/deals/{deal['id']}", json={"close_date": None})
+    assert response.status_code == 422
+    assert error_of(response)["fields"] == {"close_date": "Enter the date it closed"}
+    assert client.get(f"/api/deals/{deal['id']}").json()["close_date"] == deal["close_date"]

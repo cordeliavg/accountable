@@ -2,6 +2,7 @@
 
 - ACCOUNTABLE_DB_PATH: the SQLite file (default data/accountable.db at the repo root).
 - ACCOUNTABLE_API_PORT: the API's port (default 8000).
+- ACCOUNTABLE_WEB_PORT: the web app's port (default 5173), named in messages.
 - ACCOUNTABLE_TEST: "1" mounts the test-only endpoints.
 """
 
@@ -19,6 +20,7 @@ class Settings:
     db_path: Path
     api_port: int
     test_mode: bool
+    web_port: int = 5173
 
 
 def get_settings() -> Settings:
@@ -30,4 +32,5 @@ def get_settings() -> Settings:
         db_path=db_path,
         api_port=int(os.environ.get("ACCOUNTABLE_API_PORT", "8000")),
         test_mode=os.environ.get("ACCOUNTABLE_TEST") == "1",
+        web_port=int(os.environ.get("ACCOUNTABLE_WEB_PORT", "5173")),
     )

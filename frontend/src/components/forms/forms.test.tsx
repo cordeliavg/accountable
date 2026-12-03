@@ -122,6 +122,68 @@ describe("forms (R12-R15, R21, R30, Concern 1, Risk 2)", () => {
     expect(await screen.findByText("Choose an organization")).toBeInTheDocument();
   });
 
+  const wonDeal = {
+    id: 3,
+    name: "Closed",
+    organization: { id: 1, name: "Acme" },
+    main_contact: null,
+    stage: "won" as const,
+    value_cents: 1000,
+    probability: 100,
+    close_date: "2026-12-01",
+  };
+
+  it("keeps a close date on a Won deal: it can change, but not be removed (review 2026-12-03)", async () => {
+    const { calls } = mockApi();
+    renderWithProviders(<DealForm open onOpenChange={() => {}} deal={wonDeal} />);
+    const closeDate = await screen.findByLabelText("Close date");
+    fireEvent.change(closeDate, { target: { value: "" } });
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Enter the date it closed")).toBeInTheDocument();
+    expect(calls.filter((c) => c.method === "PATCH")).toEqual([]);
+  });
+
+  it("moves an open deal with no close date to Won without asking for one: the server uses today", async () => {
+    const { calls } = mockApi(({ method, url, body }) =>
+      method === "PATCH" && url.pathname === "/api/deals/3" ? { body: { ...wonDeal, ...(body as object) } } : undefined,
+    );
+    const onOpenChange = vi.fn();
+    renderWithProviders(<DealForm open onOpenChange={onOpenChange} deal={{ ...wonDeal, stage: "new", probability: 10, close_date: null }} />);
+    await userEvent.selectOptions(await screen.findByLabelText("Stage"), "won");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(calls.find((c) => c.method === "PATCH")?.body).toMatchObject({ stage: "won", close_date: null });
+  });
+
+  it("gives back a hand-set probability when the stage goes back to the deal's own (R23)", async () => {
+    mockApi();
+    renderWithProviders(<DealForm open onOpenChange={() => {}} deal={{ ...wonDeal, stage: "negotiation", probability: 60, close_date: null }} />);
+    const stage = await screen.findByLabelText("Stage");
+    const probability = screen.getByLabelText("Probability (%)");
+    expect(probability).toHaveValue("60");
+    await userEvent.selectOptions(stage, "proposal");
+    expect(probability).toHaveValue("50");
+    await userEvent.selectOptions(stage, "negotiation");
+    expect(probability).toHaveValue("60");
+  });
+
+  it("lists every contact of the chosen organization as main contact, and none before one is chosen", async () => {
+    const people = Array.from({ length: 120 }, (_, i) => ({ id: i + 1, name: `Person ${i + 1}`, organization: { id: 1, name: "Acme" } }));
+    mockApi(({ url }) => {
+      if (url.pathname !== "/api/contacts") return undefined;
+      if (url.searchParams.get("organization_id") !== "1") return { body: { items: [], total: 0, page: 1, page_size: 100 } };
+      const page = Number(url.searchParams.get("page") ?? 1);
+      const size = Number(url.searchParams.get("page_size"));
+      return { body: { items: people.slice((page - 1) * size, page * size), total: people.length, page, page_size: size } };
+    });
+    renderWithProviders(<DealForm open onOpenChange={() => {}} />);
+    const mainContact = await screen.findByLabelText("Main contact");
+    expect(Array.from((mainContact as HTMLSelectElement).options).map((o) => o.text)).toEqual(["No main contact"]);
+    await userEvent.selectOptions(screen.getByLabelText("Organization"), "Acme");
+    expect(await screen.findByRole("option", { name: "Person 120" })).toBeInTheDocument();
+    expect((mainContact as HTMLSelectElement).options).toHaveLength(121);
+  });
+
   it("offers “Also show on the contact's timeline”, ticked, only on a deal with a main contact", async () => {
     mockApi();
     const { unmount } = renderWithProviders(

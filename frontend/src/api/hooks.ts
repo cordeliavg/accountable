@@ -1,6 +1,7 @@
 /** TanStack Query hooks for each endpoint. */
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { api, queryString } from "./client";
+import { toast } from "sonner";
+import { api, errorMessage, queryString } from "./client";
 import type {
   ActivityKind,
   Contact,
@@ -93,33 +94,33 @@ export function useDashboard(range: RangeKey | undefined) {
   });
 }
 
-/** Options for the organization and contact pickers in forms. */
+/** Every row of a list, 100 at a time (the most the API gives in one page). */
+async function allPages<T>(path: string, params: Record<string, string | number>): Promise<T[]> {
+  const first = await api<Page<T>>(`${path}${queryString({ ...params, page_size: 100 })}`);
+  const pages = Math.ceil(first.total / 100);
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(0, pages - 1) }, (_, i) =>
+      api<Page<T>>(`${path}${queryString({ ...params, page_size: 100, page: i + 2 })}`),
+    ),
+  );
+  return [first, ...rest].flatMap((p) => p.items);
+}
+
+/** Options for the organization picker in forms. */
 export function useOrganizationOptions() {
   return useQuery({
     queryKey: ["organizations", "options"],
-    queryFn: async () => {
-      const page = await api<Page<OrganizationRow>>(`/api/organizations${queryString({ page_size: 100, sort: "name" })}`);
-      const rest = Math.ceil(page.total / 100);
-      const more = await Promise.all(
-        Array.from({ length: Math.max(0, rest - 1) }, (_, i) =>
-          api<Page<OrganizationRow>>(`/api/organizations${queryString({ page_size: 100, sort: "name", page: i + 2 })}`),
-        ),
-      );
-      return [page, ...more].flatMap((p) => p.items.map((o) => ({ id: o.id, name: o.name })));
-    },
+    queryFn: async () =>
+      (await allPages<OrganizationRow>("/api/organizations", { sort: "name" })).map((o) => ({ id: o.id, name: o.name })),
   });
 }
 
-export function useContactSearch(q: string, organizationId?: number | null) {
+/** Every contact of one organization, for the deal form's main-contact list. None until one is chosen. */
+export function useOrganizationContacts(organizationId: number | null) {
   return useQuery({
-    queryKey: ["contacts", "search", q, organizationId ?? null],
-    queryFn: async () =>
-      (
-        await api<Page<ContactRow>>(
-          `/api/contacts${queryString({ q, page_size: 50, sort: "name", organization_id: organizationId ?? undefined })}`,
-        )
-      ).items,
-    placeholderData: keepPreviousData,
+    queryKey: ["contacts", "of", organizationId],
+    queryFn: () => allPages<ContactRow>("/api/contacts", { organization_id: organizationId!, sort: "name" }),
+    enabled: organizationId !== null,
   });
 }
 
@@ -236,7 +237,13 @@ export function useSaveRange() {
     mutationFn: (range: RangeKey) =>
       api<{ dashboard_range: RangeKey }>("/api/settings", { method: "PUT", body: { dashboard_range: range } }),
     onMutate: (range) => {
+      const previous = queryClient.getQueryData(["settings"]);
       queryClient.setQueryData(["settings"], { dashboard_range: range });
+      return { previous };
+    },
+    onError: (error, _range, context) => {
+      if (context?.previous) queryClient.setQueryData(["settings"], context.previous);
+      toast.error(`Couldn't save the range: ${errorMessage(error)}`);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["settings"] }),
   });

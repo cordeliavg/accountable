@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Dialog } from "../Dialog";
 import { Field } from "./Field";
 import { applyServerErrors, blankToNull } from "./serverErrors";
-import { useContactSearch, useOrganizationOptions, useSaveDeal, useStages } from "../../api/hooks";
+import { useOrganizationContacts, useOrganizationOptions, useSaveDeal, useStages } from "../../api/hooks";
 import type { Deal, Ref, StageKey } from "../../api/types";
 import { centsToDollars, dollarsToCents } from "../../lib/format";
 import { STAGE_ORDER, isClosed } from "../../lib/stages";
@@ -80,13 +80,16 @@ export function DealForm({
 
   const stage = watch("stage") as StageKey;
   const organizationId = watch("organization_id");
-  const contacts = useContactSearch("", organizationId ? Number(organizationId) : undefined);
+  const contacts = useOrganizationContacts(organizationId ? Number(organizationId) : null);
   const locked = isClosed(stage);
 
   // A new stage fills in its default probability, which stays editable on open stages (Risk 2).
+  // Going back to the deal's own stage gives back its own probability, set by hand or not (R23).
   const stageField = register("stage", {
     onChange: (event) => {
-      setValue("probability", String(probabilityOf(event.target.value as StageKey)), { shouldValidate: true });
+      const next = event.target.value as StageKey;
+      const probability = deal && next === deal.stage ? deal.probability : probabilityOf(next);
+      setValue("probability", String(probability), { shouldValidate: true });
     },
   });
   // The main contact belongs to the organization, so a new organization clears it.
@@ -101,6 +104,12 @@ export function DealForm({
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
+    // A deal that is already Won or Lost keeps a close date: the board and the dashboard
+    // go by it. A deal moving there now gets today's date from the server if left blank.
+    if (deal && isClosed(values.stage as StageKey) && values.stage === deal.stage && values.close_date.trim() === "") {
+      setError("close_date", { type: "required", message: "Enter the date it closed" }, { shouldFocus: true });
+      return;
+    }
     try {
       const saved = await save.mutateAsync({
         name: values.name.trim(),

@@ -101,6 +101,24 @@ def test_the_close_date_of_a_won_deal_can_still_be_edited(conn):
     assert deal(conn, deal_id)["close_date"] == date(2026, 11, 30)
 
 
+@pytest.mark.parametrize("stage", ["won", "lost"])
+def test_a_won_or_lost_deal_cant_lose_its_close_date(conn, stage):
+    # Review 2026-12-03: a closed deal with no close date dropped out of the board and
+    # every dashboard figure, which all go by the close date (R25, R37, R39).
+    deal_id = make_deal(conn, stage="negotiation")
+    stages.move_deal(conn, deal_id, stage)
+    with pytest.raises(ValidationFailed) as caught:
+        stages.update_deal(conn, deal_id, {"close_date": None})
+    assert set(caught.value.fields) == {"close_date"}
+    assert deal(conn, deal_id)["close_date"] == TODAY
+
+
+def test_moving_to_won_in_an_edit_with_no_close_date_still_gives_today(conn):
+    deal_id = make_deal(conn, stage="negotiation")
+    stages.update_deal(conn, deal_id, {"stage": "won", "close_date": None})
+    assert deal(conn, deal_id)["close_date"] == TODAY
+
+
 def test_won_makes_the_main_contact_a_customer(conn):
     org = make_org(conn)
     person = make_contact(conn, "Rosa Iglesias", organization_id=org, status="qualified")

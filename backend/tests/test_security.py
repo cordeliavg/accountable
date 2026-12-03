@@ -36,3 +36,18 @@ def test_this_computers_own_names_are_accepted(seeded_client, host):
 def test_the_health_check_also_needs_a_local_host(seeded_client):
     assert seeded_client.get("/api/health", headers={"Host": "attacker.example"}).status_code == 400
     assert seeded_client.get("/api/health", headers={"Host": "localhost:8000"}).status_code == 200
+
+
+def test_the_refusal_names_the_web_apps_own_port(db_path, monkeypatch):
+    # Review 2026-12-03: the message said 5173 even when ACCOUNTABLE_WEB_PORT moved the app (R1).
+    from fastapi.testclient import TestClient
+
+    from accountable.config import get_settings
+    from accountable.main import create_app
+
+    monkeypatch.setenv("ACCOUNTABLE_DB_PATH", str(db_path))
+    monkeypatch.setenv("ACCOUNTABLE_WEB_PORT", "5199")
+    with TestClient(create_app(get_settings()), base_url="http://127.0.0.1") as client:
+        response = client.get("/api/health", headers={"Host": "attacker.example"})
+    assert response.status_code == 400
+    assert "http://localhost:5199" in error_of(response)["message"]

@@ -444,6 +444,7 @@ Dates are stored relative to the day of seeding, as offsets in days. That way th
 
 Also decided in the build, within the spec's intent:
 - Changing a contact's status in their edit form adds a status-change entry ("Status changed from Lead to Qualified"), since R19 lists status changes on the timeline.
+- A Won or Lost deal's close date can be changed but not removed, since the board and every dashboard figure place a closed deal by it (R25, R39). A deal moving to Won or Lost with the date left blank still gets today. *Added after the review of 2026-12-03.*
 - While a card is dragged, the board's totals use the new stage's default probability from `GET /api/stages` until the server answers, so they can change at once (R28).
 - A contact's page also has an "Add deal" button, like an organization's (R16). It opens the deal form with that contact as main contact and their organization chosen. For a contact with no organization, the form asks for one and keeps the contact.
 

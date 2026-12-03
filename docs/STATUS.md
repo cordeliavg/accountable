@@ -94,7 +94,6 @@ Also fixed: sample notes on a deal with no main contact began "the team wants…
 
 ### Known limits
 
-- The deal form's main-contact list shows the first 50 contacts of the chosen organization.
 - Expected revenue is rounded to whole cents once per column and once for the board, so a column's figures can differ from the board's by a cent.
 - Times in the sample data are in UTC; the app shows them in the computer's time zone.
 - The app opens only at http://localhost:5173 or http://127.0.0.1:5173. Any other name for this computer, such as its network name, gets "Accountable only answers on this computer" (added after the 2026-12-03 review).
@@ -158,3 +157,16 @@ A second review of `mvp` against `main` found no Important problems in the code,
 - **Spec gap:** the contact page's "Add deal" button wasn't in R17. spec.md section 10 now records it.
 
 `npm run typecheck` and `npm test` pass: 239 backend, 58 frontend and 37 end-to-end tests.
+
+## 2026-12-03: Third review's fixes
+
+A third review of `mvp` against `main` found one Important bug and four smaller ones. A cross-site request without a preflight (a `text/plain` body, or one with no `Content-Type`) still can't write anything (422). Each fix has a test that failed before it:
+- **Important: a Won or Lost deal could lose its close date, and with it its place on the board and the dashboard.** The edit form let the close date be cleared, and the API saved it. The board and every dashboard figure go by the close date. Clearing it on one Won deal of $36,400 took it out of the Won column (7 cards to 6) and out of revenue won for 3 months ($235,800 to $199,400, 6 deals to 5), breaking R39. The date can now be changed but not removed: the API answers 422 with "Enter the date it closed" beside the field (`rules/stages.py`), and the form says the same before sending (`DealForm.tsx`). A deal moving to Won or Lost with the date left blank still gets today (R25). Tests: `test_stages.py`, `test_validation.py`, `forms.test.tsx`. The app's own `data/accountable.db` had no closed deal without a date.
+- **Changing the stage in the deal form and back lost a hand-set probability (R23).** Each stage change filled in that stage's default, so going back to the deal's own stage put its default where the user's 60% had been. Going back now gives back the deal's own probability (`DealForm.tsx`; `forms.test.tsx`).
+- **The deal form's main-contact list stopped at 50 contacts**, and before an organization was chosen it listed contacts of any organization. It now lists every contact of the chosen organization, 100 per request, and none until one is chosen (`useOrganizationContacts` in `api/hooks.ts`; `forms.test.tsx`). The "Known limits" line about it is gone.
+- **A range that failed to save gave no message.** The picker went back to the saved range without a word. It now goes back at once and a toast says "Couldn't save the range: …" (`useSaveRange` in `api/hooks.ts`; `RangePicker.test.tsx`).
+- **The `invalid_host` message always named port 5173**, even when `ACCOUNTABLE_WEB_PORT` moved the app (R1). It now names the web app's own port (`web_port` in `config.py`; `test_security.py`).
+
+spec.md section 10 records the close-date rule.
+
+`npm run typecheck` and `npm test` pass: 244 backend, 63 frontend and 37 end-to-end tests.
