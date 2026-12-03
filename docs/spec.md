@@ -16,6 +16,7 @@ The owner answered all eight concerns on 2026-12-02. Nothing is open.
    *Decided:* use deeper shades for small text and filled badges (see Design tokens). Keep the brand colors for chart marks and large fills, and always show the same values as text, so color is never the only way to read them.
 5. **The Won and Lost columns grow without end.**
    *Decided:* the Won and Lost columns show deals closed in the last 90 days, with a "View all in Deals" link. Their totals cover what they show. The open columns always show every deal.
+   *Amended 2026-12-02, after the Risk 8 measurement:* every column draws its first 50 cards, with "Show 50 more" for the rest. Every open deal is still on the board, the column and board totals still count every deal, and board search still finds any of them. Drawing all 3,333 open cards at R42 size made a drag lag (0.8 s to start, frames up to 0.7 s); the owner chose this over virtual lists.
 6. **What the funnel counts.**
    *Decided:* the value of the deals that ever reached each stage, counting deals created in the selected range. It is worked out from the stage-change entries, and the sample data includes that history.
 7. **Spanish and the course's checkpoints.** Ed's checkpoint branches are English only.
@@ -208,6 +209,8 @@ SQLite, through SQLAlchemy Core tables, with Alembic migrations. Ids are integer
 
 **settings:** `key`, `value`. For now this holds `dashboard_range`.
 
+Organizations, contacts and deals also keep a `name_key`, the folded name (lower case, no accents), so names sort as people expect: "Álvaro", "beta", "Zulu" (plan Risk 7).
+
 Rules:
 
 - **Deal activities on the contact's timeline.** An activity logged on a deal with "Also show on the contact's timeline" ticked stores both `deal_id` and the deal's main contact at that moment as `contact_id`.
@@ -233,6 +236,13 @@ The API is JSON under `/api`. During development the Vite server forwards `/api`
 | `POST /api/{kind}/{id}/delete` | `{mode: "all" \| "only" \| "some", delete_ids}`: carries out the choice |
 | `GET /api/dashboard?range=3m\|6m\|12m\|ytd` | every dashboard figure in one call |
 | `GET/PUT /api/settings` | dashboard range |
+| `GET /api/stages` | each stage's key, name, default probability and whether it's closed (Risk 2) |
+
+Added during the build:
+- `GET /api/deals` also takes `stage`, and `GET /api/contacts` also takes `organization_id` (for the deal form's main-contact list).
+- `POST /api/{kind}/{id}/delete` also takes `dry_run: true`, which returns what the choice would delete without doing it, so the dialog never works out a delete's effect itself.
+- `POST /api/test/reset` puts the sample data back. It exists only when `ACCOUNTABLE_TEST=1`.
+- Lists answer `{items, total, page, page_size}`.
 
 The rules about stages, deletes and timelines live in the backend, in one module per area, so the API and any future client share them. The frontend never works out a stage's probability or a delete's effect by itself.
 
@@ -419,3 +429,19 @@ Dates are stored relative to the day of seeding, as offsets in days. That way th
 | 6. Dashboard figures match each range | R36–R40 |
 | 7. Sharp, on-brand, stunning dashboard | Section 5 and the chosen mockup |
 | 8. Used end to end in a real browser, no console errors | Section 8, plus a person using the app |
+
+## 10. Decisions taken in the build, for the owner to confirm
+
+`docs/plan.md` proposed these to fill gaps in this spec (its Risks 1 to 6). The build follows them; the owner hasn't confirmed them yet.
+
+1. **The funnel and deals that skipped a stage.** A deal counts at every open stage up to the furthest it reached. A won deal counts at every open stage and at Won. A lost deal counts up to the stage it was lost from. So the funnel always narrows.
+2. **Probability in the edit form.** Changing the stage in the form fills in that stage's default, which the user can still change. If a request changes the stage and sends a probability different from the deal's old one, the typed probability is kept; otherwise the default applies. Won and Lost are locked at 100% and 0%. The same rule applies to a close date typed in the same edit as a move to Won or Lost.
+3. **A deal created at Won or Lost** is treated like a move: no close date given means today, Won makes the main contact a customer, and the timeline gets one "Created in Won" entry, stored as data like a stage change.
+4. **"View all in Deals"** opens the Deals table with a stage filter set to that stage.
+5. **The one command:** the first time, `npm install`; after that, `npm run dev`. `uv run` installs the Python packages by itself on first use.
+6. **Clicking a card** opens the deal. A drag starts only after the pointer moves 6px. With the keyboard, Space picks a card up and Enter opens it.
+
+Also decided in the build, within the spec's intent:
+- Changing a contact's status in their edit form adds a status-change entry ("Status changed from Lead to Qualified"), since R19 lists status changes on the timeline.
+- While a card is dragged, the board's totals use the new stage's default probability from `GET /api/stages` until the server answers, so they can change at once (R28).
+

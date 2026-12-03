@@ -1,4 +1,17 @@
-The project has not yet started.
+The MVP is built (Phases 1 to 7 of `docs/plan.md`). It is waiting for the owner's own run through every section in a real browser (success criterion 8).
+
+## How to install, run, reset and test
+
+Needs Node 24 or later (26 here), npm, and uv. uv brings Python 3.12 by itself.
+
+- **Install, once:** `npm install`. The first `npm run dev`, `npm test` or `npm run seed` also has `uv` install the Python packages. Both steps need the internet; the app never does after that.
+- **Run:** `npm run dev`, then open http://localhost:5173. It starts the API on 127.0.0.1:8000 and the web app on 127.0.0.1:5173, on this computer only. `ACCOUNTABLE_WEB_PORT` and `ACCOUNTABLE_API_PORT` change the ports. The first start creates `data/accountable.db` with the sample data.
+- **Reset to the sample data:** `npm run seed`, then type `yes`. It works while the app is running.
+- **Test:** `npm test` runs pytest, then Vitest, then Playwright in the installed Chrome, stopping at the first failure. It needs nothing else running, uses its own servers (ports 8100 and 5180) and a database of its own, and works while `npm run dev` is open. `npm run typecheck` checks the TypeScript. Single parts: `npm run test:backend`, `npm run test:frontend`, `npm run test:e2e`.
+- **Try it at R42 size:** `uv run --directory backend python -m accountable.seed.volume` fills `data/volume.db` (it refuses the app's own database). On Mac or Linux, `ACCOUNTABLE_DB_PATH=data/volume.db npm run dev` then runs the app on it.
+
+Windows: the scripts use no shell syntax and paths are built with `pathlib`, but this Mac couldn't test Windows.
+
 
 ## 2026-12-02: Intent agreed
 
@@ -23,3 +36,71 @@ The owner chose mockup D (B's structure and charts in A's look), after the empty
 ## 2026-12-02: Plan written
 
 `docs/plan.md` lists the files that change, seven phases of work (skeleton, backend rules and sample data, API, tables and record pages, pipeline, dashboard, finish), 24 risks and the tests that prove each requirement and risk. A second review added six proposals for gaps in the spec: the funnel's rule for deals that skipped a stage, probability edited along with the stage, deals created at Won or Lost, a stage filter on Deals, the one-time `npm install`, and clicking a card. The owner should confirm them, and they go into `docs/spec.md` before Phase 2. No code yet.
+
+## 2026-12-02: Build, Phase 1 (skeleton)
+
+The skeleton works. `npm install` once, then `npm run dev`, starts FastAPI on 127.0.0.1:8000 and Vite on 127.0.0.1:5173, with `/api` forwarded to the API. The top bar and empty pages for the five sections show, with the fonts bundled through `@fontsource`. `npm test` runs pytest, then Vitest, then Playwright, stopping at the first failure. Playwright starts its own servers on ports 8100 and 5180, and fails any test with a console error or a request to the internet.
+
+Versions installed: React 19.3.1, React Router 8.5.3 (declarative routes), TanStack Query 5.108, TanStack Table 9.3.1, Vite 8.4, Vitest 5.1, TypeScript 7.0, Playwright 1.65; FastAPI 0.165, Starlette 1.10, SQLAlchemy 2.1, Alembic 1.20. Starlette 1.x warns that its test client prefers `httpx2`; the tests keep `httpx` as planned and filter that one warning.
+
+## 2026-12-02: Build, Phase 2 (data, rules and sample data)
+
+The backend has its tables (SQLAlchemy Core, first Alembic migration in batch mode), and the rules in `backend/accountable/rules/`: stages (R23–R27, R31, Risks 2 and 3), card order (Risk 17), deletes (R33–R35, Concerns 1 and 2, Risk 16), timelines and the dashboard (R36–R39, Risks 1 and 13). `records.py` holds the plain create and edit code for organizations, contacts and activities; the plan didn't name it, but the rules and the test builders both need it. A status edit on a contact also adds a status-change entry, since R19 lists status changes on the timeline.
+
+The sample data has 16 organizations (one is "Casa Solana México", for the accent search), 45 contacts, 52 deals and 151 notes, calls and emails, with a stage history for every deal. It always has 3 late deals, 5 overdue follow-ups and 6 due within two weeks. Won and lost deals' dates are "months ago plus a day of the month", still relative to the day of seeding, because plain day offsets can skip a calendar month. `npm run seed` asks for `yes`; `seed/volume.py` fills `data/volume.db` with the R42 volumes and refuses the app's own database.
+
+## 2026-12-02: Build, Phase 3 (API)
+
+Every endpoint in spec section 4 works, plus `GET /api/stages` (Risk 2), the `stage` filter on `GET /api/deals` (Risk 4), and `POST /api/test/reset`, which exists only with `ACCOUNTABLE_TEST=1`. The server searches (folded, every word must match, `%` and `_` taken as text), sorts on every column both ways, and pages by 25. Every error uses `{"error": {"code", "message", "fields"}}`, and a create lists every missing required field at once. `POST /api/{kind}/{id}/delete` also takes `dry_run: true`, so the delete dialog can show what a choice would do without working it out itself. Each request is one transaction, committed before the response is sent. Times from the browser are stored in UTC.
+
+Speed (R42), median of 5 on this Mac with 5,000 contacts, 5,000 deals and 20,000 activities: tables, searches and sorts under 10 ms, the dashboard about 50 ms, the full board (3,333 open cards) about 110 ms, and a move about 25 ms. 226 backend tests pass in about 8 seconds.
+
+## 2026-12-02: Build, Phase 4 (tables, forms, record pages and delete)
+
+Organizations, Contacts and Deals are tables on TanStack Table 9 with search (200 ms after typing stops), sorting by heading, paging of 25, empty states, the status filter on Contacts, the stage filter on Deals and the Late badge. Each table's search, sort, page and filter live in the address, so a refresh keeps them. The four forms use React Hook Form and Zod and show errors beside each field, from the browser's checks or the server's. The record pages show linked records, the timeline, Log activity with "Also show on the contact's timeline", and the "Show deal activity" switch. The delete dialog shows the linked records by kind and the three choices; the backend works out what each choice does, including for "Choose which to delete" (with `dry_run`).
+
+Found and fixed along the way:
+- Vite 8 refuses to start a second dev server for the same project, so the end-to-end tests would fail while `npm run dev` was open. Their frontend now starts with Vite's own `--bypass-lock`.
+- Radix gives focus back only to its own trigger button, and our dialogs open from ordinary buttons, so `Dialog` now remembers what had focus and returns it.
+- After a delete, refreshing every query asked again for the deleted record and logged a 404 in the console. The deleted record's own queries are now left out of that refresh.
+- Editing an organization from its table row would have saved its notes as empty, because rows don't carry notes. The edit dialog now loads the whole record first.
+
+## 2026-12-02: Build, Phase 5 (pipeline)
+
+The board follows mockup D: the header boxes, six columns with their counts, values and expected revenue, cards with the probability bar, Late cards with a Raspberry Deep outline and "Was due", Won and Lost for the last 90 days with "View all in Deals" (which opens Deals filtered to that stage), "+ Add deal" in each open column, and board search (R43). Cards drag between and within columns by mouse (after 6px, so a click opens the deal) and by keyboard (Space to pick up, arrows to move, Space to drop, Escape to cancel; Enter opens the deal). The totals change at once through an optimistic update, using the stage's default probability from `/api/stages` until the server answers; a failed save puts the card back and a toast says why.
+
+**Risk 8, measured before building the rest** (Chrome on this Mac, the R42 volume database, 3,333 open deals). Drawing every card lagged: a drag took 0.8 s to start, the slowest 5% of frames took 200 ms (the slowest 0.7 s), and a drop took 1 s. With the sample data the same board ran at a steady 60 fps. **The owner chose to show the first 50 cards of each column, with "Show 50 more"**. Totals and search still cover every deal. With that, at full size: the board loads in 0.35–0.7 s, a drag starts in 125 ms, the slowest 5% of frames take 67 ms, and a drop takes 0.37 s including dnd-kit's 250 ms drop animation. This changes Concern 5 a little: every open deal is still on the board, but past the first 50 of a column it sits behind "Show more". `docs/spec.md` records it.
+
+Found and fixed along the way:
+- Dragging a card into Won looped ("Maximum update depth exceeded"): a Won card is shorter, so the target under the pointer flipped between two columns. The board now uses dnd-kit's own guard for lists in several columns (pointer-based detection, holding the last target for a frame after a column change). The keyboard keeps the nearest-corners detection, since it moves one step at a time.
+- `board.ts` and `Board.tsx` clash on a case-insensitive disk, so the helpers are in `boardMoves.ts`.
+
+## 2026-12-02: Build, Phase 6 (dashboard)
+
+The dashboard follows mockup D. The hero panel has a greeting that follows the time of day, today's date, revenue won with its change from the previous period, and four small figures. Beside them are the range picker (remembered through `/api/settings`) and the revenue line, with this month dashed. Below are the stacked open-pipeline bar, the stepped funnel ("74% carried on" between steps; Negotiation uses Cerulean Deep with white text to pass contrast), the won and lost bars with the won count above each bar, follow-ups grouped Overdue and Coming up with Mark done and "Show all", and recent activity. Every panel has an empty state, a figure that can't be worked out shows "–", and every chart has a tooltip and a summary for screen readers.
+
+Also fixed: sample notes on a deal with no main contact began "the team wants…"; they now start with a capital, and a seed test checks it.
+
+`npm run typecheck` and `npm test` pass: 227 backend, 55 frontend and 36 end-to-end tests.
+
+## 2026-12-02: Build, Phase 7 (finish)
+
+- **Mockup comparison:** `docs/screenshots/dashboard.png` and `pipeline.png` (Playwright, Chrome, 1440px, fresh sample data) beside `docs/mockups/d-combined/`. The layout, spacing, colors and type match. Fixed: the revenue line now labels its best month directly, as the mockup does; its first and last points were clipped at the chart's edge; and this month's dot was drawn dashed. Differences kept on purpose: the funnel's Negotiation step uses Cerulean Deep with white text, because Midnight on Cerulean fails contrast; recent activity adds a muted line naming the deal and contact; the figures are the sample data's, not the mockup's made-up ones.
+- **Contrast:** every text and background pair the app uses was worked out with the WCAG formula. Two failed and were fixed: the Lost stage pill (4.41:1, now 4.57:1 with a lighter tint for every stage pill) and the form error box (4.39:1, now 4.69:1). Every pair now reaches 4.5:1.
+- **Keyboard:** a script tabbed through the dashboard, the three tables, the board and the three record pages. Every focusable element showed a focus ring. Dialogs keep focus inside, close on Escape and give focus back to the button that opened them. Cards drag with Space and the arrow keys and open with Enter.
+- **The whole app at R42 size** (the volume database, Chrome on this Mac, median of 3): dashboard 0.26 s, Organizations 0.10 s, Contacts 0.12 s, Deals 0.12 s, Deals sorted by organization 0.09 s, a contacts search 0.11 s, the board 0.36 s, record pages under 0.1 s, a typed search 0.31 s including the 200 ms pause. No screen is slow.
+
+`npm run typecheck` and `npm test` pass: 227 backend, 55 frontend and 36 end-to-end tests.
+
+### Known limits
+
+- The deal form's main-contact list shows the first 50 contacts of the chosen organization.
+- Expected revenue is rounded to whole cents once per column and once for the board, so a column's figures can differ from the board's by a cent.
+- Times in the sample data are in UTC; the app shows them in the computer's time zone.
+
+### Ideas (not built, per R6 and plan Risk 24)
+
+- Undo for "Mark done" and for a card moved by mistake, in the toast that confirms it.
+- Remembering the board search and each column's "Show more" between visits.
+- A "Due this week" filter on Deals, next to the Late badge.
+- Running the end-to-end tests in parallel, each worker with its own servers and database, as the course suggests.

@@ -1,0 +1,192 @@
+import type { StageKey, StatusKey } from "../lib/stages";
+
+export type { StageKey, StatusKey };
+export type Ref = { id: number; name: string };
+export type RangeKey = "3m" | "6m" | "12m" | "ytd";
+export type ActivityKind = "note" | "call" | "email";
+export type RecordKind = "organizations" | "contacts" | "deals";
+
+export interface Page<T> {
+  items: T[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+export interface Stage {
+  key: StageKey;
+  name: string;
+  probability: number;
+  closed: boolean;
+}
+
+export interface OrganizationRow {
+  id: number;
+  name: string;
+  website: string | null;
+  industry: string | null;
+  contacts_count: number;
+  deals_count: number;
+  open_value_cents: number;
+  created_at: string;
+}
+
+export interface DealSummary {
+  id: number;
+  name: string;
+  stage: StageKey;
+  value_cents: number;
+  probability: number;
+  close_date: string | null;
+  late: boolean;
+  main_contact?: Ref | null;
+  organization?: Ref | null;
+}
+
+export interface Organization {
+  id: number;
+  name: string;
+  website: string | null;
+  industry: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+  contacts: { id: number; name: string; email: string | null; job_title: string | null; status: StatusKey }[];
+  deals: DealSummary[];
+}
+
+export interface ContactRow {
+  id: number;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  job_title: string | null;
+  status: StatusKey;
+  organization: Ref | null;
+  created_at: string;
+}
+
+export interface TimelineEntry {
+  id: number;
+  kind: ActivityKind | "stage_change" | "status_change";
+  description: string | null;
+  details: Record<string, unknown> | null;
+  contact: Ref | null;
+  deal: (Ref & { stage: StageKey }) | null;
+  occurred_at: string;
+  follow_up_date: string | null;
+  follow_up_done: boolean;
+}
+
+export interface FollowUp extends TimelineEntry {
+  overdue: boolean;
+}
+
+export interface Contact extends Omit<ContactRow, "created_at"> {
+  created_at: string;
+  updated_at: string;
+  deals: DealSummary[];
+  deal_activity: boolean;
+  timeline: TimelineEntry[];
+}
+
+export interface DealRow {
+  id: number;
+  name: string;
+  organization: Ref | null;
+  main_contact: Ref | null;
+  stage: StageKey;
+  value_cents: number;
+  probability: number;
+  close_date: string | null;
+  late: boolean;
+  position: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Deal extends DealRow {
+  timeline: TimelineEntry[];
+}
+
+export interface PipelineColumn {
+  stage: StageKey;
+  name: string;
+  probability: number;
+  closed: boolean;
+  count: number;
+  value_cents: number;
+  expected_cents: number;
+  deals: DealRow[];
+}
+
+export interface Pipeline {
+  columns: PipelineColumn[];
+  open: { count: number; value_cents: number; expected_cents: number };
+  closed_since: string;
+}
+
+export interface DeleteEffects {
+  contacts: number;
+  deals: number;
+  activities: number;
+  activities_without_link: number;
+  linked_records: number;
+  deals_losing_contact: Ref[];
+}
+
+export interface Links {
+  kind: "organization" | "contact" | "deal";
+  id: number;
+  name: string;
+  groups: { contacts: Ref[]; deals: Ref[]; activities: Ref[] };
+  has_links: boolean;
+  effects: { all: DeleteEffects; only: DeleteEffects };
+}
+
+export type DeleteMode = "all" | "only" | "some";
+export interface DeleteChoice {
+  mode: DeleteMode;
+  delete_ids?: { contacts?: number[]; deals?: number[]; activities?: number[] };
+}
+export interface DeleteResult extends DeleteEffects {
+  kind: string;
+  id: number;
+  name: string;
+}
+
+export interface Dashboard {
+  range: RangeKey;
+  start: string;
+  end: string;
+  today: string;
+  revenue_won_cents: number;
+  previous_revenue_won_cents: number;
+  revenue_change: number | null;
+  deals_won: number;
+  previous_deals_won: number;
+  deals_won_change: number;
+  deals_lost: number;
+  win_rate: number | null;
+  previous_win_rate: number | null;
+  win_rate_change_points: number | null;
+  months: { month: string; revenue_won_cents: number; won: number; lost: number }[];
+  funnel: { stage: StageKey; count: number; value_cents: number; carried_on: number | null }[];
+  pipeline: {
+    stages: { stage: StageKey; count: number; value_cents: number; expected_cents: number; probability: number }[];
+    count: number;
+    value_cents: number;
+    expected_cents: number;
+  };
+  follow_ups: FollowUp[];
+  recent_activity: TimelineEntry[];
+}
+
+export interface ListParams {
+  q?: string;
+  sort?: string;
+  order?: "asc" | "desc";
+  page?: number;
+  status?: StatusKey;
+  stage?: StageKey;
+}

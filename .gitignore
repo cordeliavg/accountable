@@ -43,7 +43,8 @@ htmlcov/
 coverage.xml
 coverage/
 
-# Local databases
+# Local databases (data/ holds the user's own database)
+data/
 *.db
 *.sqlite
 *.sqlite3

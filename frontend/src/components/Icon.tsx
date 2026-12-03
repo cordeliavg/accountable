@@ -1,0 +1,30 @@
+/** Small line icons, drawn inline so nothing loads from the internet. Decorative unless labeled. */
+const PATHS: Record<string, string> = {
+  edit: "M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4",
+  delete: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
+  note: "M5 4h10l4 4v12H5zM14 4v5h5M8 13h8M8 17h5",
+  call: "M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z",
+  email: "M3 6h18v12H3zM3 7l9 6 9-6",
+  star: "M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z",
+  search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4",
+  plus: "M12 5v14M5 12h14",
+  close: "M6 6l12 12M18 6L6 18",
+};
+
+export function Icon({ name, label }: { name: keyof typeof PATHS | string; label?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden={label ? undefined : true}
+      role={label ? "img" : undefined}
+      aria-label={label}
+    >
+      <path d={PATHS[name] ?? PATHS.note} />
+    </svg>
+  );
+}

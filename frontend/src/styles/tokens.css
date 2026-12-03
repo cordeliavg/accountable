@@ -1,0 +1,31 @@
+/* Design tokens from docs/spec.md section 5. Dark mode can come later by swapping these values. */
+:root {
+  --page: #f0f4f5;
+  --panel: #ffffff;
+  --ink: #073b4c;
+  --ink-muted: #4f6f7a;
+  --grid: #e3eaec;
+  --column: #e5ecee;
+  --column-closed: #eaeff0;
+
+  --sea-green: #06d6a0;
+  --sea-green-text: #04785a;
+  --marigold: #ffc145;
+  --marigold-text: #8f6100;
+  --coral: #f78c6b;
+  --coral-text: #b5492a;
+  --cerulean: #118ab2;
+  --cerulean-deep: #0c7191;
+  --cerulean-soft: #e6f3f7;
+  --raspberry: #ef476f;
+  --raspberry-deep: #c93357;
+
+  --shadow: 0 1px 2px rgba(7, 59, 76, 0.05), 0 4px 16px rgba(7, 59, 76, 0.05);
+  --shadow-card: 0 1px 2px rgba(7, 59, 76, 0.06);
+  --shadow-lift: 0 14px 30px rgba(7, 59, 76, 0.2);
+  --focus: 0 0 0 3px rgba(12, 113, 145, 0.55);
+
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}

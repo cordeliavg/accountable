@@ -1,0 +1,23 @@
+{
+  "name": "accountable",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "concurrently --kill-others --names api,web --prefix-colors cyan,green \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "uv run --directory backend python -m accountable.serve",
+    "dev:web": "npm run dev -w frontend",
+    "test": "npm run test:backend && npm run test:frontend && npm run test:e2e",
+    "test:backend": "uv run pytest",
+    "test:frontend": "npm run test -w frontend",
+    "test:e2e": "playwright test -c e2e/playwright.config.ts",
+    "typecheck": "npm run typecheck -w frontend",
+    "seed": "uv run --directory backend python -m accountable.seed"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "concurrently": "^10.1.0"
+  }
+}
