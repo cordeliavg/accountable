@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup A · Ledger · Pipeline</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="ledger.css">
+<style>.board { grid-template-columns: repeat(6, minmax(200px, 1fr)); }</style>
+<script src="../shared/data.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="mark"></span>Accountable</div>
+  <nav>
+    <a href="dashboard.html">Dashboard</a><a>Organizations</a><a>Contacts</a><a>Deals</a><a class="on">Pipeline</a>
+  </nav>
+  <div class="spacer"></div>
+</header>
+<main>
+  <div class="pagehead">
+    <div><h1>Pipeline</h1><p class="sub">Drag a card to change its stage or its place in a column.</p></div>
+    <div class="boardtotals" id="bt"></div>
+  </div>
+  <div class="board" id="board"></div>
+</main>
+<script>
+const M = MOCK, F = FMT;
+document.getElementById("bt").innerHTML = `
+  <div class="bt"><span>Open deals</span><span class="mono">${M.pipeline.count}</span></div>
+  <div class="bt"><span>Total value</span><span class="mono">${F.money(M.pipeline.value)}</span></div>
+  <div class="bt"><span>Expected revenue</span><span class="mono">${F.money(M.pipeline.expected)}</span></div>
+  <button class="btn">Add deal</button>`;
+
+const card = (d, extra = "") => `<div class="card ${extra}">
+  <span class="dn">${d.name}</span><span class="org">${d.org}</span>
+  <div class="cf"><span class="val mono">${F.money(d.value)}</span>
+  ${d.late ? `<span class="badge late">Late</span>` : `<span class="date">${d.close.replace(/, 20\d\d/, "")}</span>`}</div>
+  ${d.late ? `<div class="cf"><span class="date late">Was due ${d.close.replace(/, 20\d\d/, "")}</span><span class="date mono">${d.prob}%</span></div>` : ""}
+</div>`;
+
+document.getElementById("board").innerHTML = M.stages.map((s) => {
+  const t = M.totals[s.key], closed = s.key === "won" || s.key === "lost";
+  let cards = M.columns[s.key].map((d, i) => card(d, s.key === "qualified" && i === 1 ? "drag" : ""));
+  if (s.key === "proposal") cards.splice(2, 0, `<div class="drop" aria-hidden="true"></div>`);
+  return `<section class="col ${closed ? "closedcol" : ""}">
+    <div class="ch"><div class="ct"><span class="dot" style="background:${s.color}"></span>${s.name}<span class="n">${t.count}</span></div>
+      <div class="cm"><span>Value <b class="mono">${F.short(t.value)}</b></span>${closed ? "" : `<span>Expected <b class="mono">${F.short(t.expected)}</b></span>`}</div>
+      ${closed ? `<div class="cm"><span>Closed in the last 90 days</span></div>` : ""}</div>
+    ${cards.join("")}
+    ${closed ? `<a class="colfoot">View all in Deals</a>` : `<button class="adddeal">+ Add deal</button>`}
+  </section>`;
+}).join("");
+</script>
+</body>
+</html>

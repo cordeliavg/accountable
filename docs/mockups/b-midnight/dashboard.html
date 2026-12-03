@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup B · Midnight · Dashboard</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="midnight.css">
+<script src="../shared/data.js"></script>
+</head>
+<body>
+<header class="topbar"><div class="topin">
+  <div class="brand"><span class="mark"></span>Accountable</div>
+  <nav><a class="on">Dashboard</a><a>Organizations</a><a>Contacts</a><a>Deals</a><a href="pipeline.html">Pipeline</a></nav>
+</div></header>
+
+<main>
+  <section class="hero">
+    <div>
+      <p class="greet">Good morning</p>
+      <p class="date" id="today"></p>
+      <div class="big"><span class="l">Revenue won, last 6 months</span><span class="v mono" id="rev"></span><span class="d" id="revd"></span></div>
+      <div class="minis" id="minis"></div>
+    </div>
+    <div class="heroChart">
+      <div class="ph"><h2>Revenue won by month</h2>
+        <div class="range"><button>3 months</button><button class="on">6 months</button><button>12 months</button><button>This year</button></div>
+      </div>
+      <svg id="line" class="chart"></svg>
+      <span class="muted" style="color:var(--mist)">December so far, shown dashed. Hover a point for its exact value.</span>
+    </div>
+  </section>
+
+  <section class="grid3">
+    <div class="panel">
+      <div class="ph"><h2>Open pipeline</h2><a href="pipeline.html">Open the board</a></div>
+      <div class="stack" id="stack"></div>
+      <div class="plist" id="plist"></div>
+      <div class="ptot" id="ptot"></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><h2>Sales funnel</h2><span class="muted">Deals created in range</span></div>
+      <div class="funnel" id="funnel"></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><h2>Deals won and lost</h2>
+        <div class="legend"><span><span class="dot" style="background:var(--sea-green)"></span> Won</span><span><span class="dot" style="background:var(--raspberry)"></span> Lost</span></div>
+      </div>
+      <svg id="bars" class="chart"></svg>
+    </div>
+  </section>
+
+  <section class="grid2">
+    <div class="panel">
+      <div class="ph"><h2>Follow-ups</h2><a>Show all</a></div>
+      <ul class="fu" id="fu"></ul>
+    </div>
+    <div class="panel">
+      <div class="ph"><h2>Recent activity</h2></div>
+      <ul class="tl" id="tl"></ul>
+    </div>
+  </section>
+</main>
+<script>
+const M = MOCK, F = FMT, k = M.kpis;
+document.getElementById("today").textContent = M.today + ", 2026";
+document.getElementById("rev").textContent = F.money(k.revenueWon);
+document.getElementById("revd").textContent = "▲ " + F.delta(k.revenueWon, k.revenueWonPrev) + " vs the previous 6 months";
+document.getElementById("minis").innerHTML = [
+  ["Deals won", k.dealsWon, "▲ " + (k.dealsWon - k.dealsWonPrev) + " more"],
+  ["Win rate", k.winRate + "%", "▲ " + (k.winRate - k.winRatePrev) + " pts"],
+  ["Open pipeline", F.short(M.pipeline.value), M.pipeline.count + " deals"],
+  ["Expected revenue", F.short(M.pipeline.expected), "Value × probability"],
+].map(([l, v, d]) => `<div class="mini"><span class="l">${l}</span><span class="v mono">${v}</span><span class="d">${d}</span></div>`).join("");
+
+CHART.line(document.getElementById("line"), { w: 820, h: 270, labels: M.months.slice(6), values: M.revenue.slice(6),
+  stroke: "#06D6A0", area: "#06D6A0", ink: "#FFFFFF", muted: "#CDD8DB", grid: "rgba(205,216,219,.14)" });
+CHART.bars(document.getElementById("bars"), { w: 420, h: 250, labels: M.months.slice(6), a: M.wonCount.slice(6), b: M.lostCount.slice(6) });
+
+const open = ["new", "qualified", "proposal", "negotiation"];
+document.getElementById("stack").innerHTML = open.map((key) => {
+  const s = stageOf(key);
+  return `<div style="flex:${M.totals[key].value};background:${s.color}" title="${s.name}: ${F.money(M.totals[key].value)}"></div>`;
+}).join("");
+document.getElementById("plist").innerHTML = open.map((key) => {
+  const s = stageOf(key), t = M.totals[key];
+  return `<span class="n"><span class="dot" style="background:${s.color}"></span>${s.name}</span><span class="v mono">${F.money(t.value)}</span><span class="c">${t.count} deals · ${s.prob}%</span>`;
+}).join("");
+document.getElementById("ptot").innerHTML = `<span><span class="muted">Total open</span><b class="mono">${F.money(M.pipeline.value)}</b></span><span style="text-align:right"><span class="muted">Expected revenue</span><b class="mono">${F.money(M.pipeline.expected)}</b></span>`;
+
+const fTop = M.funnel[0].value;
+document.getElementById("funnel").innerHTML = M.funnel.map((f, i) => {
+  const s = stageOf(f.key);
+  const conv = i ? `<span class="fconv">${Math.round((100 * f.value) / M.funnel[i - 1].value)}% carried on</span>` : "";
+  return `${conv}<div class="fstep ${f.key === "won" ? "won" : ""}" style="width:${40 + (60 * f.value) / fTop}%;background:${s.color}" title="${f.count} deals">
+    <span>${s.name}</span><span class="mono">${F.short(f.value)}</span></div>`;
+}).join("");
+
+const fu = M.followUps, od = fu.filter((x) => x.overdue), up = fu.filter((x) => !x.overdue);
+const li = (x) => `<li class="${x.overdue ? "od" : ""}"><span class="box"></span><span class="t"><b>${x.text}</b><span>${x.who}</span></span><span class="when">${x.overdue ? "Overdue · " : ""}${x.due}</span></li>`;
+document.getElementById("fu").innerHTML = `<p class="sect">Overdue</p>` + od.map(li).join("") + `<p class="sect">Coming up</p>` + up.map(li).join("");
+
+const icon = { call: "☎", email: "✉", note: "✎", status: "★" };
+document.getElementById("tl").innerHTML = M.activity.map((a) => {
+  const ic = a.kind === "stage" ? `<span class="ic" style="background:${stageOf(a.stage).color}"></span>` : `<span class="ic">${icon[a.kind]}</span>`;
+  return `<li class="${a.kind === "stage" || a.kind === "status" ? "sys" : ""}">${ic}<span class="tx">${a.text}</span><span class="w">${a.when}</span></li>`;
+}).join("");
+</script>
+</body>
+</html>

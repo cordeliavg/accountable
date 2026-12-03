@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup D · Combined · Dashboard</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="combined.css">
+<script src="../shared/data.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="mark"></span>Accountable</div>
+  <nav>
+    <a class="on">Dashboard</a><a>Organizations</a><a>Contacts</a><a>Deals</a><a href="pipeline.html">Pipeline</a>
+  </nav>
+  <div class="spacer"></div>
+</header>
+
+<main>
+  <section class="panel hero">
+    <div>
+      <p class="greet">Good morning</p>
+      <p class="date" id="today"></p>
+      <div class="big"><span class="l">Revenue won, last 6 months</span><span class="v mono" id="rev"></span><span class="d" id="revd"></span></div>
+      <div class="minis" id="minis"></div>
+    </div>
+    <div class="heroChart">
+      <div class="ph"><h2>Revenue won by month</h2>
+        <div class="range" role="group" aria-label="Range"><button>3 months</button><button class="on">6 months</button><button>12 months</button><button>This year</button></div>
+      </div>
+      <svg id="line" class="chart"></svg>
+      <span class="note">December so far, shown dashed. Hover a point for its exact value.</span>
+    </div>
+  </section>
+
+  <section class="grid3">
+    <div class="panel">
+      <div class="ph"><h2>Open pipeline</h2><a class="link" href="pipeline.html">Open the board</a></div>
+      <div class="stack" id="stack"></div>
+      <div class="plist" id="plist"></div>
+      <div class="ptot2" id="ptot"></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><h2>Sales funnel</h2><span class="note">Deals created in range</span></div>
+      <div class="sfunnel" id="funnel"></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><h2>Deals won and lost</h2>
+        <div class="legend"><span><i style="background:var(--sea-green)"></i>Won</span><span><i style="background:var(--raspberry)"></i>Lost</span></div>
+      </div>
+      <svg id="bars" class="chart"></svg>
+    </div>
+  </section>
+
+  <section class="grid2">
+    <div class="panel">
+      <div class="ph"><h2>Follow-ups</h2><a class="link">Show all</a></div>
+      <ul class="list" id="fu"></ul>
+    </div>
+    <div class="panel">
+      <div class="ph"><h2>Recent activity</h2></div>
+      <ul class="list act" id="act"></ul>
+    </div>
+  </section>
+</main>
+<script>
+const M = MOCK, F = FMT, k = M.kpis;
+document.getElementById("today").textContent = M.today + ", 2026";
+document.getElementById("rev").textContent = F.money(k.revenueWon);
+document.getElementById("revd").textContent = "▲ " + F.delta(k.revenueWon, k.revenueWonPrev) + " vs the previous 6 months";
+document.getElementById("minis").innerHTML = [
+  ["Deals won", k.dealsWon, "▲ " + (k.dealsWon - k.dealsWonPrev) + " more", ""],
+  ["Win rate", k.winRate + "%", "▲ " + (k.winRate - k.winRatePrev) + " pts", ""],
+  ["Open pipeline", F.money(M.pipeline.value), M.pipeline.count + " deals", "flat"],
+  ["Expected revenue", F.money(M.pipeline.expected), "Value × probability", "flat"],
+].map(([l, v, d, c]) => `<div class="mini"><span class="l">${l}</span><span class="v mono">${v}</span><span class="d ${c}">${d}</span></div>`).join("");
+
+CHART.line(document.getElementById("line"), { w: 820, h: 270, labels: M.months.slice(6), values: M.revenue.slice(6) });
+CHART.bars(document.getElementById("bars"), { w: 420, h: 250, labels: M.months.slice(6), a: M.wonCount.slice(6), b: M.lostCount.slice(6) });
+
+const open = ["new", "qualified", "proposal", "negotiation"];
+document.getElementById("stack").innerHTML = open.map((key) => {
+  const s = stageOf(key);
+  return `<div style="flex:${M.totals[key].value};background:${s.color}" title="${s.name}: ${F.money(M.totals[key].value)}"></div>`;
+}).join("");
+document.getElementById("plist").innerHTML = open.map((key) => {
+  const s = stageOf(key), t = M.totals[key];
+  return `<span class="n"><span class="dot" style="background:${s.color}"></span>${s.name}</span><span class="v mono">${F.money(t.value)}</span><span class="c">${t.count} deals · ${s.prob}%</span>`;
+}).join("");
+document.getElementById("ptot").innerHTML = `<span>Total open<b class="mono">${F.money(M.pipeline.value)}</b></span><span style="text-align:right">Expected revenue<b class="mono">${F.money(M.pipeline.expected)}</b></span>`;
+
+const fTop = M.funnel[0].value;
+document.getElementById("funnel").innerHTML = M.funnel.map((f, i) => {
+  const s = stageOf(f.key);
+  const conv = i ? `<span class="fconv">${Math.round((100 * f.value) / M.funnel[i - 1].value)}% carried on</span>` : "";
+  return `${conv}<div class="fstep ${f.key === "won" ? "won" : ""}" style="width:${40 + (60 * f.value) / fTop}%;background:${s.color}" title="${f.count} deals">
+    <span>${s.name}</span><span class="mono">${F.short(f.value)}</span></div>`;
+}).join("");
+
+const fu = M.followUps, od = fu.filter((x) => x.overdue), up = fu.filter((x) => !x.overdue);
+const li = (x) => `<li><span class="check" role="checkbox" aria-label="Mark done"></span><div class="lt"><b>${x.text}</b><span>${x.who}</span></div>
+  <span class="badge ${x.overdue ? "late" : "soon"}">${x.overdue ? "Overdue" : "Due"} ${x.due}</span></li>`;
+document.getElementById("fu").innerHTML = `<li class="sect">Overdue</li>` + od.map(li).join("") + `<li class="sect">Coming up</li>` + up.map(li).join("");
+
+const icon = { call: "☎", email: "✉", note: "✎", status: "★" };
+document.getElementById("act").innerHTML = M.activity.map((a) => {
+  const mark = a.kind === "stage" ? `<span class="ai"><span class="dot" style="background:${stageOf(a.stage).color}"></span></span>` : `<span class="ai">${icon[a.kind]}</span>`;
+  return `<li class="${a.kind === "stage" || a.kind === "status" ? "sys" : ""}">${mark}<div class="lt"><b>${a.text}</b></div><span class="when">${a.when}</span></li>`;
+}).join("");
+</script>
+</body>
+</html>

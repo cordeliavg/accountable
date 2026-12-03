@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup C · Studio · Dashboard</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="studio.css">
+<script src="../shared/data.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="brand"><span class="mark"></span>Accountable</div>
+    <a class="on"><span class="ic">◧</span>Dashboard</a>
+    <a><span class="ic">▦</span>Organizations</a>
+    <a><span class="ic">◉</span>Contacts</a>
+    <a><span class="ic">$</span>Deals</a>
+    <a href="pipeline.html"><span class="ic">▥</span>Pipeline</a>
+    <div class="sep"></div>
+    <a class="quick">+ Add deal</a>
+  </aside>
+  <main>
+    <div class="head">
+      <div><p class="greet">Good morning. <em>Here's your year.</em></p><p id="today"></p></div>
+      <div class="select">Range: <b>This year</b><span class="chev">▾</span></div>
+    </div>
+
+    <section class="panel kpis" id="kpis"></section>
+
+    <section class="g1">
+      <div class="panel">
+        <div class="ph"><h2>Revenue won by month</h2><span class="muted">January to December 2026 · December to date, dashed</span></div>
+        <svg id="line" class="chart"></svg>
+      </div>
+      <div class="panel">
+        <div class="ph"><h2>Deals won and lost</h2>
+          <div class="legend"><span><span class="dot" style="background:var(--sea-green)"></span> Won</span><span><span class="dot" style="background:var(--raspberry)"></span> Lost</span></div>
+        </div>
+        <svg id="div" class="chart"></svg>
+      </div>
+    </section>
+
+    <section class="g2">
+      <div class="panel">
+        <div class="ph"><h2>Sales funnel</h2><span class="muted">Deals created this year</span></div>
+        <svg id="funnel" class="chart"></svg>
+      </div>
+      <div class="panel">
+        <div class="ph"><h2>Open pipeline</h2><a href="pipeline.html">Board</a></div>
+        <div class="strip" id="strip"></div>
+        <div class="stagegrid" id="sg"></div>
+      </div>
+      <div class="panel">
+        <div class="ph"><h2>Follow-ups</h2><span class="muted" id="fuc"></span></div>
+        <ul class="fu" id="fu"></ul>
+        <div class="ph" style="margin:18px 0 6px"><h2>Recent activity</h2></div>
+        <ul class="act" id="act"></ul>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+const M = MOCK, F = FMT, C = CHART;
+document.getElementById("today").textContent = M.today + ", 2026";
+const sum = (a) => a.reduce((x, y) => x + y, 0);
+const rev = sum(M.revenue), won = sum(M.wonCount), lost = sum(M.lostCount);
+const rate = Math.round((100 * won) / (won + lost));
+document.getElementById("kpis").innerHTML = [
+  ["Revenue won", F.money(rev), "+38% vs this time last year", "up", true],
+  ["Deals won", won, "+17 vs this time last year", "up"],
+  ["Win rate", rate + "%", "+4 pts vs this time last year", "up"],
+  ["Open pipeline", F.money(M.pipeline.value), M.pipeline.count + " open deals", "flat"],
+  ["Expected revenue", F.money(M.pipeline.expected), "Value × probability", "flat"],
+].map(([l, v, d, c, f]) => `<div class="kpi ${f ? "feature" : ""}"><span class="l">${l}</span><span class="v mono">${v}</span><span class="d ${c}">${d}</span></div>`).join("");
+
+C.line(document.getElementById("line"), { w: 760, h: 280, labels: M.months, values: M.revenue });
+
+// Diverging bars: won above the line, lost below.
+(function () {
+  const svg = document.getElementById("div"), w = 440, h = 280;
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  const m = { l: 10, r: 10, t: 18, b: 22 }, mid = m.t + (h - m.t - m.b) * 0.62;
+  const max = 10, upH = mid - m.t, dnH = h - m.b - mid - 14;
+  const gw = (w - m.l - m.r) / 12, bw = gw - 8;
+  C.el("line", { x1: m.l, x2: w - m.r, y1: mid, y2: mid, stroke: "#9FB3BA" }, svg);
+  M.months.forEach((mo, i) => {
+    const x = m.l + gw * i + 4, a = M.wonCount[i], b = M.lostCount[i];
+    const ha = (upH * a) / max, hb = (dnH * b) / max * 1.6;
+    const pa = C.el("path", { d: C.topBar(x, mid - 1 - ha, bw, ha), fill: "#06D6A0" }, svg); C.title(pa, `${mo}: ${a} won`);
+    const pb = C.el("path", { d: `M${x},${mid + 1}H${x + bw}V${mid + 1 + hb - 4}Q${x + bw},${mid + 1 + hb} ${x + bw - 4},${mid + 1 + hb}H${x + 4}Q${x},${mid + 1 + hb} ${x},${mid + 1 + hb - 4}Z`, fill: "#EF476F" }, svg); C.title(pb, `${mo}: ${b} lost`);
+    const ta = C.el("text", { x: x + bw / 2, y: mid - ha - 6, "text-anchor": "middle", "font-size": 10, fill: "#073B4C", class: "mono" }, svg); ta.textContent = a;
+    const tl = C.el("text", { x: x + bw / 2, y: h - 6, "text-anchor": "middle", "font-size": 10, fill: "#4F6F7A" }, svg); tl.textContent = mo[0];
+  });
+  const tw = C.el("text", { x: m.l, y: 12, "font-size": 11, fill: "#4F6F7A" }, svg); tw.textContent = `${won} won`;
+  const tlo = C.el("text", { x: w - m.r, y: 12, "text-anchor": "end", "font-size": 11, fill: "#4F6F7A" }, svg); tlo.textContent = `${lost} lost · ${rate}% win rate`;
+})();
+
+// Column funnel with conversion between steps.
+(function () {
+  const svg = document.getElementById("funnel"), w = 360, h = 250;
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  const top = M.funnel[0].value, base = h - 40, ih = base - 30, gw = w / M.funnel.length, bw = gw - 16;
+  M.funnel.forEach((f, i) => {
+    const s = stageOf(f.key), x = gw * i + 8, bh = (ih * f.value) / top;
+    const p = C.el("path", { d: C.topBar(x, base - bh, bw, bh, 6), fill: s.color }, svg); C.title(p, `${s.name}: ${F.money(f.value)}, ${f.count} deals`);
+    const v = C.el("text", { x: x + bw / 2, y: base - bh - 8, "text-anchor": "middle", "font-size": 11, "font-weight": 600, fill: "#073B4C", class: "mono" }, svg); v.textContent = F.short(f.value);
+    const n = C.el("text", { x: x + bw / 2, y: base + 16, "text-anchor": "middle", "font-size": 11, fill: "#073B4C" }, svg); n.textContent = s.name;
+    if (i) { const c = C.el("text", { x: x - 8, y: base + 32, "text-anchor": "middle", "font-size": 10, fill: "#4F6F7A", class: "mono" }, svg); c.textContent = Math.round((100 * f.value) / M.funnel[i - 1].value) + "%"; }
+  });
+})();
+
+const open = ["new", "qualified", "proposal", "negotiation"];
+document.getElementById("strip").innerHTML = open.map((k) => `<div style="flex:${M.totals[k].value};background:${stageOf(k).color}"></div>`).join("");
+document.getElementById("sg").innerHTML = open.map((k) => {
+  const s = stageOf(k), t = M.totals[k];
+  return `<div class="sg"><span class="n"><span class="dot" style="background:${s.color}"></span>${s.name}</span><span class="v mono">${F.money(t.value)}</span><span class="c">${t.count} deals · expected ${F.short(t.expected)}</span></div>`;
+}).join("");
+
+const fu = M.followUps.slice(0, 4);
+document.getElementById("fuc").textContent = "2 overdue";
+document.getElementById("fu").innerHTML = fu.map((x) => `<li><span class="b"></span><span class="t"><b>${x.text}</b><span class="${x.overdue ? "od" : ""}">${x.overdue ? "Overdue, " : ""}${x.due}</span><span> · ${x.who}</span></span></li>`).join("");
+const icon = { call: "☎", email: "✉", note: "✎", status: "★" };
+document.getElementById("act").innerHTML = M.activity.slice(0, 3).map((a) => {
+  const ic = a.kind === "stage" ? `<span class="ic"><span class="dot" style="background:${stageOf(a.stage).color}"></span></span>` : `<span class="ic">${icon[a.kind]}</span>`;
+  return `<li>${ic}<span class="tx ${a.kind === "stage" || a.kind === "status" ? "sys" : ""}">${a.text}<span class="w">${a.when}</span></span></li>`;
+}).join("");
+</script>
+</body>
+</html>

@@ -113,6 +113,7 @@ Each requirement has an id so the plan and the tests can point at it.
 - **R30** Each column has an "Add deal" button. It opens the deal form with that stage set, and the new card goes to the top of the column.
 - **R31** If a deal's stage changes through its edit form, the deal goes to the top of its new column.
 - **R32** If saving a drag fails, the card goes back to where it was and an error message says why.
+- **R43** The board has a search box that shows only the cards whose deal name, organization or main contact match, ignoring case and accents. The column and board totals still count every deal.
 
 ### Deleting
 
@@ -285,12 +286,20 @@ The ratios were worked out with the WCAG formula (Concern 4).
 ### Screens
 
 - **Dashboard.**
-  - Range picker at the top right.
-  - Row 1: five figure tiles: Revenue won, Deals won, Win rate, Open pipeline and Expected revenue. Each tile shows a large mono number and a small label. The first three show the change from the previous period of the same length.
-  - Row 2: the revenue line chart (two thirds of the width) and the funnel (one third).
-  - Row 3: the won-and-lost bar chart, and the pipeline visual: one horizontal bar per open stage, its length set by value, in stage colors.
-  - Row 4: Follow-ups and Recent activity, side by side.
-  - Every chart has a legend, labels on its axes and a tooltip that gives the exact value.
+  - **Row 1, a white hero panel.** On the left:
+    - the greeting in Instrument Serif, in Sea Green Text, and today's date;
+    - Revenue won for the range as a large mono figure, with its change from the previous period of the same length;
+    - four small figure boxes on the page color: Deals won and Win rate (each with its change), Open pipeline (with its deal count) and Expected revenue.
+
+    On the right, the revenue line chart, with the range picker above it. The range picker is a segmented control, with the chosen range in Sea Green. December, still in progress, is drawn dashed.
+  - **Row 2, three panels:**
+    - Open pipeline: one stacked bar of the open stages in stage colors, with 2px gaps between them, then a list of each stage's value, deal count and probability, then the total open value and the expected revenue.
+    - Sales funnel: one bar per stage, centered and narrowing, each showing the stage name and value, with "74% carried on" between them. Won is Midnight with white text.
+    - Deals won and lost: grouped bars by month, Sea Green and Raspberry, with a legend and the won count above each bar.
+  - **Row 3, two panels:**
+    - Follow-ups, in two groups, Overdue and Coming up. Each follow-up has a checkbox, its text, the record it belongs to and a badge: Raspberry Deep "Overdue Nov 27" or a soft Cerulean "Due Dec 3".
+    - Recent activity: each entry has an icon, or a stage-color dot for stage changes, then its text and when it happened. System entries are in muted text.
+  - Every chart has a legend or direct labels, labels on its axes and a tooltip that gives the exact value.
 - **Tables.**
   - The search box and any filters sit above the table.
   - The table sits in a white panel, with header labels in muted text and amounts right-aligned in mono.
@@ -301,11 +310,17 @@ The ratios were worked out with the WCAG formula (Concern 4).
   - On the right, the timeline panel, with "Log activity" at its top.
   - In the timeline, each entry has an icon for its kind, the text, the time, and Edit and Delete for notes, calls and emails. System entries are quieter: muted text and a small stage-color dot.
 - **Pipeline.**
-  - Totals sit above the board.
-  - Six columns scroll sideways if the screen is too narrow.
-  - Each column has a colored dot, its name, its count and its two totals.
-  - Cards are white and show the deal name, the organization, the value in mono, the close date, the probability and a "Late" badge when late.
-  - A dragged card lifts with a shadow, and a gap opens where it will land.
+  - **Header row:** the page title, then three small white boxes for Open deals, Total value and Expected revenue. On the right are the search box and the Add deal button.
+  - **Columns:** six soft grey columns (`#E5ECEE`, with Won and Lost a little lighter). They scroll sideways if the screen is too narrow.
+  - **Column header:** a stage-color dot, the stage name, and the count in a small white pill. Below that, the Value and Expected figures sit side by side, each with its label above it. Won and Lost show Value only, with "Closed in the last 90 days".
+  - **Cards** are white, with 14px padding and 10px between cards. Each card shows:
+    - the deal name and the organization;
+    - the value in mono, with the close date on the same line, or a "Late" badge;
+    - a thin probability bar in the stage's color, with "50% likely" and the main contact below it. A late card shows "Was due Nov 20" instead of the contact.
+
+    A late card also has a 2px Raspberry Deep outline. Won and Lost cards leave out the probability bar.
+  - **Column foot:** "+ Add deal" at the foot of each open column, and "View all in Deals" under Won and Lost.
+  - **Dragging:** a dragged card lifts straight up with a shadow, without tilting. The other cards slide aside to show where it will land. Nothing on the board is ever an empty box: no gap is left once the drag ends, and none is shown when nothing is being dragged.
 - **Dialogs.** Forms and the delete dialog are centered modal dialogs.
   - They keep focus inside, Escape closes them, and focus returns to the button that opened them.
   - The delete dialog lists linked records grouped by kind, with counts. It shows its three choices as large option cards, and the checklist appears under "Choose which to delete". The confirm button is Raspberry Deep and names the action, such as "Delete 3 records".
@@ -317,7 +332,18 @@ The ratios were worked out with the WCAG formula (Concern 4).
 - Every control works from the keyboard, focus is always visible, and every icon button has a label.
 - Charts have a summary for screen readers, and the figures they show are also on the screen as text.
 
-The three mockups in `docs/mockups/` will try different takes on these screens within these rules, and the chosen one will be recorded here.
+### Chosen mockup
+
+**D, Combined** (`docs/mockups/d-combined/`), chosen by the owner on 2026-12-02. The screens above describe it.
+
+- **Why:** the owner liked the structure and charts of B (Midnight) together with the look and colors of A (Ledger).
+  - From B it takes the hero panel with the main figures beside the revenue chart, the stacked pipeline bar, the stepped funnel, the grouped follow-ups, and the cards with a probability bar.
+  - From A it takes the light page, the white panels, the pill menu and the soft grey columns.
+- **Changes the owner asked for:**
+  - The dragged card no longer tilts.
+  - The column headers and cards have more room.
+  - The empty "drop here" box was removed, because on a still board it looked like an error.
+- **Not chosen:** mockups A, B and C stay in `docs/mockups/` for reference.
 
 ## 6. Libraries
 
@@ -388,7 +414,7 @@ Dates are stored relative to the day of seeding, as offsets in days. That way th
 | 1. Starts with one command, lands on the dashboard with sample data | R1, R2, R36–R38 |
 | 2. Add, search, sort, edit, delete; it lasts; delete choices; reset | R3, R4, R7–R15, R33–R35 |
 | 3. Status filter, linked records on each page | R9, R16–R18 |
-| 4. Pipeline drag, probabilities, Won and Lost effects, order kept, totals, late deals | R10, R23–R32 |
+| 4. Pipeline drag, probabilities, Won and Lost effects, order kept, totals, late deals | R10, R23–R32, R43 |
 | 5. Timelines, deal activity on the contact, follow-ups on the dashboard | R17–R22, R24, R38 |
 | 6. Dashboard figures match each range | R36–R40 |
 | 7. Sharp, on-brand, stunning dashboard | Section 5 and the chosen mockup |

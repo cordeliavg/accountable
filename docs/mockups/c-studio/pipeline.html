@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup C · Studio · Pipeline</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="studio.css">
+<script src="../shared/data.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="brand"><span class="mark"></span>Accountable</div>
+    <a href="dashboard.html"><span class="ic">◧</span>Dashboard</a>
+    <a><span class="ic">▦</span>Organizations</a>
+    <a><span class="ic">◉</span>Contacts</a>
+    <a><span class="ic">$</span>Deals</a>
+    <a class="on"><span class="ic">▥</span>Pipeline</a>
+    <div class="sep"></div>
+    <a class="quick">+ Add deal</a>
+  </aside>
+  <main>
+    <div class="head"><div><h1>Pipeline</h1></div></div>
+    <div class="toolbar" id="tb"></div>
+    <div class="board" id="board"></div>
+    <p class="hint">Drag cards with the mouse, or press <kbd>Space</kbd> on a card, move it with the arrow keys and press <kbd>Space</kbd> again to drop it.</p>
+  </main>
+</div>
+<script>
+const M = MOCK, F = FMT;
+document.getElementById("tb").innerHTML = `<div class="search">Search deals</div><div class="chip">Late only</div>
+  <div class="sum"><div><span>Open deals</span><b class="mono">${M.pipeline.count}</b></div><div><span>Total value</span><b class="mono">${F.money(M.pipeline.value)}</b></div><div><span>Expected revenue</span><b class="mono">${F.money(M.pipeline.expected)}</b></div></div>
+  <button class="btn">Add deal</button>`;
+const short = (d) => d.replace(/, 20\d\d/, "");
+const maxv = Math.max(...["new", "qualified", "proposal", "negotiation"].map((k) => M.totals[k].value));
+document.getElementById("board").innerHTML = M.stages.map((s) => {
+  const t = M.totals[s.key], closed = s.key === "won" || s.key === "lost";
+  const cards = M.columns[s.key].map((d, i) => {
+    const lift = s.key === "new" && i === 1 ? "lift" : "";
+    return `<div class="card ${lift}"><div class="r1"><span class="dn">${d.name}</span><span class="val mono">${F.short(d.value)}</span></div>
+      <div class="r2"><span>${d.org}</span>${d.late ? `<span class="late">Late</span>` : `<span>${short(d.close)}</span>`}</div></div>`;
+  });
+  if (s.key === "qualified") cards.splice(1, 0, `<div class="gap"></div>`);
+  return `<section class="col ${closed ? "closed" : ""}">
+    <div class="colh"><div class="t"><span class="dot" style="background:${s.color}"></span>${s.name}<span class="c">${t.count}</span></div>
+      <span class="v mono">${F.money(t.value)}</span>
+      <span class="e">${closed ? "Closed in the last 90 days" : "Expected " + F.money(t.expected)}</span>
+      ${closed ? "" : `<div class="share"><i style="width:${(100 * t.value) / maxv}%;background:${s.color}"></i></div>`}</div>
+    ${cards.join("")}
+    ${closed ? `<a class="foot">View all in Deals</a>` : `<button class="add">+ Add deal</button>`}
+  </section>`;
+}).join("");
+</script>
+</body>
+</html>

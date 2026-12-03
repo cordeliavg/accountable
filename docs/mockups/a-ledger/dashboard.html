@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup A · Ledger · Dashboard</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="ledger.css">
+<script src="../shared/data.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="mark"></span>Accountable</div>
+  <nav>
+    <a class="on">Dashboard</a><a>Organizations</a><a>Contacts</a><a>Deals</a><a href="pipeline.html">Pipeline</a>
+  </nav>
+  <div class="spacer"></div>
+</header>
+
+<main>
+  <div class="pagehead">
+    <div>
+      <p class="greet">Good morning</p>
+      <h1>Dashboard</h1>
+      <p class="sub" id="today"></p>
+    </div>
+    <div class="range" role="group" aria-label="Range">
+      <button>3 months</button><button class="on">6 months</button><button>12 months</button><button>This year</button>
+    </div>
+  </div>
+
+  <section class="tiles" id="tiles"></section>
+
+  <section class="row r2">
+    <div class="panel">
+      <div class="ph"><h2>Revenue won by month</h2><span class="note">Dashed line: December to date</span></div>
+      <svg id="line" class="chart"></svg>
+    </div>
+    <div class="panel">
+      <div class="ph"><h2>Sales funnel</h2><span class="note">Deals created in the last 6 months</span></div>
+      <div id="funnel" class="funnel"></div>
+    </div>
+  </section>
+
+  <section class="row r3">
+    <div class="panel">
+      <div class="ph"><h2>Deals won and lost</h2>
+        <div class="legend"><span><i style="background:var(--sea-green)"></i>Won</span><span><i style="background:var(--raspberry)"></i>Lost</span></div>
+      </div>
+      <svg id="bars" class="chart"></svg>
+    </div>
+    <div class="panel">
+      <div class="ph"><h2>Open pipeline</h2><a class="link" href="pipeline.html">Open the board</a></div>
+      <div id="pipe" class="pipe"></div>
+    </div>
+  </section>
+
+  <section class="row r4">
+    <div class="panel">
+      <div class="ph"><h2>Follow-ups</h2><span class="count" id="fucount"></span></div>
+      <ul id="fu" class="list"></ul>
+    </div>
+    <div class="panel">
+      <div class="ph"><h2>Recent activity</h2></div>
+      <ul id="act" class="list act"></ul>
+    </div>
+  </section>
+</main>
+
+<script>
+const M = MOCK, F = FMT;
+document.getElementById("today").textContent = M.today + ", 2026";
+
+const k = M.kpis;
+const tiles = [
+  ["Revenue won", F.money(k.revenueWon), F.delta(k.revenueWon, k.revenueWonPrev) + " vs previous 6 months", true],
+  ["Deals won", k.dealsWon, "+" + (k.dealsWon - k.dealsWonPrev) + " vs previous 6 months", true],
+  ["Win rate", k.winRate + "%", "+" + (k.winRate - k.winRatePrev) + " pts vs previous 6 months", true],
+  ["Open pipeline", F.money(M.pipeline.value), M.pipeline.count + " open deals", false],
+  ["Expected revenue", F.money(M.pipeline.expected), "Value × probability of close", false],
+];
+document.getElementById("tiles").innerHTML = tiles.map(([l, v, s, up]) =>
+  `<div class="panel tile"><span class="tl">${l}</span><span class="tv mono">${v}</span><span class="ts ${up ? "up" : ""}">${s}</span></div>`).join("");
+
+CHART.line(document.getElementById("line"), { w: 760, h: 260, labels: M.months.slice(6), values: M.revenue.slice(6) });
+CHART.bars(document.getElementById("bars"), { w: 560, h: 220, labels: M.months.slice(6), a: M.wonCount.slice(6), b: M.lostCount.slice(6) });
+
+const fTop = M.funnel[0].value;
+document.getElementById("funnel").innerHTML = M.funnel.map((f, i) => {
+  const s = stageOf(f.key);
+  const conv = i ? Math.round((100 * f.value) / M.funnel[i - 1].value) + "% of previous" : "Started";
+  return `<div class="frow"><div class="fl"><span class="dot" style="background:${s.color}"></span>${s.name}<span class="fv mono">${F.short(f.value)}</span></div>
+    <div class="ftrack"><div class="fbar" style="width:${(100 * f.value) / fTop}%;background:${s.color}"></div></div>
+    <div class="fs">${f.count} deals · ${conv}</div></div>`;
+}).join("");
+
+const open = ["new", "qualified", "proposal", "negotiation"];
+const maxv = Math.max(...open.map((k) => M.totals[k].value));
+document.getElementById("pipe").innerHTML = open.map((key) => {
+  const s = stageOf(key), t = M.totals[key];
+  return `<div class="prow"><span class="pn"><span class="dot" style="background:${s.color}"></span>${s.name}</span>
+    <div class="ptrack"><div class="pbar" style="width:${(100 * t.value) / maxv}%;background:${s.color}"></div></div>
+    <span class="pv mono">${F.money(t.value)}</span><span class="pc">${t.count} deals</span></div>`;
+}).join("") + `<div class="ptotal"><span>Total open</span><span class="mono">${F.money(M.pipeline.value)}</span><span>Expected</span><span class="mono">${F.money(M.pipeline.expected)}</span></div>`;
+
+const fu = M.followUps;
+document.getElementById("fucount").textContent = `${fu.filter((x) => x.overdue).length} overdue · ${fu.length - fu.filter((x) => x.overdue).length} upcoming`;
+document.getElementById("fu").innerHTML = fu.map((x) =>
+  `<li><span class="check" role="checkbox" aria-label="Mark done"></span><div class="lt"><b>${x.text}</b><span>${x.who}</span></div>
+   <span class="badge ${x.overdue ? "late" : "soon"}">${x.overdue ? "Overdue" : "Due"} ${x.due}</span></li>`).join("") + `<li class="more"><a class="link">Show all</a></li>`;
+
+const icon = { call: "☎", email: "✉", note: "✎", status: "★" };
+document.getElementById("act").innerHTML = M.activity.map((a) => {
+  const mark = a.kind === "stage" ? `<span class="ai stage"><span class="dot" style="background:${stageOf(a.stage).color}"></span></span>` : `<span class="ai">${icon[a.kind]}</span>`;
+  return `<li class="${a.kind === "stage" || a.kind === "status" ? "sys" : ""}">${mark}<div class="lt"><b>${a.text}</b></div><span class="when">${a.when}</span></li>`;
+}).join("");
+</script>
+</body>
+</html>

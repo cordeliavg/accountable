@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup B · Midnight · Pipeline</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="midnight.css">
+<script src="../shared/data.js"></script>
+</head>
+<body>
+<header class="topbar"><div class="topin">
+  <div class="brand"><span class="mark"></span>Accountable</div>
+  <nav><a href="dashboard.html">Dashboard</a><a>Organizations</a><a>Contacts</a><a>Deals</a><a class="on">Pipeline</a></nav>
+</div></header>
+<main>
+  <div class="bhead" id="bhead"></div>
+  <div class="board" id="board"></div>
+</main>
+<script>
+const M = MOCK, F = FMT;
+document.getElementById("bhead").innerHTML = `<h1>Pipeline</h1>
+  <div class="bstat"><span>Open deals</span><b class="mono">${M.pipeline.count}</b></div>
+  <div class="bstat"><span>Total value</span><b class="mono">${F.money(M.pipeline.value)}</b></div>
+  <div class="bstat"><span>Expected revenue</span><b class="mono">${F.money(M.pipeline.expected)}</b></div>
+  <div class="search" style="margin-left:auto">Search deals</div>
+  <button class="btn" style="margin-left:0">Add deal</button>`;
+
+const short = (d) => d.replace(/, 20\d\d/, "");
+document.getElementById("board").innerHTML = M.stages.map((s) => {
+  const t = M.totals[s.key], closed = s.key === "won" || s.key === "lost";
+  const dark = s.key === "won" || s.key === "lost" || s.key === "negotiation";
+  const bg = s.key === "negotiation" ? "#0C7191" : s.key === "lost" ? "#C93357" : s.color;
+  const cards = M.columns[s.key].slice(0, closed ? 3 : 99).map((d) => `
+    <div class="card ${d.late ? "islate" : ""}">
+      <div class="dn">${d.name}</div><div class="org">${d.org}</div>
+      <div class="row"><span class="val mono">${F.money(d.value)}</span>${d.late ? `<span class="late">Late</span>` : `<span class="dt">${short(d.close)}</span>`}</div>
+      ${closed ? "" : `<div class="meter"><i style="width:${d.prob}%"></i></div><div class="meta"><span>${d.prob}% likely</span><span>${d.late ? "Was due " + short(d.close) : d.contact || ""}</span></div>`}
+    </div>`).join("");
+  return `<section class="col">
+    <div class="colh ${dark ? "dark" : ""}" style="background:${bg}">
+      <div class="top"><span>${s.name}</span><span class="mono">${t.count}</span></div>
+      <div class="vals"><span>Value<b class="mono">${F.short(t.value)}</b></span>${closed ? `<span style="text-align:right">Last<b>90 days</b></span>` : `<span style="text-align:right">Expected<b class="mono">${F.short(t.expected)}</b></span>`}</div>
+    </div>
+    ${cards}
+    ${closed ? `<a class="more">View all in Deals</a>` : `<button class="add">+ Add deal</button>`}
+  </section>`;
+}).join("");
+</script>
+</body>
+</html>
