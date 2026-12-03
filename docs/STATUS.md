@@ -248,6 +248,29 @@ How each was tested:
   - Its first version matched across the whole command, so it also blocked a docs edit whose text mentioned `.env` and `rm`. It now checks each simple command and skips heredoc bodies.
   - A live Write of `.env` was refused first by the older `Read(./.env)` deny rule, so the hook's file-tool branch is tested with sample inputs only.
 
+## 2026-12-03: CI
+
+`.github/workflows/ci.yml` has one job, `check`, which runs on every push to any branch. It uses no secrets, and the workflow can only read the repository (`permissions: contents: read`).
+
+The job's steps, in order:
+1. Checks out the whole history.
+2. Installs gitleaks 8.30.1, checking the download against the release's SHA-256.
+3. Runs gitleaks over the history and the working tree, so a leaked secret fails the run straight away.
+4. Installs Node 26 (`actions/setup-node@v7`, with npm's cache) and the latest uv (`astral-sh/setup-uv@v10.4.2`, `version: latest`). setup-uv has no major version tags, so it is pinned to its latest release.
+5. Runs `npm ci`, then `npm run check`. Playwright uses the Google Chrome already on GitHub's runner.
+6. If the run fails, uploads `playwright-report/` and `test-results/` (with the failing tests' traces) for 14 days.
+
+When `CI` is set, Playwright also writes an HTML report (`e2e/playwright.config.ts`). Local runs are unchanged.
+
+Checked here:
+- The YAML parses (PyYAML) and has the one job and steps in that order.
+- The action tags exist: `actions/checkout@v7`, `actions/setup-node@v7` and `actions/upload-artifact@v7`. `setup-uv@v10` doesn't (404).
+- The gitleaks download's checksum matches, and the archive holds `gitleaks` at its top.
+- `npm ci --dry-run` finds the lock file in sync.
+- `CI=true TZ=UTC npm run check` passes and writes the HTML report.
+
+Not checked yet: a real run on GitHub, which needs a push. actionlint wasn't run, because running a downloaded program wasn't allowed in this session.
+
 ## Ideas for later
 
 - Import organizations, contacts and deals from an Excel or CSV file laid out in set columns (a template to download), so a team moving off spreadsheets doesn't retype its records. Import is out of the MVP (intent.md, spec R6).

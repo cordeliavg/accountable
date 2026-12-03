@@ -20,7 +20,10 @@ export default defineConfig({
   forbidOnly: true,
   timeout: 30_000,
   expect: { timeout: 5_000 },
-  reporter: [["list"]],
+  // On CI also an HTML report, which the workflow uploads when the run fails.
+  reporter: process.env.CI
+    ? [["list"], ["html", { open: "never", outputFolder: path.join(ROOT, "playwright-report") }]]
+    : [["list"]],
   outputDir: path.join(ROOT, "test-results"),
   use: {
     baseURL: `http://127.0.0.1:${WEB_PORT}`,
