@@ -7,7 +7,7 @@ Needs Node 24 or later (26 here), npm, and uv. uv brings Python 3.12 by itself.
 - **Install, once:** `npm install`. The first `npm run dev`, `npm test` or `npm run seed` also has `uv` install the Python packages. Both steps need the internet; the app never does after that.
 - **Run:** `npm run dev`, then open http://localhost:5173. It starts the API on 127.0.0.1:8000 and the web app on 127.0.0.1:5173, on this computer only. `ACCOUNTABLE_WEB_PORT` and `ACCOUNTABLE_API_PORT` change the ports. The first start creates `data/accountable.db` with the sample data.
 - **Reset to the sample data:** `npm run seed`, then type `yes`. It works while the app is running.
-- **Test:** `npm test` runs pytest, then Vitest, then Playwright in the installed Chrome, stopping at the first failure. It needs nothing else running, uses its own servers (ports 8100 and 5180) and a database of its own, and works while `npm run dev` is open. `npm run typecheck` checks the TypeScript. Single parts: `npm run test:backend`, `npm run test:frontend`, `npm run test:e2e`.
+- **Test:** `npm test` runs pytest, then Vitest, then Playwright in the installed Chrome. It runs all three even when one fails, prints a summary, and exits with 1 if any test failed (`scripts/test.mjs`). It needs nothing else running, uses its own servers (ports 8100 and 5180) and a database of its own, and works while `npm run dev` is open. `npm run typecheck` checks the TypeScript. Single parts: `npm run test:backend`, `npm run test:frontend`, `npm run test:e2e`.
 - **Try it at R42 size:** `uv run --directory backend python -m accountable.seed.volume` fills `data/volume.db` (it refuses the app's own database). On Mac or Linux, `ACCOUNTABLE_DB_PATH=data/volume.db npm run dev` then runs the app on it.
 
 Windows: the scripts use no shell syntax and paths are built with `pathlib`, but this Mac couldn't test Windows.
@@ -104,3 +104,28 @@ Also fixed: sample notes on a deal with no main contact began "the team wants…
 - Remembering the board search and each column's "Show more" between visits.
 - A "Due this week" filter on Deals, next to the Late badge.
 - Running the end-to-end tests in parallel, each worker with its own servers and database, as the course suggests.
+
+## 2026-12-02: `npm test` runs every suite
+
+`npm test` used to chain the suites with `&&`, so a backend failure stopped it before Vitest and Playwright ran. A leftover `.only` also let a run pass while skipping tests: Playwright ran 1 test of 36 and exited 0. Now `scripts/test.mjs` runs pytest, Vitest and Playwright every time, prints a PASS or FAIL line for each, and exits with 1 if any failed. Vitest (`allowOnly: false`) and Playwright (`forbidOnly: true`) now fail on a `.only`. This was checked with a failing test planted in each suite, and a `.only` in Vitest and Playwright: all three reported FAIL and the exit code was 1. AGENTS.md now has a Testing section. `npm test` passes: 227 backend, 55 frontend and 36 end-to-end tests, about 77 seconds.
+
+## 2026-12-02: App compared with mockup D
+
+Playwright captured the app and `docs/mockups/d-combined/` at 1440px in Chrome and measured matching elements on both. The pipeline already matched within 2px. On the dashboard:
+- The hero's greeting and headline figure used a 1.2 line height where the mockup uses 1.45, so the hero was 17px shorter.
+- Panels in the same row had different heights (`align-items: start`).
+- The revenue chart was 270px tall, not 315px.
+- Its axis went up in uneven steps ($35K); it now uses the mockup's rule: 10% above the best month, rounded to 1, 2, 2.5 or 5 × 10ⁿ, in 4 steps. The labelled best month has the bigger dot.
+- The won and lost chart was 250px tall, not 234px, and its gridlines started 15px too far right.
+- The stage list's counts sat in a fixed 110px column.
+- The follow-up group headings were spaced closer than the mockup's, and "Coming up" had no line above it.
+- The chart note said "Dec so far" for "December so far".
+
+All are fixed, and `docs/screenshots/` has new captures. Left as they are on purpose:
+- The figures, which come from the spec's sample data (about 50 deals), not the mockup's made-up numbers.
+- Recent activity shows 10 entries, as the spec asks, with a line naming the deal and contact.
+- "Show all (11)" gives the count.
+- The chart note says "Hover a month", since hovering anywhere in a month's column shows its value.
+- The search box keeps its icon.
+
+`npm test` passes: 227 backend, 56 frontend and 36 end-to-end tests.

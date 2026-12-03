@@ -8,7 +8,7 @@ import { Funnel } from "./Funnel";
 import { HeroPanel, changeText } from "./HeroPanel";
 import { PipelineStack } from "./PipelineStack";
 import { RecentActivity } from "./RecentActivity";
-import { RevenueLine, revenuePoints } from "./RevenueLine";
+import { RevenueLine, axisTop, revenuePoints } from "./RevenueLine";
 import { WonLostBars } from "./WonLostBars";
 import { emptyDashboard } from "./fixtures";
 import type { FollowUp } from "../../api/types";
@@ -103,5 +103,15 @@ describe("dashboard figures", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show all (11)" }));
     expect(screen.getAllByRole("checkbox")).toHaveLength(11);
     expect(screen.getByRole("button", { name: "Show fewer" })).toHaveAttribute("aria-expanded", "true");
+  });
+});
+
+describe("revenue chart axis, as in the chosen mockup", () => {
+  it("tops out 10% above the best month, rounded so the 4 steps are round", () => {
+    expect(axisTop(123_400)).toBe(200_000); // steps of $50K, not $35K
+    expect(axisTop(131_400)).toBe(200_000);
+    expect(axisTop(80_000)).toBe(100_000);
+    expect(axisTop(20_000)).toBe(25_000);
+    expect(axisTop(0)).toBe(1);
   });
 });

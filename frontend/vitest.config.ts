@@ -8,5 +8,7 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
     css: false,
+    // A leftover .only would silently skip the other tests in its file.
+    allowOnly: false,
   },
 });

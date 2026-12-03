@@ -68,6 +68,13 @@ export function formatMonth(yearMonth: string): string {
   return monthFormat.format(parseDate(`${yearMonth}-01`));
 }
 
+const longMonthFormat = new Intl.DateTimeFormat("en-US", { month: "long" });
+
+/** "December" for "2026-12". */
+export function formatLongMonth(yearMonth: string): string {
+  return longMonthFormat.format(parseDate(`${yearMonth}-01`));
+}
+
 /** "$1,234,567.50" on record pages; "$1,234,568" in tables and on cards. */
 export function formatMoney(cents: number | null | undefined, options: { cents?: boolean } = {}): string {
   if (cents === null || cents === undefined) return MISSING;
