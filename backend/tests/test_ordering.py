@@ -1,8 +1,9 @@
 """R29, Risk 17: card order within a column."""
 
-from accountable.rules import stages
 from conftest import make_deal, make_org
 from helpers import column_ids, deal
+
+from accountable.rules import stages
 
 
 def _column(conn, stage, count):

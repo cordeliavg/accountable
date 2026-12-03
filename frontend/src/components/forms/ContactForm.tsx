@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Dialog } from "../Dialog";
-import { Field } from "./Field";
-import { EMAIL_PATTERN, applyServerErrors, blankToNull } from "./serverErrors";
+import { Field, FormError } from "./Field";
+import { EMAIL_PATTERN, formError, showServerErrors, blankToNull } from "./serverErrors";
 import { useOrganizationOptions, useSaveContact } from "../../api/hooks";
 import type { Contact, StatusKey } from "../../api/types";
 import { STATUS_NAMES } from "../../lib/stages";
@@ -24,7 +24,21 @@ const schema = z.object({
 type Values = z.infer<typeof schema>;
 const FIELDS = ["name", "email", "phone", "job_title", "organization_id", "status"];
 
-export type ContactFormRecord = Pick<Contact, "id" | "name" | "email" | "phone" | "job_title" | "status" | "organization">;
+export type ContactFormRecord = Pick<
+  Contact,
+  "id" | "name" | "email" | "phone" | "job_title" | "status" | "organization"
+>;
+
+function startValues(contact: ContactFormRecord | undefined, organizationId: number | undefined): Values {
+  return {
+    name: contact?.name ?? "",
+    email: contact?.email ?? "",
+    phone: contact?.phone ?? "",
+    job_title: contact?.job_title ?? "",
+    organization_id: String(contact?.organization?.id ?? organizationId ?? ""),
+    status: contact?.status ?? "lead",
+  };
+}
 
 export function ContactForm({
   open,
@@ -42,7 +56,6 @@ export function ContactForm({
 }) {
   const save = useSaveContact(contact?.id);
   const organizations = useOrganizationOptions();
-  const [formError, setFormError] = useState<string | null>(null);
   const { register, handleSubmit, reset, setError, formState } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { name: "", email: "", phone: "", job_title: "", organization_id: "", status: "lead" },
@@ -51,19 +64,10 @@ export function ContactForm({
   const optionsReady = organizations.isSuccess;
   useEffect(() => {
     if (!open || !optionsReady) return;
-    setFormError(null);
-    reset({
-      name: contact?.name ?? "",
-      email: contact?.email ?? "",
-      phone: contact?.phone ?? "",
-      job_title: contact?.job_title ?? "",
-      organization_id: String(contact?.organization?.id ?? organizationId ?? ""),
-      status: contact?.status ?? "lead",
-    });
+    reset(startValues(contact, organizationId));
   }, [open, optionsReady, contact, organizationId, reset]);
 
   const onSubmit = handleSubmit(async (values) => {
-    setFormError(null);
     try {
       const saved = await save.mutateAsync({
         name: values.name.trim(),
@@ -77,7 +81,7 @@ export function ContactForm({
       onOpenChange(false);
       onSaved?.(saved);
     } catch (error) {
-      setFormError(applyServerErrors(error, setError, FIELDS));
+      showServerErrors(error, setError, FIELDS);
     }
   });
 
@@ -89,57 +93,55 @@ export function ContactForm({
       {!organizations.isSuccess ? (
         <p className="loading">Loading…</p>
       ) : (
-      <form className="form" onSubmit={onSubmit} noValidate>
-        {formError ? (
-          <p className="formerror" role="alert">
-            {formError}
-          </p>
-        ) : null}
-        <Field label="Name" error={errors.name?.message}>
-          <input autoComplete="off" {...register("name")} />
-        </Field>
-        <div className="row2">
-          <Field label="Email" error={errors.email?.message}>
-            <input type="email" autoComplete="off" placeholder="name@example.com" {...register("email")} />
+        <form className="form" onSubmit={onSubmit} noValidate>
+          <FormError message={formError(errors)} />
+          <Field label="Name" error={errors.name?.message}>
+            <input autoComplete="off" {...register("name")} />
           </Field>
-          <Field label="Phone" error={errors.phone?.message}>
-            <input type="tel" autoComplete="off" {...register("phone")} />
+          <div className="row2">
+            <Field label="Email" error={errors.email?.message}>
+              <input type="email" autoComplete="off" placeholder="name@example.com" {...register("email")} />
+            </Field>
+            <Field label="Phone" error={errors.phone?.message}>
+              <input type="tel" autoComplete="off" {...register("phone")} />
+            </Field>
+          </div>
+          <Field label="Job title" error={errors.job_title?.message}>
+            <input autoComplete="off" {...register("job_title")} />
           </Field>
-        </div>
-        <Field label="Job title" error={errors.job_title?.message}>
-          <input autoComplete="off" {...register("job_title")} />
-        </Field>
-        <div className="row2">
-          <Field label="Organization" error={errors.organization_id?.message}>
-            <select {...register("organization_id")}>
-              <option value="">No organization</option>
-              {current && !options.some((o) => o.id === current.id) ? <option value={current.id}>{current.name}</option> : null}
-              {options.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Status" error={errors.status?.message}>
-            <select {...register("status")}>
-              {(Object.keys(STATUS_NAMES) as StatusKey[]).map((s) => (
-                <option key={s} value={s}>
-                  {STATUS_NAMES[s]}
-                </option>
-              ))}
-            </select>
-          </Field>
-        </div>
-        <div className="buttons">
-          <button type="button" className="btn secondary" onClick={() => onOpenChange(false)}>
-            Cancel
-          </button>
-          <button type="submit" className="btn" disabled={save.isPending}>
-            {contact ? "Save" : "Add contact"}
-          </button>
-        </div>
-      </form>
+          <div className="row2">
+            <Field label="Organization" error={errors.organization_id?.message}>
+              <select {...register("organization_id")}>
+                <option value="">No organization</option>
+                {current && !options.some((o) => o.id === current.id) ? (
+                  <option value={current.id}>{current.name}</option>
+                ) : null}
+                {options.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Status" error={errors.status?.message}>
+              <select {...register("status")}>
+                {(Object.keys(STATUS_NAMES) as StatusKey[]).map((s) => (
+                  <option key={s} value={s}>
+                    {STATUS_NAMES[s]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+          <div className="buttons">
+            <button type="button" className="btn secondary" onClick={() => onOpenChange(false)}>
+              Cancel
+            </button>
+            <button type="submit" className="btn" disabled={save.isPending}>
+              {contact ? "Save" : "Add contact"}
+            </button>
+          </div>
+        </form>
       )}
     </Dialog>
   );

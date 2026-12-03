@@ -16,7 +16,11 @@ export function PipelineStack({ data }: { data: Dashboard["pipeline"] }) {
         <p className="emptyline">No open deals. Add one on the board to see the pipeline here.</p>
       ) : (
         <>
-          <div className="stack" role="img" aria-label={`Open pipeline by stage: ${data.stages.map((s) => `${stageName(s.stage)} ${formatMoney(s.value_cents)}`).join(", ")}.`}>
+          <div
+            className="stack"
+            role="img"
+            aria-label={`Open pipeline by stage: ${data.stages.map((s) => `${stageName(s.stage)} ${formatMoney(s.value_cents)}`).join(", ")}.`}
+          >
             {data.stages
               .filter((s) => s.value_cents > 0)
               .map((s) => (

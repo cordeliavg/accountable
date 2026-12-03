@@ -9,8 +9,8 @@ from accountable.rules import deletes
 from accountable.schemas import DeleteIn
 
 router = APIRouter(prefix="/api", tags=["deletes"])
-KINDS = {"organizations": "organization", "contacts": "contact", "deals": "deal"}
 KindPath = Literal["organizations", "contacts", "deals"]
+KINDS: dict[KindPath, deletes.Kind] = {"organizations": "organization", "contacts": "contact", "deals": "deal"}
 
 
 @router.get("/{kind}/{record_id}/links")

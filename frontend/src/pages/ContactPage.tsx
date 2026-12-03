@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Switch } from "radix-ui";
 import { LateBadge } from "../components/Badge";
@@ -17,6 +17,7 @@ export function ContactPage() {
   const id = Number(useParams().id);
   const navigate = useNavigate();
   const [dealActivity, setDealActivity] = useState(true);
+  const switchId = useId();
   const contact = useContact(id, dealActivity);
   const [dialog, setDialog] = useState<"edit" | "delete" | "log" | "deal" | null>(null);
   const close = (open: boolean) => !open && setDialog(null);
@@ -66,7 +67,13 @@ export function ContactPage() {
               <dt>Job title</dt>
               <dd>{c.job_title ?? "–"}</dd>
               <dt>Organization</dt>
-              <dd>{c.organization ? <Link to={`/organizations/${c.organization.id}`}>{c.organization.name}</Link> : "No organization"}</dd>
+              <dd>
+                {c.organization ? (
+                  <Link to={`/organizations/${c.organization.id}`}>{c.organization.name}</Link>
+                ) : (
+                  "No organization"
+                )}
+              </dd>
               <dt>Status</dt>
               <dd>
                 <StatusPill status={c.status} />
@@ -105,8 +112,8 @@ export function ContactPage() {
           <div className="ph">
             <h2 id="contact-timeline">Timeline</h2>
             <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
-              <label className="switchrow">
-                <Switch.Root className="switch" checked={dealActivity} onCheckedChange={setDealActivity}>
+              <label className="switchrow" htmlFor={switchId}>
+                <Switch.Root id={switchId} className="switch" checked={dealActivity} onCheckedChange={setDealActivity}>
                   <Switch.Thumb className="thumb" />
                 </Switch.Root>
                 Show deal activity
@@ -116,7 +123,11 @@ export function ContactPage() {
               </button>
             </div>
           </div>
-          <Timeline entries={c.timeline} showDeal empty={dealActivity ? "Nothing logged yet." : "Nothing logged outside deals yet."} />
+          <Timeline
+            entries={c.timeline}
+            showDeal
+            empty={dealActivity ? "Nothing logged yet." : "Nothing logged outside deals yet."}
+          />
         </section>
       </div>
       <ContactForm open={dialog === "edit"} onOpenChange={close} contact={c} />
@@ -126,7 +137,14 @@ export function ContactPage() {
         onOpenChange={close}
         defaults={{ organization: c.organization ?? undefined, main_contact: { id: c.id, name: c.name } }}
       />
-      <DeleteDialog kind="contacts" id={c.id} name={c.name} open={dialog === "delete"} onOpenChange={close} onDeleted={() => navigate("/contacts")} />
+      <DeleteDialog
+        kind="contacts"
+        id={c.id}
+        name={c.name}
+        open={dialog === "delete"}
+        onOpenChange={close}
+        onDeleted={() => navigate("/contacts")}
+      />
     </>
   );
 }

@@ -6,7 +6,7 @@
 - Newest first everywhere.
 """
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import Any
 
 from sqlalchemy import and_, select
@@ -20,7 +20,7 @@ def iso_time(value: datetime | None) -> str | None:
     """Stored times are UTC without tzinfo; the API sends them with the offset."""
     if value is None:
         return None
-    return value.replace(tzinfo=timezone.utc).isoformat().replace("+00:00", "Z")
+    return value.replace(tzinfo=UTC).isoformat().replace("+00:00", "Z")
 
 
 def iso_date(value: date | None) -> str | None:

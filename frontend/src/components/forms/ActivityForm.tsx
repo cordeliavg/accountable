@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Dialog } from "../Dialog";
-import { Field } from "./Field";
-import { applyServerErrors, blankToNull, toLocalInput } from "./serverErrors";
+import { Field, FormError } from "./Field";
+import { formError, showServerErrors, blankToNull, toLocalInput } from "./serverErrors";
 import { useSaveActivity } from "../../api/hooks";
 import type { ActivityKind, Ref, TimelineEntry } from "../../api/types";
 
@@ -25,6 +25,23 @@ const schema = z.object({
 });
 type Values = z.infer<typeof schema>;
 const FIELDS = ["kind", "description", "occurred_at", "follow_up_date", "follow_up_done"];
+
+function startValues(activity: TimelineEntry | undefined): Values {
+  return {
+    kind: (activity?.kind as ActivityKind) ?? "note",
+    description: activity?.description ?? "",
+    occurred_at: toLocalInput(activity?.occurred_at ?? new Date()),
+    follow_up_date: activity?.follow_up_date ?? "",
+    follow_up_done: activity?.follow_up_done ?? false,
+    also_on_contact: true,
+  };
+}
+
+function subtitle(activity: TimelineEntry | undefined, contact: Ref | undefined, deal: Ref | undefined) {
+  if (activity) return undefined;
+  if (deal) return `On ${deal.name}`;
+  return contact ? `With ${contact.name}` : undefined;
+}
 
 /**
  * Log or edit a note, call or email (R20, R21).
@@ -46,8 +63,7 @@ export function ActivityForm({
   deal?: Ref & { main_contact: Ref | null };
 }) {
   const save = useSaveActivity(activity?.id);
-  const [formError, setFormError] = useState<string | null>(null);
-  const { register, handleSubmit, reset, setError, formState, watch, setValue } = useForm<Values>({
+  const { register, handleSubmit, reset, setError, formState, control, setValue } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
       kind: "note",
@@ -61,23 +77,14 @@ export function ActivityForm({
 
   useEffect(() => {
     if (!open) return;
-    setFormError(null);
-    reset({
-      kind: (activity?.kind as ActivityKind) ?? "note",
-      description: activity?.description ?? "",
-      occurred_at: toLocalInput(activity?.occurred_at ?? new Date()),
-      follow_up_date: activity?.follow_up_date ?? "",
-      follow_up_done: activity?.follow_up_done ?? false,
-      also_on_contact: true,
-    });
+    reset(startValues(activity));
   }, [open, activity, reset]);
 
   const showAlsoOnContact = !activity && deal !== undefined && deal.main_contact !== null;
-  const kind = watch("kind");
-  const hasFollowUp = watch("follow_up_date") !== "";
+  const kind = useWatch({ control, name: "kind" });
+  const hasFollowUp = useWatch({ control, name: "follow_up_date" }) !== "";
 
   const onSubmit = handleSubmit(async (values) => {
-    setFormError(null);
     const common = {
       kind: values.kind,
       description: values.description.trim(),
@@ -99,7 +106,7 @@ export function ActivityForm({
       }
       onOpenChange(false);
     } catch (error) {
-      setFormError(applyServerErrors(error, setError, FIELDS));
+      showServerErrors(error, setError, FIELDS);
     }
   });
 
@@ -109,19 +116,20 @@ export function ActivityForm({
       open={open}
       onOpenChange={onOpenChange}
       title={activity ? "Edit activity" : "Log activity"}
-      description={!activity ? (deal ? `On ${deal.name}` : contact ? `With ${contact.name}` : undefined) : undefined}
+      description={subtitle(activity, contact, deal)}
     >
       <form className="form" onSubmit={onSubmit} noValidate>
-        {formError ? (
-          <p className="formerror" role="alert">
-            {formError}
-          </p>
-        ) : null}
+        <FormError message={formError(errors)} />
         <div className="field">
           <span className="label" id="activity-kind">
             Type
           </span>
-          <div className="segmented" role="radiogroup" aria-labelledby="activity-kind" style={{ alignSelf: "flex-start" }}>
+          <div
+            className="segmented"
+            role="radiogroup"
+            aria-labelledby="activity-kind"
+            style={{ alignSelf: "flex-start" }}
+          >
             {KINDS.map((k) => (
               <button
                 key={k.key}
@@ -143,7 +151,11 @@ export function ActivityForm({
           <Field label="When" error={errors.occurred_at?.message}>
             <input type="datetime-local" {...register("occurred_at")} />
           </Field>
-          <Field label="Follow-up date" error={errors.follow_up_date?.message} hint="Optional. It shows on the dashboard until it's done.">
+          <Field
+            label="Follow-up date"
+            error={errors.follow_up_date?.message}
+            hint="Optional. It shows on the dashboard until it's done."
+          >
             <input type="date" {...register("follow_up_date")} />
           </Field>
         </div>

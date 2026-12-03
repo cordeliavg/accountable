@@ -20,7 +20,9 @@ describe("RangePicker (R36)", () => {
         return { body: { dashboard_range: saved } };
       },
       ({ url }) =>
-        url.pathname === "/api/dashboard" ? { body: { ...emptyDashboard, range: url.searchParams.get("range") } } : undefined,
+        url.pathname === "/api/dashboard"
+          ? { body: { ...emptyDashboard, range: url.searchParams.get("range") } }
+          : undefined,
     );
     renderWithProviders(<DashboardPage />);
     const group = await screen.findByRole("radiogroup", { name: "Range" });
@@ -40,15 +42,23 @@ describe("RangePicker (R36)", () => {
     mockApi(
       ({ method, url }) => {
         if (url.pathname !== "/api/settings") return undefined;
-        if (method === "PUT") return { status: 500, body: { error: { code: "server_error", message: "The database is busy", fields: {} } } };
+        if (method === "PUT")
+          return {
+            status: 500,
+            body: { error: { code: "server_error", message: "The database is busy", fields: {} } },
+          };
         return { body: { dashboard_range: "6m" } };
       },
       ({ url }) =>
-        url.pathname === "/api/dashboard" ? { body: { ...emptyDashboard, range: url.searchParams.get("range") } } : undefined,
+        url.pathname === "/api/dashboard"
+          ? { body: { ...emptyDashboard, range: url.searchParams.get("range") } }
+          : undefined,
     );
     renderWithProviders(<DashboardPage />);
     await userEvent.click(await screen.findByRole("radio", { name: "12 months" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Couldn't save the range: The database is busy"));
-    await waitFor(() => expect(screen.getByRole("radio", { name: "6 months" })).toHaveAttribute("aria-checked", "true"));
+    await waitFor(() =>
+      expect(screen.getByRole("radio", { name: "6 months" })).toHaveAttribute("aria-checked", "true"),
+    );
   });
 });

@@ -9,7 +9,14 @@ from accountable.money import MoneyError, expected_cents, to_cents, to_dollars
 
 @pytest.mark.parametrize(
     "dollars, cents",
-    [("0", 0), ("12", 1200), ("12.5", 1250), ("1234567.50", 123456750), (0.1 + 0.2 - 0.30000000000000004, 0), ("1,250.05", 125005)],
+    [
+        ("0", 0),
+        ("12", 1200),
+        ("12.5", 1250),
+        ("1234567.50", 123456750),
+        (0.1 + 0.2 - 0.30000000000000004, 0),
+        ("1,250.05", 125005),
+    ],
 )
 def test_dollars_to_cents(dollars, cents):
     assert to_cents(dollars) == cents

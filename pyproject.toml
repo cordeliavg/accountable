@@ -27,4 +27,34 @@ filterwarnings = [
 dev = [
     "httpx>=0.29.0",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+    "ty>=1.1.0",
 ]
+
+[tool.ruff]
+line-length = 120
+src = ["backend"]
+
+[tool.ruff.lint]
+# ruff's default rules, plus C901: a cyclomatic complexity of at most 15 per function.
+extend-select = ["C901"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ty.environment]
+python-version = "3.12"
+root = ["backend"]
+
+[tool.ty.src]
+include = ["backend"]
+
+[tool.coverage.run]
+source = ["backend/accountable"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = false
+skip_covered = true

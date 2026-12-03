@@ -15,7 +15,12 @@ const dateTimeFormat = new Intl.DateTimeFormat(LOCALE, {
   minute: "2-digit",
 });
 const shortDateFormat = new Intl.DateTimeFormat(LOCALE, { month: "short", day: "numeric" });
-const longDateFormat = new Intl.DateTimeFormat(LOCALE, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+const longDateFormat = new Intl.DateTimeFormat(LOCALE, {
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+  year: "numeric",
+});
 const timeFormat = new Intl.DateTimeFormat(LOCALE, { hour: "numeric", minute: "2-digit" });
 const monthFormat = new Intl.DateTimeFormat(LOCALE, { month: "short" });
 const moneyCents = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "USD" });

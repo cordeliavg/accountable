@@ -1,4 +1,4 @@
-import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
+import type { FieldErrors, FieldValues, Path, UseFormSetError } from "react-hook-form";
 import { ApiError, errorMessage } from "../../api/client";
 
 /**
@@ -26,6 +26,24 @@ export function applyServerErrors<T extends FieldValues>(
   }
   return other;
 }
+
+/**
+ * Shows a failed save: the server's errors beside their fields, and anything else as the
+ * form's own error (`root.server`, read with `formError`). Opening the form again resets
+ * it, which clears both.
+ */
+export function showServerErrors<T extends FieldValues>(
+  error: unknown,
+  setError: UseFormSetError<T>,
+  fieldsInForm: string[],
+  names: Record<string, string> = {},
+): void {
+  const message = applyServerErrors(error, setError, fieldsInForm, names);
+  if (message !== null) setError("root.server", { type: "server", message });
+}
+
+/** The form's own error from the last save, if any. */
+export const formError = (errors: FieldErrors): string | undefined => errors.root?.server?.message;
 
 /** An optional text field: blank means no value. */
 export const blankToNull = (value: string | undefined | null) => {

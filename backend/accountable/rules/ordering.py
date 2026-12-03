@@ -33,9 +33,7 @@ def renumber(conn: Connection, stage: str, exclude_id: int | None = None) -> Non
         conn.execute(deals.update().where(deals.c.id == row.id).values(position=float(index)))
 
 
-def drop_position(
-    conn: Connection, stage: str, deal_id: int, before_id: int | None, after_id: int | None
-) -> float:
+def drop_position(conn: Connection, stage: str, deal_id: int, before_id: int | None, after_id: int | None) -> float:
     """The position for `deal_id` dropped into `stage`.
 
     `before_id` is the card that will sit just above it and `after_id` the card just
@@ -60,10 +58,8 @@ def drop_position(
         else:
             lo, hi = None, (rows[0].position if rows else None)
 
-        if lo is None and hi is None:
-            return 0.0
         if lo is None:
-            return hi - 1.0
+            return 0.0 if hi is None else hi - 1.0
         if hi is None:
             return lo + 1.0
         if hi - lo >= MIN_GAP * 2:

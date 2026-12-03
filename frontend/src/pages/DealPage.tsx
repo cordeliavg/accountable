@@ -58,9 +58,21 @@ export function DealPage() {
           </div>
           <dl className="details">
             <dt>Organization</dt>
-            <dd>{d.organization ? <Link to={`/organizations/${d.organization.id}`}>{d.organization.name}</Link> : "No organization"}</dd>
+            <dd>
+              {d.organization ? (
+                <Link to={`/organizations/${d.organization.id}`}>{d.organization.name}</Link>
+              ) : (
+                "No organization"
+              )}
+            </dd>
             <dt>Main contact</dt>
-            <dd>{d.main_contact ? <Link to={`/contacts/${d.main_contact.id}`}>{d.main_contact.name}</Link> : "No main contact"}</dd>
+            <dd>
+              {d.main_contact ? (
+                <Link to={`/contacts/${d.main_contact.id}`}>{d.main_contact.name}</Link>
+              ) : (
+                "No main contact"
+              )}
+            </dd>
             <dt>Stage</dt>
             <dd>
               <StagePill stage={d.stage} />
@@ -97,7 +109,14 @@ export function DealPage() {
         onOpenChange={close}
         deal={{ id: d.id, name: d.name, main_contact: d.main_contact }}
       />
-      <DeleteDialog kind="deals" id={d.id} name={d.name} open={dialog === "delete"} onOpenChange={close} onDeleted={() => navigate("/deals")} />
+      <DeleteDialog
+        kind="deals"
+        id={d.id}
+        name={d.name}
+        open={dialog === "delete"}
+        onOpenChange={close}
+        onDeleted={() => navigate("/deals")}
+      />
     </>
   );
 }

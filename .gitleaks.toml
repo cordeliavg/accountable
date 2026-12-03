@@ -1,0 +1,8 @@
+# gitleaks: the default rules, run over the git history and the working tree (npm run secrets).
+[extend]
+useDefault = true
+
+# The git-ignored .env keeps local secrets on purpose; it never reaches git.
+[[allowlists]]
+description = "The git-ignored .env"
+paths = ['''(^|/)\.env$''']

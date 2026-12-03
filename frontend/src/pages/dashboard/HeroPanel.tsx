@@ -16,26 +16,45 @@ function monthsIn(data: Dashboard) {
 
 /** "▲ +51% vs the previous 6 months", "▼ −12% …", or "–" when it can't be worked out. */
 export function changeText(change: number | null, months: number): { text: string; tone: "up" | "down" | "flat" } {
-  if (change === null) return { text: `${MISSING} no previous ${months === 1 ? "month" : `${months} months`} to compare`, tone: "flat" };
+  if (change === null)
+    return { text: `${MISSING} no previous ${months === 1 ? "month" : `${months} months`} to compare`, tone: "flat" };
   const pct = Math.round(change * 100);
   const period = `vs the previous ${months === 1 ? "month" : `${months} months`}`;
   if (pct === 0) return { text: `Same as the previous ${months === 1 ? "month" : `${months} months`}`, tone: "flat" };
-  return pct > 0 ? { text: `▲ +${pct}% ${period}`, tone: "up" } : { text: `▼ −${Math.abs(pct)}% ${period}`, tone: "down" };
+  return pct > 0
+    ? { text: `▲ +${pct}% ${period}`, tone: "up" }
+    : { text: `▼ −${Math.abs(pct)}% ${period}`, tone: "down" };
 }
 
 function countChange(n: number) {
   if (n === 0) return { text: "Same as before", tone: "flat" as const };
-  return n > 0 ? { text: `▲ ${n} more`, tone: "up" as const } : { text: `▼ ${Math.abs(n)} fewer`, tone: "down" as const };
+  return n > 0
+    ? { text: `▲ ${n} more`, tone: "up" as const }
+    : { text: `▼ ${Math.abs(n)} fewer`, tone: "down" as const };
 }
 
 function pointsChange(points: number | null) {
   if (points === null) return { text: MISSING, tone: "flat" as const };
   const rounded = Math.round(points);
   if (rounded === 0) return { text: "Same as before", tone: "flat" as const };
-  return rounded > 0 ? { text: `▲ ${rounded} pts`, tone: "up" as const } : { text: `▼ ${Math.abs(rounded)} pts`, tone: "down" as const };
+  return rounded > 0
+    ? { text: `▲ ${rounded} pts`, tone: "up" as const }
+    : { text: `▼ ${Math.abs(rounded)} pts`, tone: "down" as const };
 }
 
-function Mini({ label, value, sub, tone = "flat", testId }: { label: string; value: string; sub: string; tone?: string; testId: string }) {
+function Mini({
+  label,
+  value,
+  sub,
+  tone = "flat",
+  testId,
+}: {
+  label: string;
+  value: string;
+  sub: string;
+  tone?: string;
+  testId: string;
+}) {
   return (
     <div className="mini">
       <span className="l">{label}</span>
@@ -64,15 +83,32 @@ export function HeroPanel({ data, range, chart }: { data: Dashboard; range: Rang
           <span className={`d ${revenue.tone}`}>{revenue.text}</span>
         </div>
         <div className="minis">
-          <Mini label="Deals won" value={formatNumber(data.deals_won)} sub={won.text} tone={won.tone} testId="deals-won" />
-          <Mini label="Win rate" value={formatPercent(data.win_rate)} sub={rate.text} tone={rate.tone} testId="win-rate" />
+          <Mini
+            label="Deals won"
+            value={formatNumber(data.deals_won)}
+            sub={won.text}
+            tone={won.tone}
+            testId="deals-won"
+          />
+          <Mini
+            label="Win rate"
+            value={formatPercent(data.win_rate)}
+            sub={rate.text}
+            tone={rate.tone}
+            testId="win-rate"
+          />
           <Mini
             label="Open pipeline"
             value={formatMoney(data.pipeline.value_cents)}
             sub={`${formatNumber(data.pipeline.count)} deal${data.pipeline.count === 1 ? "" : "s"}`}
             testId="open-pipeline"
           />
-          <Mini label="Expected revenue" value={formatMoney(data.pipeline.expected_cents)} sub="Value × probability" testId="expected-revenue" />
+          <Mini
+            label="Expected revenue"
+            value={formatMoney(data.pipeline.expected_cents)}
+            sub="Value × probability"
+            testId="expected-revenue"
+          />
         </div>
       </div>
       {chart}

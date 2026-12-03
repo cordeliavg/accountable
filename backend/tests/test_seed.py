@@ -1,5 +1,6 @@
 """R2, R4, spec section 7, Risk 12: the sample data and `npm run seed`."""
 
+import itertools
 import os
 import subprocess
 import sys
@@ -8,13 +9,13 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
+from conftest import NOW, TODAY
 from sqlalchemy import func, select
 
 from accountable.db import activities, contacts, deals, make_engine, organizations
 from accountable.rules.dashboard import range_months
 from accountable.seed import volume
 from accountable.seed.load import load_sample_data
-from conftest import NOW, TODAY
 
 BACKEND = Path(__file__).resolve().parents[1]
 
@@ -46,19 +47,26 @@ def test_every_kind_of_record_stage_and_status_is_present(seeded):
     assert 1 <= no_org <= 5
     values = [r.value_cents for r in seeded.execute(select(deals.c.value_cents))]
     assert min(values) >= 2_000_00 and max(values) <= 250_000_00
-    assert scalar(seeded, select(func.count()).select_from(organizations).where(organizations.c.name == "Casa Solana México")) == 1
+    assert (
+        scalar(
+            seeded, select(func.count()).select_from(organizations).where(organizations.c.name == "Casa Solana México")
+        )
+        == 1
+    )
 
 
 def test_late_deals_and_follow_ups(seeded):
     late = scalar(
         seeded,
-        select(func.count()).select_from(deals).where(
-            deals.c.stage.in_(("new", "qualified", "proposal", "negotiation")), deals.c.close_date < TODAY
-        ),
+        select(func.count())
+        .select_from(deals)
+        .where(deals.c.stage.in_(("new", "qualified", "proposal", "negotiation")), deals.c.close_date < TODAY),
     )
     assert late in (3, 4)
-    open_follow_ups = select(func.count()).select_from(activities).where(
-        activities.c.follow_up_date.is_not(None), activities.c.follow_up_done.is_(False)
+    open_follow_ups = (
+        select(func.count())
+        .select_from(activities)
+        .where(activities.c.follow_up_date.is_not(None), activities.c.follow_up_done.is_(False))
     )
     overdue = scalar(seeded, open_follow_ups.where(activities.c.follow_up_date < TODAY))
     soon = scalar(
@@ -75,7 +83,9 @@ def test_late_deals_and_follow_ups(seeded):
 def test_some_deal_activities_stay_off_the_contact_timeline(seeded):
     off = scalar(
         seeded,
-        select(func.count()).select_from(activities).where(
+        select(func.count())
+        .select_from(activities)
+        .where(
             activities.c.deal_id.is_not(None),
             activities.c.contact_id.is_(None),
             activities.c.kind.in_(("note", "call", "email")),
@@ -137,7 +147,7 @@ def test_every_deal_has_a_stage_history(seeded):
             assert row.stage in ("new", "qualified", "proposal", "negotiation"), row
             skipped_new += row.stage != "new"
             continue
-        for earlier, later in zip(chain, chain[1:]):
+        for earlier, later in itertools.pairwise(chain):
             assert earlier["to"] == later["from"], (row, chain)
         assert chain[-1]["to"] == row.stage, (row, chain)
         skipped_new += chain[0]["from"] != "new"
@@ -152,7 +162,10 @@ def test_customers_came_from_won_deals(seeded):
         r.main_contact_id for r in seeded.execute(select(deals.c.main_contact_id).where(deals.c.stage == "won"))
     } - {None}
     assert won_contacts <= customers
-    entries = {r.contact_id for r in seeded.execute(select(activities.c.contact_id).where(activities.c.kind == "status_change"))}
+    entries = {
+        r.contact_id
+        for r in seeded.execute(select(activities.c.contact_id).where(activities.c.kind == "status_change"))
+    }
     assert entries == won_contacts
 
 
@@ -172,12 +185,18 @@ def _run_seed(db_path, answer, *args):
         capture_output=True,
         text=True,
         timeout=60,
+        # The tests check the exit code themselves, with stderr in the message.
+        check=False,
     )
 
 
 def test_the_command_does_nothing_unless_the_answer_is_yes(db_path, engine):
     with engine.begin() as conn:
-        conn.execute(organizations.insert().values(name="Mine", name_key="mine", search_text="mine", created_at=NOW, updated_at=NOW))
+        conn.execute(
+            organizations.insert().values(
+                name="Mine", name_key="mine", search_text="mine", created_at=NOW, updated_at=NOW
+            )
+        )
     for answer in ("no\n", "\n", "y\n", ""):
         result = _run_seed(db_path, answer)
         assert result.returncode == 0, result.stderr

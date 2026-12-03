@@ -32,15 +32,31 @@ export function OrganizationsPage() {
         }),
         helper.accessor("industry", { id: "industry", header: "Industry", cell: (info) => info.getValue() ?? "" }),
         helper.accessor("website", { id: "website", header: "Website", cell: (info) => info.getValue() ?? "" }),
-        helper.accessor("contacts_count", { id: "contacts", header: "Contacts", cell: (info) => <span className="mono">{info.getValue()}</span> }),
-        helper.accessor("deals_count", { id: "deals", header: "Deals", cell: (info) => <span className="mono">{info.getValue()}</span> }),
-        helper.accessor("open_value_cents", { id: "open_value", header: "Open deals", cell: (info) => <Money cents={info.getValue()} /> }),
+        helper.accessor("contacts_count", {
+          id: "contacts",
+          header: "Contacts",
+          cell: (info) => <span className="mono">{info.getValue()}</span>,
+        }),
+        helper.accessor("deals_count", {
+          id: "deals",
+          header: "Deals",
+          cell: (info) => <span className="mono">{info.getValue()}</span>,
+        }),
+        helper.accessor("open_value_cents", {
+          id: "open_value",
+          header: "Open deals",
+          cell: (info) => <Money cents={info.getValue()} />,
+        }),
         helper.display({
           id: "actions",
           header: () => <span className="sr-only">Actions</span>,
           enableSorting: false,
           cell: (info) => (
-            <RowActions name={info.row.original.name} onEdit={() => setEditing(info.row.original)} onDelete={() => setDeleting(info.row.original)} />
+            <RowActions
+              name={info.row.original.name}
+              onEdit={() => setEditing(info.row.original)}
+              onDelete={() => setDeleting(info.row.original)}
+            />
           ),
         }),
       ]),
@@ -79,7 +95,13 @@ export function OrganizationsPage() {
       <OrganizationForm open={adding} onOpenChange={setAdding} />
       {editing ? <EditOrganization id={editing.id} onClose={() => setEditing(null)} /> : null}
       {deleting ? (
-        <DeleteDialog kind="organizations" id={deleting.id} name={deleting.name} open onOpenChange={(open) => !open && setDeleting(null)} />
+        <DeleteDialog
+          kind="organizations"
+          id={deleting.id}
+          name={deleting.name}
+          open
+          onOpenChange={(open) => !open && setDeleting(null)}
+        />
       ) : null}
     </>
   );

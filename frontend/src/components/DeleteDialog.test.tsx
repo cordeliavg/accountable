@@ -22,7 +22,10 @@ const ACME_LINKS = {
   name: "Acme",
   has_links: true,
   groups: {
-    contacts: [{ id: 11, name: "Ana Lopez" }, { id: 12, name: "Ben Ortiz" }],
+    contacts: [
+      { id: 11, name: "Ana Lopez" },
+      { id: 12, name: "Ben Ortiz" },
+    ],
     deals: [{ id: 21, name: "Acme rollout" }],
     activities: [],
   },
@@ -97,7 +100,9 @@ describe("DeleteDialog (R33, R35, Risk 16)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Delete Acme" }));
     const dialog = await screen.findByRole("dialog");
     await userEvent.click(await within(dialog).findByRole("radio", { name: /Delete everything/ }));
-    expect(within(dialog).getByText("3 activities will be deleted because they belong only to records being deleted.")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("3 activities will be deleted because they belong only to records being deleted."),
+    ).toBeInTheDocument();
     expect(within(dialog).getByText("Bluefin pilot will lose its main contact.")).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Delete 7 records" })).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("radio", { name: /Delete only this record/ }));

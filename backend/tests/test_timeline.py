@@ -2,8 +2,9 @@
 
 from datetime import date, datetime
 
-from accountable.rules import stages, timeline
 from conftest import TODAY, make_activity, make_contact, make_deal, make_org
+
+from accountable.rules import stages, timeline
 
 
 def _setup(conn):

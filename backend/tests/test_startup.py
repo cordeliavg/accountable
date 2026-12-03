@@ -11,12 +11,12 @@ from pathlib import Path
 import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
+from conftest import LOCAL
 from fastapi.testclient import TestClient
 
 from accountable.config import HOST, ROOT, Settings
 from accountable.db import make_engine, metadata
 from accountable.main import create_app
-from conftest import LOCAL
 
 BACKEND = Path(__file__).resolve().parents[1]
 
@@ -95,8 +95,11 @@ def test_the_running_api_cant_be_reached_from_the_network(tmp_path):
     port = _free_port()
     env = {**os.environ, "ACCOUNTABLE_API_PORT": str(port), "ACCOUNTABLE_DB_PATH": str(tmp_path / "a.db")}
     server = subprocess.Popen(
-        [sys.executable, "-m", "accountable.serve"], cwd=BACKEND, env=env,
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        [sys.executable, "-m", "accountable.serve"],
+        cwd=BACKEND,
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
     )
     try:
         for _ in range(100):

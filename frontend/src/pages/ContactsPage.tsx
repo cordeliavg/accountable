@@ -41,19 +41,35 @@ export function ContactsPage() {
           header: "Organization",
           cell: (info) => {
             const org = info.row.original.organization;
-            return org ? <Link to={`/organizations/${org.id}`}>{org.name}</Link> : <span className="muted">No organization</span>;
+            return org ? (
+              <Link to={`/organizations/${org.id}`}>{org.name}</Link>
+            ) : (
+              <span className="muted">No organization</span>
+            );
           },
         }),
         helper.accessor("job_title", { id: "job_title", header: "Job title", cell: (info) => info.getValue() ?? "" }),
         helper.accessor("email", { id: "email", header: "Email", cell: (info) => info.getValue() ?? "" }),
-        helper.accessor("phone", { id: "phone", header: "Phone", cell: (info) => <span className="mono">{info.getValue() ?? ""}</span> }),
-        helper.accessor("status", { id: "status", header: "Status", cell: (info) => <StatusPill status={info.getValue()} /> }),
+        helper.accessor("phone", {
+          id: "phone",
+          header: "Phone",
+          cell: (info) => <span className="mono">{info.getValue() ?? ""}</span>,
+        }),
+        helper.accessor("status", {
+          id: "status",
+          header: "Status",
+          cell: (info) => <StatusPill status={info.getValue()} />,
+        }),
         helper.display({
           id: "actions",
           header: () => <span className="sr-only">Actions</span>,
           enableSorting: false,
           cell: (info) => (
-            <RowActions name={info.row.original.name} onEdit={() => setEditing(info.row.original)} onDelete={() => setDeleting(info.row.original)} />
+            <RowActions
+              name={info.row.original.name}
+              onEdit={() => setEditing(info.row.original)}
+              onDelete={() => setDeleting(info.row.original)}
+            />
           ),
         }),
       ]),
@@ -83,7 +99,11 @@ export function ContactsPage() {
         filters={
           <div className="segmented" role="group" aria-label="Status">
             {FILTERS.map((f) => (
-              <button key={f.key} aria-pressed={(status ?? "") === f.key} onClick={() => update({ filter: f.key, page: 1 })}>
+              <button
+                key={f.key}
+                aria-pressed={(status ?? "") === f.key}
+                onClick={() => update({ filter: f.key, page: 1 })}
+              >
                 {f.label}
               </button>
             ))}
@@ -100,9 +120,19 @@ export function ContactsPage() {
         }}
       />
       <ContactForm open={adding} onOpenChange={setAdding} />
-      <ContactForm open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} contact={editing ?? undefined} />
+      <ContactForm
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        contact={editing ?? undefined}
+      />
       {deleting ? (
-        <DeleteDialog kind="contacts" id={deleting.id} name={deleting.name} open onOpenChange={(open) => !open && setDeleting(null)} />
+        <DeleteDialog
+          kind="contacts"
+          id={deleting.id}
+          name={deleting.name}
+          open
+          onOpenChange={(open) => !open && setDeleting(null)}
+        />
       ) : null}
     </>
   );

@@ -9,10 +9,9 @@ from datetime import date, datetime
 
 import pytest
 
-from accountable import clock
+from accountable import clock, records
 from accountable.db import make_engine
 from accountable.migrate import upgrade
-from accountable import records
 from accountable.rules import stages
 
 TODAY = date(2026, 12, 2)  # a Wednesday

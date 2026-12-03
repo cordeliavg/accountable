@@ -39,7 +39,9 @@ function TooltipBox({ active, payload }: { active?: boolean; payload?: { payload
   const p = payload[0].payload;
   return (
     <div className="charttip">
-      <b>{formatMonth(p.month)} {p.month.slice(0, 4)}</b>
+      <b>
+        {formatMonth(p.month)} {p.month.slice(0, 4)}
+      </b>
       <span className="mono">{formatMoney(p.cents)}</span>
       <span>
         {p.won} deal{p.won === 1 ? "" : "s"} won
@@ -62,15 +64,58 @@ export function axisTop(maxDollars: number): number {
 }
 
 /** The labelled best month gets a bigger dot, as in the mockup. */
-function Dot({ cx, cy, index, peak, value }: { cx?: number; cy?: number; index?: number; peak: number; value?: unknown }) {
+function Dot({
+  cx,
+  cy,
+  index,
+  peak,
+  value,
+}: {
+  cx?: number;
+  cy?: number;
+  index?: number;
+  peak: number;
+  value?: unknown;
+}) {
   if (cx === undefined || cy === undefined || value === null || value === undefined) return <g key={index} />;
-  return <circle key={index} cx={cx} cy={cy} r={index === peak ? 5 : 3.5} fill="#fff" stroke="#04785A" strokeWidth={2} strokeDasharray="0" />;
+  return (
+    <circle
+      key={index}
+      cx={cx}
+      cy={cy}
+      r={index === peak ? 5 : 3.5}
+      fill="#fff"
+      stroke="#04785A"
+      strokeWidth={2}
+      strokeDasharray="0"
+    />
+  );
 }
 
-function PeakLabel({ x, y, index, peak, text }: { x?: number | string; y?: number | string; index?: number; peak: number; text: string }) {
+function PeakLabel({
+  x,
+  y,
+  index,
+  peak,
+  text,
+}: {
+  x?: number | string;
+  y?: number | string;
+  index?: number;
+  peak: number;
+  text: string;
+}) {
   if (index !== peak || x === undefined || y === undefined) return <g />;
   return (
-    <text x={Number(x)} y={Number(y) - 12} textAnchor="middle" fill="#073B4C" fontSize={12} fontWeight={600} fontFamily="JetBrains Mono">
+    <text
+      x={Number(x)}
+      y={Number(y) - 12}
+      textAnchor="middle"
+      fill="#073B4C"
+      fontSize={12}
+      fontWeight={600}
+      fontFamily="JetBrains Mono"
+    >
       {text}
     </text>
   );
@@ -100,7 +145,13 @@ export function RevenueLine({ data }: { data: Dashboard }) {
                   </linearGradient>
                 </defs>
                 <CartesianGrid vertical={false} stroke="#E3EAEC" />
-                <XAxis dataKey="label" padding={{ left: 14, right: 14 }} tickLine={false} axisLine={{ stroke: "#E3EAEC" }} tick={{ fill: "#4F6F7A", fontSize: 12 }} />
+                <XAxis
+                  dataKey="label"
+                  padding={{ left: 14, right: 14 }}
+                  tickLine={false}
+                  axisLine={{ stroke: "#E3EAEC" }}
+                  tick={{ fill: "#4F6F7A", fontSize: 12 }}
+                />
                 <YAxis
                   domain={[0, top]}
                   ticks={ticks}
@@ -127,7 +178,9 @@ export function RevenueLine({ data }: { data: Dashboard }) {
                   dataKey="past"
                   stroke="#04785A"
                   strokeWidth={2}
-                  dot={(props: { cx?: number; cy?: number; index?: number; value?: unknown }) => <Dot {...props} peak={peak} />}
+                  dot={(props: { cx?: number; cy?: number; index?: number; value?: unknown }) => (
+                    <Dot {...props} peak={peak} />
+                  )}
                   activeDot={{ r: 6 }}
                   connectNulls={false}
                   isAnimationActive={false}
@@ -138,7 +191,9 @@ export function RevenueLine({ data }: { data: Dashboard }) {
                   stroke="#04785A"
                   strokeWidth={2}
                   strokeDasharray="4 4"
-                  dot={(props: { cx?: number; cy?: number; index?: number; value?: unknown }) => <Dot {...props} peak={peak} />}
+                  dot={(props: { cx?: number; cy?: number; index?: number; value?: unknown }) => (
+                    <Dot {...props} peak={peak} />
+                  )}
                   activeDot={{ r: 6 }}
                   isAnimationActive={false}
                 />
@@ -148,7 +203,10 @@ export function RevenueLine({ data }: { data: Dashboard }) {
         )}
       </figure>
       <span className="note">
-        {points.at(-1)?.month === data.today.slice(0, 7) ? `${formatLongMonth(data.today.slice(0, 7))} so far, shown dashed. ` : ""}Hover a month for its exact value.
+        {points.at(-1)?.month === data.today.slice(0, 7)
+          ? `${formatLongMonth(data.today.slice(0, 7))} so far, shown dashed. `
+          : ""}
+        Hover a month for its exact value.
       </span>
     </div>
   );

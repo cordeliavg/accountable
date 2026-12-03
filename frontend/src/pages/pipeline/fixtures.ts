@@ -1,7 +1,12 @@
 import type { DealRow, Pipeline, PipelineColumn, StageKey } from "../../api/types";
 
 const NAMES: Record<StageKey, string> = {
-  new: "New", qualified: "Qualified", proposal: "Proposal", negotiation: "Negotiation", won: "Won", lost: "Lost",
+  new: "New",
+  qualified: "Qualified",
+  proposal: "Proposal",
+  negotiation: "Negotiation",
+  won: "Won",
+  lost: "Lost",
 };
 const PROB: Record<StageKey, number> = { new: 10, qualified: 25, proposal: 50, negotiation: 75, won: 100, lost: 0 };
 
@@ -43,7 +48,9 @@ export function pipelineOf(deals: DealRow[]): Pipeline {
     open: {
       count: open.reduce((n, c) => n + c.count, 0),
       value_cents: open.reduce((n, c) => n + c.value_cents, 0),
-      expected_cents: Math.floor((open.flatMap((c) => c.deals).reduce((n, d) => n + d.value_cents * d.probability, 0) + 50) / 100),
+      expected_cents: Math.floor(
+        (open.flatMap((c) => c.deals).reduce((n, d) => n + d.value_cents * d.probability, 0) + 50) / 100,
+      ),
     },
     closed_since: "2026-09-03",
   };

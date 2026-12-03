@@ -7,6 +7,7 @@ Needs Node 24 or later (26 here), npm, and uv. uv brings Python 3.12 by itself.
 - **Install, once:** `npm install`. The first `npm run dev`, `npm test` or `npm run seed` also has `uv` install the Python packages. Both steps need the internet; the app never does after that.
 - **Run:** `npm run dev`, then open http://localhost:5173. It starts the API on 127.0.0.1:8000 and the web app on 127.0.0.1:5173, on this computer only. `ACCOUNTABLE_WEB_PORT` and `ACCOUNTABLE_API_PORT` change the ports. The first start creates `data/accountable.db` with the sample data.
 - **Reset to the sample data:** `npm run seed`, then type `yes`. It works while the app is running.
+- **Check:** `npm run check` runs every check (formatting, lint, complexity, types, secrets, then `npm test` with coverage) and fails if any fails; `npm run check:quick` skips the end-to-end tests; `npm run format` fixes the formatting. gitleaks must be installed separately (`brew install gitleaks`).
 - **Test:** `npm test` runs pytest, then Vitest, then Playwright in the installed Chrome. It runs all three even when one fails, prints a summary, and exits with 1 if any test failed (`scripts/test.mjs`). It needs nothing else running, uses its own servers (ports 8100 and 5180) and a database of its own, and works while `npm run dev` is open. `npm run typecheck` checks the TypeScript. Single parts: `npm run test:backend`, `npm run test:frontend`, `npm run test:e2e`.
 - **Try it at R42 size:** `uv run --directory backend python -m accountable.seed.volume` fills `data/volume.db` (it refuses the app's own database). On Mac or Linux, `ACCOUNTABLE_DB_PATH=data/volume.db npm run dev` then runs the app on it.
 
@@ -183,6 +184,39 @@ A fourth review of `mvp` against `main` found one Important bug and two smaller 
 ## 2026-12-03: Docs reorganized for future changes
 
 `docs/intent.md` and `docs/plan.md` moved to `docs/changes/mvp/`, with `git mv`. Each change now has its own folder, `docs/changes/<branch name>/`, with its `intent.md` and `plan.md`. `docs/spec.md` was rewritten to describe the whole product as it stands today: it opens with the problem from the MVP's intent, takes in the build's decisions and review fixes, and no longer points to the intent as its authority. Requirement ids R1–R43 keep their numbers, R44 is new (what each pipeline column holds, written down from the build), and section 9 says what the "Concern N" and "Risk N" in code comments mean today. AGENTS.md says to read spec.md first and only the current change's folder. `docs/REVIEW.md` flags code that spec.md doesn't describe. No code changed. The entries above keep their old paths, as history.
+
+## 2026-12-03: `npm run check`
+
+`npm run check` (`scripts/check.mjs`) runs every check, each one even when an earlier one fails, prints PASS or FAIL for each and exits with 1 if any failed:
+- Prettier and ESLint for the frontend (`eslint.config.js`: the recommended JavaScript, TypeScript, React Hooks and jsx-a11y rules), ruff format and ruff check for the backend (ruff's default rules).
+- A cyclomatic complexity of at most 15 per function: ESLint `complexity` and ruff `C901`.
+- tsc for the frontend and ty for the backend.
+- gitleaks over the git history and the working tree (`.gitleaks.toml`), allowing only the git-ignored `.env`. A test in a throwaway folder showed that without that allowlist, `gitleaks dir` flags a token in a git-ignored `.env`.
+- `npm test`, whose unit suites now fail under 80% coverage: pytest-cov (`[tool.coverage]` in `pyproject.toml`, branch coverage) and Vitest's v8 coverage (lines, functions, branches and statements, in `vitest.config.ts`).
+
+`npm run check:quick` skips the end-to-end tests, and `npm run format` runs Prettier and ruff format. Both formatters use 120 characters a line, the width the code was already written at. `npm test` and `npm run check` share their runner, `scripts/run-steps.mjs`.
+
+typescript-eslint supports TypeScript only up to 6.0, so the repo root has TypeScript 6.0 for ESLint, while the frontend keeps TypeScript 7 for `tsc`.
+
+What the checks found, all fixed without changing a rule or adding an ignore:
+- **Formatting:** Prettier reformatted 42 frontend files and ruff format 21 backend files.
+- **ruff check:** 40 findings. 30 were fixed by ruff itself: import order, `datetime.UTC` and the like. The other 10 by hand: dict literals, `itertools.pairwise`, an explicit `check=` on `subprocess.run`, and `load_sample_data` (complexity 19) split into a `_Loader` with one method per step. Seeding with the old and new code on a fixed date gave the same rows in all four tables.
+- **ty:** 23 diagnostics, now 0:
+  - `insert_one` in `db.py` checks that an insert gave back an id.
+  - Row lists and the column map for sorting have their types.
+  - `get_conn` is a `Generator`.
+  - The concurrency test builds a real Starlette `Request`.
+- **ESLint:** 26 findings:
+  - Ten functions over complexity 15 were split up (`api()`, `entryText`, `DataTable`, `DeleteDialog`, the four forms).
+  - `Dialog` and `Board` no longer write refs during render, and `DeleteDialog`, the forms and `Board` no longer call setState in an effect. A form's own save error is now react-hook-form's `root.server` error.
+  - The forms use `useWatch` instead of `watch()`. DealForm's old `eslint-disable` comment is gone.
+  - The "Show deal activity" label is tied to its switch, and the pipeline card sets `role="button"` and `tabIndex` itself.
+  - `any` became `unknown` in `DataTable`.
+- **Two small behavior changes from those fixes.** After a drop, the board keeps the dropped position until the move's optimistic update arrives, instead of flashing the old order for a moment. A form's save error now clears on any new submit.
+- **Coverage:** the backend was already at 93%. The frontend was at 55–62%, since the pages were tested only end to end. Ten new Vitest files (68 tests) cover the tables, record pages, timeline, app routes, pipeline page, keyboard moves on the board, dashboard page and panels, and the small components. Not covered: the charts' hover pop-ups, because jsdom draws them 0 wide.
+- **Speed tests under coverage:** with coverage on, `/api/pipeline` took 1.88 s against R42's 1 s limit; without it, all 32 speed tests pass. Coverage's tracing slows Python, so `test_speed.py` runs with coverage off (`pytest.mark.no_cover`) and keeps its 1 s limit.
+
+`npm run check` passes: 247 backend tests at 93.20% coverage, 131 frontend tests (statements 92.95%, branches 85.74%, functions 93.64%, lines 93.48%) and 37 end-to-end tests.
 
 ## Ideas for later
 

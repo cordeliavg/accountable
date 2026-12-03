@@ -66,7 +66,11 @@ export function PipelinePage() {
           <Board pipeline={pipeline.data} query={query} onMove={(m) => move.mutate(m)} onOpen={open} onAdd={add} />
         </div>
       )}
-      <DealForm open={adding !== null} onOpenChange={(o) => !o && setAdding(null)} defaults={adding ? { stage: adding } : undefined} />
+      <DealForm
+        open={adding !== null}
+        onOpenChange={(o) => !o && setAdding(null)}
+        defaults={adding ? { stage: adding } : undefined}
+      />
     </>
   );
 }

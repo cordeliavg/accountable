@@ -54,7 +54,10 @@ class LocalHostsOnly:
         self.message = f"Accountable only answers on this computer. Open it at http://localhost:{web_port}."
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] in ("http", "websocket") and host_name(Headers(scope=scope).get("host", "")) not in LOCAL_HOSTS:
+        if (
+            scope["type"] in ("http", "websocket")
+            and host_name(Headers(scope=scope).get("host", "")) not in LOCAL_HOSTS
+        ):
             response = JSONResponse(
                 error_body("invalid_host", self.message),
                 status_code=400,

@@ -23,7 +23,12 @@ function Harness({
       helper.columns([
         helper.accessor("name", { id: "name", header: "Name" }),
         helper.accessor("value", { id: "value", header: "Value" }),
-        helper.display({ id: "actions", header: () => <span className="sr-only">Actions</span>, enableSorting: false, cell: () => null }),
+        helper.display({
+          id: "actions",
+          header: () => <span className="sr-only">Actions</span>,
+          enableSorting: false,
+          cell: () => null,
+        }),
       ]),
     [],
   );

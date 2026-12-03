@@ -1,6 +1,6 @@
 """Shared pieces for the routers: the connection, searching, sorting and paging."""
 
-from collections.abc import Iterator
+from collections.abc import Generator, Mapping
 from datetime import date
 from typing import Annotated, Any
 
@@ -21,7 +21,7 @@ PAGE_SIZE = 25
 READ_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 
-def get_conn(request: Request) -> Iterator[Connection]:
+def get_conn(request: Request) -> Generator[Connection]:
     """One short transaction per request, committed before the response is sent.
 
     A request that may write takes the write lock when it starts, so two saves at once
@@ -52,7 +52,7 @@ def search_clause(q: str | None, columns: list[ColumnElement]) -> ColumnElement 
     return and_(*parts)
 
 
-def order_by(sort: str, order: str, columns: dict[str, ColumnElement], id_column: ColumnElement) -> list:
+def order_by(sort: str, order: str, columns: Mapping[str, ColumnElement[Any]], id_column: ColumnElement[Any]) -> list:
     if sort not in columns:
         raise ValidationFailed({"sort": f"Sort by one of: {', '.join(columns)}"})
     column = columns[sort]

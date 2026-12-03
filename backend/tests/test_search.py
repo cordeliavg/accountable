@@ -15,7 +15,7 @@ def test_search_text_joins_the_fields():
 
 # Through the API
 
-from test_api import make_contact, make_deal, make_org  # noqa: E402
+from test_api import make_contact, make_deal, make_org
 
 
 def found(client, path, q):

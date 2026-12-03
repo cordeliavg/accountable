@@ -15,6 +15,13 @@ A change that alters what the product does updates `docs/spec.md` in the same br
 
 Update `docs/STATUS.md` when you finish a piece of work
 
+## Checks
+
+- `npm run check` runs every check and fails if any of them fails: Prettier and ESLint (recommended TypeScript, React Hooks and accessibility rules) for the frontend, ruff format and ruff check for the backend, a cyclomatic complexity of at most 15 per function (ESLint `complexity`, ruff `C901`), tsc and ty, gitleaks over the git history and the working tree (the git-ignored `.env` is allowed), then `npm test` with at least 80% unit test coverage in pytest and Vitest.
+- Run `npm run check` before you say a piece of work is finished, and fix what it finds until it passes. Report the real output. Fix the code, not the rules: don't relax a rule, add an ignore comment or exclude a file to make a check pass. If a rule doesn't suit this project, ask the owner first.
+- `npm run check:quick` runs the same without the end-to-end tests, for quick turns while working. `npm run format` fixes the formatting (Prettier and ruff format).
+- gitleaks is a separate program, not an npm package: install it once (`brew install gitleaks` on a Mac).
+
 ## Testing
 
 - `npm test` runs every test: pytest (backend), Vitest (frontend), then Playwright (end-to-end, in the installed Chrome). It runs all three even if one fails, prints a summary, and exits with 1 if any test failed.

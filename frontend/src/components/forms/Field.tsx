@@ -33,3 +33,12 @@ export function Field({
     </div>
   );
 }
+
+/** The form's own error, above its fields: a failed save that isn't about one field. */
+export function FormError({ message }: { message: string | undefined }) {
+  return message ? (
+    <p className="formerror" role="alert">
+      {message}
+    </p>
+  ) : null;
+}

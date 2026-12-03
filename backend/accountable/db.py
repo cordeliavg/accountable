@@ -20,7 +20,8 @@ from sqlalchemy import (
     create_engine,
     event,
 )
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Connection, Engine
+from sqlalchemy.sql.dml import Insert
 
 metadata = MetaData()
 
@@ -81,9 +82,7 @@ deals = Table(
     Column("search_text", Text, nullable=False),
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
-    CheckConstraint(
-        "stage IN ('new', 'qualified', 'proposal', 'negotiation', 'won', 'lost')", name="ck_deals_stage"
-    ),
+    CheckConstraint("stage IN ('new', 'qualified', 'proposal', 'negotiation', 'won', 'lost')", name="ck_deals_stage"),
     CheckConstraint("value_cents >= 0", name="ck_deals_value"),
     CheckConstraint("probability BETWEEN 0 AND 100", name="ck_deals_probability"),
     Index("ix_deals_organization_id", "organization_id"),
@@ -107,9 +106,7 @@ activities = Table(
     Column("follow_up_date", Date),
     Column("follow_up_done", Boolean, nullable=False, server_default="0"),
     Column("created_at", DateTime, nullable=False),
-    CheckConstraint(
-        "kind IN ('note', 'call', 'email', 'stage_change', 'status_change')", name="ck_activities_kind"
-    ),
+    CheckConstraint("kind IN ('note', 'call', 'email', 'stage_change', 'status_change')", name="ck_activities_kind"),
     CheckConstraint("contact_id IS NOT NULL OR deal_id IS NOT NULL", name="ck_activities_link"),
     Index("ix_activities_contact_id", "contact_id"),
     Index("ix_activities_deal_id", "deal_id"),
@@ -158,3 +155,11 @@ def make_engine(path: Path) -> Engine:
         conn.exec_driver_sql("BEGIN IMMEDIATE" if immediate else "BEGIN")
 
     return engine
+
+
+def insert_one(conn: Connection, statement: Insert) -> int:
+    """Runs an insert of one row and gives back the new row's id."""
+    key = conn.execute(statement).inserted_primary_key
+    if key is None:
+        raise RuntimeError("The insert gave back no id")
+    return key[0]

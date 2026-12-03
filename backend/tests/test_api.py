@@ -1,13 +1,13 @@
 """R5, R7, R28, R36 and Risks 2 and 4: every endpoint."""
 
-from datetime import date, timedelta
+from datetime import timedelta
 
 import pytest
+from conftest import LOCAL, TODAY, error_of
 from fastapi.testclient import TestClient
 
 from accountable.config import Settings
 from accountable.main import create_app
-from conftest import LOCAL, TODAY, error_of
 
 
 def make_org(client, name="Acme", **fields):
@@ -71,7 +71,14 @@ def test_organization_create_read_update(client):
 def test_organization_page_shows_its_contacts_and_deals(client):
     org = make_org(client, "Acme")
     ana = make_contact(client, "Ana", organization_id=org["id"])
-    make_deal(client, "Rollout", organization_id=org["id"], main_contact_id=ana["id"], close_date="2026-11-01", stage="proposal")
+    make_deal(
+        client,
+        "Rollout",
+        organization_id=org["id"],
+        main_contact_id=ana["id"],
+        close_date="2026-11-01",
+        stage="proposal",
+    )
     detail = client.get(f"/api/organizations/{org['id']}").json()
     assert [c["name"] for c in detail["contacts"]] == ["Ana"]
     [deal] = detail["deals"]
@@ -107,7 +114,8 @@ def test_unknown_sort_is_refused(client):
 @pytest.mark.parametrize(
     "path, sort",
     [
-        ("/api/organizations", s) for s in ("name", "industry", "website", "contacts", "deals", "open_value", "created_at")
+        ("/api/organizations", s)
+        for s in ("name", "industry", "website", "contacts", "deals", "open_value", "created_at")
     ]
     + [("/api/contacts", s) for s in ("name", "email", "phone", "job_title", "organization", "status", "created_at")]
     + [
@@ -117,7 +125,10 @@ def test_unknown_sort_is_refused(client):
 )
 def test_every_column_sorts_both_ways(seeded_client, path, sort):
     asc = [r["id"] for r in seeded_client.get(path, params={"sort": sort, "page_size": 100}).json()["items"]]
-    desc = [r["id"] for r in seeded_client.get(path, params={"sort": sort, "order": "desc", "page_size": 100}).json()["items"]]
+    desc = [
+        r["id"]
+        for r in seeded_client.get(path, params={"sort": sort, "order": "desc", "page_size": 100}).json()["items"]
+    ]
     assert len(asc) > 5
     assert asc == list(reversed(desc))
 
@@ -140,7 +151,10 @@ def test_contact_status_filter(seeded_client):
         items = seeded_client.get("/api/contacts", params={"status": status, "page_size": 100}).json()["items"]
         assert items and {c["status"] for c in items} == {status}
     total = seeded_client.get("/api/contacts").json()["total"]
-    by_status = sum(seeded_client.get("/api/contacts", params={"status": s}).json()["total"] for s in ("lead", "qualified", "customer"))
+    by_status = sum(
+        seeded_client.get("/api/contacts", params={"status": s}).json()["total"]
+        for s in ("lead", "qualified", "customer")
+    )
     assert total == by_status
 
 
@@ -205,8 +219,20 @@ def test_move(client):
 
 def test_pipeline_has_every_open_deal_and_recent_closed_ones(seeded_client, client):
     org = make_org(client, "Old closed")
-    make_deal(client, "Won long ago", organization_id=org["id"], stage="won", close_date=(TODAY - timedelta(days=91)).isoformat())
-    make_deal(client, "Won lately", organization_id=org["id"], stage="won", close_date=(TODAY - timedelta(days=90)).isoformat())
+    make_deal(
+        client,
+        "Won long ago",
+        organization_id=org["id"],
+        stage="won",
+        close_date=(TODAY - timedelta(days=91)).isoformat(),
+    )
+    make_deal(
+        client,
+        "Won lately",
+        organization_id=org["id"],
+        stage="won",
+        close_date=(TODAY - timedelta(days=90)).isoformat(),
+    )
     board = client.get("/api/pipeline").json()
     assert [c["stage"] for c in board["columns"]] == ["new", "qualified", "proposal", "negotiation", "won", "lost"]
     names = {d["name"] for c in board["columns"] for d in c["deals"]}
@@ -232,8 +258,13 @@ def test_activity_log_edit_and_delete(client):
     ana = make_contact(client, "Ana")
     created = client.post(
         "/api/activities",
-        json={"kind": "call", "description": "Called", "contact_id": ana["id"], "follow_up_date": "2026-12-05",
-              "occurred_at": "2026-12-01T10:30:00-06:00"},
+        json={
+            "kind": "call",
+            "description": "Called",
+            "contact_id": ana["id"],
+            "follow_up_date": "2026-12-05",
+            "occurred_at": "2026-12-01T10:30:00-06:00",
+        },
     )
     assert created.status_code == 201
     activity = created.json()
@@ -250,7 +281,8 @@ def test_a_blank_follow_up_done_changes_nothing(client):
     """The column can't be empty, so a null from the API is ignored, as for a contact's status."""
     ana = make_contact(client, "Ana")
     activity = client.post(
-        "/api/activities", json={"kind": "note", "description": "Noted", "contact_id": ana["id"], "follow_up_done": True}
+        "/api/activities",
+        json={"kind": "note", "description": "Noted", "contact_id": ana["id"], "follow_up_done": True},
     ).json()
     response = client.patch(f"/api/activities/{activity['id']}", json={"follow_up_done": None, "description": "Edited"})
     assert response.status_code == 200, response.text
@@ -262,7 +294,8 @@ def test_activity_on_a_deal_with_the_box_unticked(client):
     ana = make_contact(client, "Ana")
     deal = make_deal(client, "Rollout", main_contact_id=ana["id"])
     response = client.post(
-        "/api/activities", json={"kind": "note", "description": "Private", "deal_id": deal["id"], "also_on_contact": False}
+        "/api/activities",
+        json={"kind": "note", "description": "Private", "deal_id": deal["id"], "also_on_contact": False},
     )
     assert response.json()["contact"] is None
     assert client.get(f"/api/contacts/{ana['id']}").json()["timeline"] == []

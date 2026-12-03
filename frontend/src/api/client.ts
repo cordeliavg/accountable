@@ -27,33 +27,44 @@ export function queryString(params: Record<string, string | number | boolean | u
   return text ? `?${text}` : "";
 }
 
-export async function api<T>(path: string, options: { method?: Method; body?: unknown } = {}): Promise<T> {
-  let response: Response;
+type ErrorBody = { error?: { code?: string; message?: string; fields?: Record<string, string> } } | null;
+
+async function send(path: string, options: { method?: Method; body?: unknown }): Promise<Response> {
+  const hasBody = options.body !== undefined;
   try {
-    response = await fetch(path, {
+    return await fetch(path, {
       method: options.method ?? "GET",
-      headers: options.body === undefined ? undefined : { "Content-Type": "application/json" },
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      headers: hasBody ? { "Content-Type": "application/json" } : undefined,
+      body: hasBody ? JSON.stringify(options.body) : undefined,
     });
   } catch {
     throw new ApiError(0, "network", NETWORK_MESSAGE);
   }
-  if (response.status === 204) return undefined as T;
-  let data: unknown = null;
+}
+
+async function readJson(response: Response): Promise<unknown> {
   try {
-    data = await response.json();
+    return await response.json();
   } catch {
-    data = null;
+    return null;
   }
-  if (!response.ok) {
-    const error = (data as { error?: { code?: string; message?: string; fields?: Record<string, string> } } | null)?.error;
-    throw new ApiError(
-      response.status,
-      error?.code ?? "http_error",
-      error?.message ?? `The server answered ${response.status}`,
-      error?.fields ?? {},
-    );
-  }
+}
+
+function errorFrom(status: number, data: unknown): ApiError {
+  const error = (data as ErrorBody)?.error;
+  return new ApiError(
+    status,
+    error?.code ?? "http_error",
+    error?.message ?? `The server answered ${status}`,
+    error?.fields ?? {},
+  );
+}
+
+export async function api<T>(path: string, options: { method?: Method; body?: unknown } = {}): Promise<T> {
+  const response = await send(path, options);
+  if (response.status === 204) return undefined as T;
+  const data = await readJson(response);
+  if (!response.ok) throw errorFrom(response.status, data);
   return data as T;
 }
 

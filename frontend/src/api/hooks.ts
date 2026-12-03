@@ -111,7 +111,10 @@ export function useOrganizationOptions() {
   return useQuery({
     queryKey: ["organizations", "options"],
     queryFn: async () =>
-      (await allPages<OrganizationRow>("/api/organizations", { sort: "name" })).map((o) => ({ id: o.id, name: o.name })),
+      (await allPages<OrganizationRow>("/api/organizations", { sort: "name" })).map((o) => ({
+        id: o.id,
+        name: o.name,
+      })),
   });
 }
 
@@ -136,7 +139,8 @@ export function useLinks(kind: RecordKind, id: number, enabled: boolean) {
 export function useDeletePreview(kind: RecordKind, id: number, choice: DeleteChoice, enabled: boolean) {
   return useQuery({
     queryKey: ["links", kind, id, "preview", choice],
-    queryFn: () => api<DeleteEffects>(`/api/${kind}/${id}/delete`, { method: "POST", body: { ...choice, dry_run: true } }),
+    queryFn: () =>
+      api<DeleteEffects>(`/api/${kind}/${id}/delete`, { method: "POST", body: { ...choice, dry_run: true } }),
     enabled,
     placeholderData: keepPreviousData,
   });
@@ -180,12 +184,16 @@ export interface ActivityInput {
 
 export const useSaveOrganization = (id?: number) =>
   useChange((body: OrganizationInput) =>
-    id ? api<Organization>(`/api/organizations/${id}`, { method: "PATCH", body }) : api<Organization>("/api/organizations", { method: "POST", body }),
+    id
+      ? api<Organization>(`/api/organizations/${id}`, { method: "PATCH", body })
+      : api<Organization>("/api/organizations", { method: "POST", body }),
   );
 
 export const useSaveContact = (id?: number) =>
   useChange((body: ContactInput) =>
-    id ? api<Contact>(`/api/contacts/${id}`, { method: "PATCH", body }) : api<Contact>("/api/contacts", { method: "POST", body }),
+    id
+      ? api<Contact>(`/api/contacts/${id}`, { method: "PATCH", body })
+      : api<Contact>("/api/contacts", { method: "POST", body }),
   );
 
 export const useSaveDeal = (id?: number) =>
@@ -217,7 +225,8 @@ const SINGULAR: Record<RecordKind, string> = { organizations: "organization", co
 export function useDeleteRecord(kind: RecordKind, id: number) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (choice: DeleteChoice) => api<DeleteResult>(`/api/${kind}/${id}/delete`, { method: "POST", body: choice }),
+    mutationFn: (choice: DeleteChoice) =>
+      api<DeleteResult>(`/api/${kind}/${id}/delete`, { method: "POST", body: choice }),
     onSuccess: () =>
       queryClient.invalidateQueries({
         predicate: ({ queryKey }) => {

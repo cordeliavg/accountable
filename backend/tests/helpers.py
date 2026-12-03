@@ -21,7 +21,5 @@ def entries(conn, kind, **where):
 
 
 def column_ids(conn, stage):
-    rows = conn.execute(
-        select(deals.c.id).where(deals.c.stage == stage).order_by(deals.c.position, deals.c.id)
-    ).all()
+    rows = conn.execute(select(deals.c.id).where(deals.c.stage == stage).order_by(deals.c.position, deals.c.id)).all()
     return [r.id for r in rows]

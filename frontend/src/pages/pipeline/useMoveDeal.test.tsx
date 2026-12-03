@@ -23,7 +23,9 @@ function setup(respond: () => Promise<Response>) {
   vi.stubGlobal("fetch", fetchMock);
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   queryClient.setQueryData(PIPELINE_KEY, board);
-  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  );
   const hook = renderHook(() => useMoveDeal(), { wrapper });
   return { queryClient, hook, answer: (r: Response) => finish(r) };
 }
@@ -62,7 +64,9 @@ describe("moving a deal (R28, R32, Risk 11)", () => {
     act(() => hook.result.current.mutate({ dealId: 1, stage: "won", index: 0, before_id: null, after_id: null }));
     await waitFor(() => expect(queryClient.getQueryData<Pipeline>(PIPELINE_KEY)!.columns[4].count).toBe(1));
     answer(
-      new Response(JSON.stringify({ error: { code: "server_error", message: "The database is busy", fields: {} } }), { status: 500 }),
+      new Response(JSON.stringify({ error: { code: "server_error", message: "The database is busy", fields: {} } }), {
+        status: 500,
+      }),
     );
     await waitFor(() => expect(hook.result.current.isError).toBe(true));
     expect(queryClient.getQueryData<Pipeline>(PIPELINE_KEY)).toEqual(board);
@@ -81,7 +85,13 @@ describe("board moves", () => {
   it("gives a card moved to Won today's date and 100%", () => {
     const moved = applyMove(board, 3, "won", 0, (s) => (s === "won" ? 100 : 0), "2026-12-02");
     const won = moved.columns.find((c) => c.stage === "won")!;
-    expect(won.deals[0]).toMatchObject({ id: 3, stage: "won", probability: 100, close_date: "2026-12-02", late: false });
+    expect(won.deals[0]).toMatchObject({
+      id: 3,
+      stage: "won",
+      probability: 100,
+      close_date: "2026-12-02",
+      late: false,
+    });
     expect(moved.open.count).toBe(2);
   });
 

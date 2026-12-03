@@ -35,7 +35,10 @@ export function useMoveDeal() {
       await queryClient.cancelQueries({ queryKey: PIPELINE_KEY });
       const snapshot = queryClient.getQueryData<Pipeline>(PIPELINE_KEY);
       if (snapshot) {
-        queryClient.setQueryData<Pipeline>(PIPELINE_KEY, applyMove(snapshot, move.dealId, move.stage, move.index, probability));
+        queryClient.setQueryData<Pipeline>(
+          PIPELINE_KEY,
+          applyMove(snapshot, move.dealId, move.stage, move.index, probability),
+        );
       }
       return { snapshot };
     },

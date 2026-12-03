@@ -17,7 +17,7 @@ export function useTableQuery(defaultSort = "name", filterKey?: string) {
     }),
     [params, defaultSort],
   );
-  const filter = filterKey ? params.get(filterKey) ?? "" : "";
+  const filter = filterKey ? (params.get(filterKey) ?? "") : "";
 
   const update = useCallback(
     (next: Partial<TableQuery> & { filter?: string }) => {

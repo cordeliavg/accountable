@@ -40,7 +40,11 @@ export function DealsPage() {
           header: "Organization",
           cell: (info) => {
             const org = info.row.original.organization;
-            return org ? <Link to={`/organizations/${org.id}`}>{org.name}</Link> : <span className="muted">No organization</span>;
+            return org ? (
+              <Link to={`/organizations/${org.id}`}>{org.name}</Link>
+            ) : (
+              <span className="muted">No organization</span>
+            );
           },
         }),
         helper.accessor((row) => row.main_contact?.name ?? "", {
@@ -51,9 +55,21 @@ export function DealsPage() {
             return person ? <Link to={`/contacts/${person.id}`}>{person.name}</Link> : "";
           },
         }),
-        helper.accessor("stage", { id: "stage", header: "Stage", cell: (info) => <StagePill stage={info.getValue()} /> }),
-        helper.accessor("value_cents", { id: "value", header: "Value", cell: (info) => <Money cents={info.getValue()} /> }),
-        helper.accessor("probability", { id: "probability", header: "Probability", cell: (info) => <span className="mono">{info.getValue()}%</span> }),
+        helper.accessor("stage", {
+          id: "stage",
+          header: "Stage",
+          cell: (info) => <StagePill stage={info.getValue()} />,
+        }),
+        helper.accessor("value_cents", {
+          id: "value",
+          header: "Value",
+          cell: (info) => <Money cents={info.getValue()} />,
+        }),
+        helper.accessor("probability", {
+          id: "probability",
+          header: "Probability",
+          cell: (info) => <span className="mono">{info.getValue()}%</span>,
+        }),
         helper.accessor("close_date", {
           id: "close_date",
           header: "Close date",
@@ -69,7 +85,11 @@ export function DealsPage() {
           header: () => <span className="sr-only">Actions</span>,
           enableSorting: false,
           cell: (info) => (
-            <RowActions name={info.row.original.name} onEdit={() => setEditing(info.row.original)} onDelete={() => setDeleting(info.row.original)} />
+            <RowActions
+              name={info.row.original.name}
+              onEdit={() => setEditing(info.row.original)}
+              onDelete={() => setDeleting(info.row.original)}
+            />
           ),
         }),
       ]),
@@ -100,7 +120,11 @@ export function DealsPage() {
         filters={
           <label className="switchrow">
             Stage
-            <select className="selectbox" value={stage ?? ""} onChange={(e) => update({ filter: e.target.value, page: 1 })}>
+            <select
+              className="selectbox"
+              value={stage ?? ""}
+              onChange={(e) => update({ filter: e.target.value, page: 1 })}
+            >
               <option value="">All stages</option>
               {STAGE_ORDER.map((key) => (
                 <option key={key} value={key}>
@@ -121,9 +145,19 @@ export function DealsPage() {
         }}
       />
       <DealForm open={adding} onOpenChange={setAdding} />
-      <DealForm open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} deal={editing ?? undefined} />
+      <DealForm
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        deal={editing ?? undefined}
+      />
       {deleting ? (
-        <DeleteDialog kind="deals" id={deleting.id} name={deleting.name} open onOpenChange={(open) => !open && setDeleting(null)} />
+        <DeleteDialog
+          kind="deals"
+          id={deleting.id}
+          name={deleting.name}
+          open
+          onOpenChange={(open) => !open && setDeleting(null)}
+        />
       ) : null}
     </>
   );

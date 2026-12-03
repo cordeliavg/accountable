@@ -48,7 +48,15 @@ export function OrganizationPage() {
           </div>
           <dl className="details">
             <dt>Website</dt>
-            <dd>{website ? <a href={website} target="_blank" rel="noreferrer">{o.website}</a> : "–"}</dd>
+            <dd>
+              {website ? (
+                <a href={website} target="_blank" rel="noreferrer">
+                  {o.website}
+                </a>
+              ) : (
+                "–"
+              )}
+            </dd>
             <dt>Industry</dt>
             <dd>{o.industry ?? "–"}</dd>
             <dt>Notes</dt>
@@ -96,7 +104,9 @@ export function OrganizationPage() {
                   <li key={d.id}>
                     <div className="lt">
                       <Link to={`/deals/${d.id}`}>{d.name}</Link>
-                      <span>{d.main_contact ? d.main_contact.name : "No main contact"} · closes {formatDate(d.close_date)}</span>
+                      <span>
+                        {d.main_contact ? d.main_contact.name : "No main contact"} · closes {formatDate(d.close_date)}
+                      </span>
                     </div>
                     <div className="rt">
                       {d.late ? <LateBadge /> : null}

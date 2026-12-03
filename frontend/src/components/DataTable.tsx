@@ -23,7 +23,7 @@ import { formatNumber } from "../lib/format";
 export const features = tableFeatures({ rowSortingFeature, rowPaginationFeature });
 export type Features = typeof features;
 export const columnHelper = <T extends RowData>() => createColumnHelper<Features, T>();
-export type Columns<T extends RowData> = Array<ColumnDef<Features, T, any>>;
+export type Columns<T extends RowData> = Array<ColumnDef<Features, T, unknown>>;
 
 export const PAGE_SIZE = 25;
 const EMPTY: never[] = [];
@@ -38,6 +38,60 @@ export interface TableQuery {
 
 function resolve<T>(updater: Updater<T>, old: T): T {
   return typeof updater === "function" ? (updater as (old: T) => T)(old) : updater;
+}
+
+type SortDirection = false | "asc" | "desc";
+
+function ariaSort(sorted: SortDirection, canSort: boolean): "ascending" | "descending" | "none" | undefined {
+  if (sorted) return sorted === "asc" ? "ascending" : "descending";
+  return canSort ? "none" : undefined;
+}
+
+const SORT_MARK: Record<string, string> = { asc: "▲", desc: "▼" };
+
+function cellClass(columnId: string, numeric: string[]): string | undefined {
+  if (numeric.includes(columnId)) return "num";
+  return columnId === "actions" ? "actionscol" : undefined;
+}
+
+/** What an empty table shows: no results for the search or filter, or nothing yet. */
+function EmptyState({
+  search,
+  filtered,
+  empty,
+  onClearSearch,
+  onClearFilters,
+}: {
+  search: string;
+  filtered: boolean;
+  empty: { title: string; text: string; action: ReactNode };
+  onClearSearch: () => void;
+  onClearFilters?: () => void;
+}) {
+  if (search === "" && !filtered) {
+    return (
+      <div className="empty">
+        <h2>{empty.title}</h2>
+        <p>{empty.text}</p>
+        {empty.action}
+      </div>
+    );
+  }
+  return (
+    <div className="empty">
+      <h2>No results</h2>
+      <p>{search !== "" ? `Nothing matches “${search}”.` : "Nothing matches this filter."}</p>
+      {search !== "" ? (
+        <button className="btn secondary" onClick={onClearSearch}>
+          Clear search
+        </button>
+      ) : (
+        <button className="btn secondary" onClick={onClearFilters}>
+          Show all
+        </button>
+      )}
+    </div>
+  );
 }
 
 export function DataTable<T extends { id: number }>({
@@ -89,7 +143,10 @@ export function DataTable<T extends { id: number }>({
     return () => clearTimeout(timer);
   }, [text, onQueryChange]);
 
-  const sorting = useMemo<SortingState>(() => [{ id: query.sort, desc: query.order === "desc" }], [query.sort, query.order]);
+  const sorting = useMemo<SortingState>(
+    () => [{ id: query.sort, desc: query.order === "desc" }],
+    [query.sort, query.order],
+  );
   const pagination = useMemo<PaginationState>(() => ({ pageIndex: query.page - 1, pageSize: PAGE_SIZE }), [query.page]);
   const data = rows ?? EMPTY;
 
@@ -121,7 +178,12 @@ export function DataTable<T extends { id: number }>({
     if (pastTheEnd) onQueryChange({ page: lastPage });
   }, [pastTheEnd, lastPage, onQueryChange]);
 
-  const searching = query.q.trim() !== "";
+  const search = query.q.trim();
+  const clearSearch = () => {
+    setText("");
+    lastSent.current = "";
+    onQueryChange({ q: "", page: 1 });
+  };
   const first = total === 0 ? 0 : (query.page - 1) * PAGE_SIZE + 1;
   const last = Math.min(query.page * PAGE_SIZE, total);
   const showEmpty = !isLoading && !isError && total === 0;
@@ -147,34 +209,13 @@ export function DataTable<T extends { id: number }>({
             Couldn't load {label.toLowerCase()}. Check that the server is running, then refresh.
           </p>
         ) : showEmpty ? (
-          searching || filtered ? (
-            <div className="empty">
-              <h2>No results</h2>
-              <p>{searching ? `Nothing matches “${query.q.trim()}”.` : "Nothing matches this filter."}</p>
-              {searching ? (
-                <button
-                  className="btn secondary"
-                  onClick={() => {
-                    setText("");
-                    lastSent.current = "";
-                    onQueryChange({ q: "", page: 1 });
-                  }}
-                >
-                  Clear search
-                </button>
-              ) : (
-                <button className="btn secondary" onClick={onClearFilters}>
-                  Show all
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="empty">
-              <h2>{empty.title}</h2>
-              <p>{empty.text}</p>
-              {empty.action}
-            </div>
-          )
+          <EmptyState
+            search={search}
+            filtered={filtered}
+            empty={empty}
+            onClearSearch={clearSearch}
+            onClearFilters={onClearFilters}
+          />
         ) : (
           <>
             <table className="data">
@@ -189,14 +230,14 @@ export function DataTable<T extends { id: number }>({
                         <th
                           key={header.id}
                           className={isNumeric ? "num" : undefined}
-                          aria-sort={sorted ? (sorted === "asc" ? "ascending" : "descending") : canSort ? "none" : undefined}
+                          aria-sort={ariaSort(sorted, canSort)}
                           scope="col"
                         >
                           {header.isPlaceholder ? null : canSort ? (
                             <button onClick={header.column.getToggleSortingHandler()}>
                               <table.FlexRender header={header} />
                               <span className="sortmark" aria-hidden="true">
-                                {sorted === "asc" ? "▲" : sorted === "desc" ? "▼" : ""}
+                                {sorted ? SORT_MARK[sorted] : ""}
                               </span>
                             </button>
                           ) : (
@@ -219,7 +260,7 @@ export function DataTable<T extends { id: number }>({
                   table.getRowModel().rows.map((row) => (
                     <tr key={row.id}>
                       {row.getAllCells().map((cell) => (
-                        <td key={cell.id} className={numeric.includes(cell.column.id) ? "num" : cell.column.id === "actions" ? "actionscol" : undefined}>
+                        <td key={cell.id} className={cellClass(cell.column.id, numeric)}>
                           <table.FlexRender cell={cell} />
                         </td>
                       ))}
@@ -233,7 +274,11 @@ export function DataTable<T extends { id: number }>({
                 Showing {formatNumber(first)}–{formatNumber(last)} of {formatNumber(total)}
               </span>
               <div className="pager">
-                <button className="btn secondary" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
+                <button
+                  className="btn secondary"
+                  onClick={() => table.previousPage()}
+                  disabled={!table.getCanPreviousPage()}
+                >
                   Previous
                 </button>
                 <span>

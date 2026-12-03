@@ -11,7 +11,9 @@ describe("entry sentences (R24, R26, R41, Risk 3)", () => {
   });
 
   it("writes a deal created at Won", () => {
-    expect(entryText({ kind: "stage_change", description: null, details: { from: null, to: "won" } })).toBe("Created in Won");
+    expect(entryText({ kind: "stage_change", description: null, details: { from: null, to: "won" } })).toBe(
+      "Created in Won",
+    );
   });
 
   it("writes a contact becoming a customer", () => {

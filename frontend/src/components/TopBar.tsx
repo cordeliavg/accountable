@@ -17,7 +17,12 @@ export function TopBar() {
       </Link>
       <nav className="topnav" aria-label="Sections">
         {SECTIONS.map((s) => (
-          <NavLink key={s.to} to={s.to} end={s.to === "/"} className={({ isActive }) => (isActive ? "active" : undefined)}>
+          <NavLink
+            key={s.to}
+            to={s.to}
+            end={s.to === "/"}
+            className={({ isActive }) => (isActive ? "active" : undefined)}
+          >
             {s.label}
           </NavLink>
         ))}

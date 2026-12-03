@@ -1,6 +1,7 @@
 """The board: every open deal, plus Won and Lost from the last 90 days, by column (R28, Concern 5)."""
 
 from datetime import timedelta
+from typing import Any
 
 from fastapi import APIRouter
 from sqlalchemy import and_, or_, select
@@ -35,7 +36,7 @@ def read_pipeline(conn: Conn):
     for row in rows:
         cards[row.stage].append(deal_item(row, today))
         weighted[row.stage] += row.value_cents * row.probability
-    columns = [
+    columns: list[dict[str, Any]] = [
         {
             "stage": s.key,
             "name": s.name,

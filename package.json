@@ -10,14 +10,31 @@
     "dev:api": "uv run --directory backend python -m accountable.serve",
     "dev:web": "npm run dev -w frontend",
     "test": "node scripts/test.mjs",
-    "test:backend": "uv run pytest",
+    "check": "node scripts/check.mjs",
+    "check:quick": "node scripts/check.mjs --quick",
+    "format": "prettier --write frontend && uv run ruff format backend",
+    "test:backend": "uv run pytest --cov",
     "test:frontend": "npm run test -w frontend",
     "test:e2e": "playwright test -c e2e/playwright.config.ts",
     "typecheck": "npm run typecheck -w frontend",
-    "seed": "uv run --directory backend python -m accountable.seed"
+    "seed": "uv run --directory backend python -m accountable.seed",
+    "format:check:frontend": "prettier --check frontend",
+    "format:check:backend": "uv run ruff format --check backend",
+    "lint:frontend": "eslint frontend",
+    "lint:backend": "uv run ruff check backend",
+    "typecheck:backend": "uv run ty check",
+    "secrets": "gitleaks git --no-banner --redact . && gitleaks dir --no-banner --redact ."
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.65.2",
-    "concurrently": "^10.1.0"
+    "concurrently": "^10.1.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
   }
 }

@@ -78,7 +78,9 @@ def list_contacts(
 def contact_detail(conn, contact_id: int, deal_activity: bool = True) -> dict[str, Any]:
     row = get_row(conn, contacts, contact_id, "contact")
     org_row = (
-        conn.execute(select(organizations.c.id, organizations.c.name).where(organizations.c.id == row["organization_id"])).first()
+        conn.execute(
+            select(organizations.c.id, organizations.c.name).where(organizations.c.id == row["organization_id"])
+        ).first()
         if row["organization_id"]
         else None
     )

@@ -1,12 +1,13 @@
 """R33-R35, Concerns 1 and 2, Risk 16: deleting records and their links."""
 
 import pytest
+from conftest import make_activity, make_contact, make_deal, make_org
 from sqlalchemy import func, select
+from sqlalchemy.engine import Connection
 
 from accountable.db import activities, contacts, deals, organizations
 from accountable.errors import ValidationFailed
 from accountable.rules import deletes, stages
-from conftest import make_activity, make_contact, make_deal, make_org
 
 
 def count(conn, table, *where):
@@ -36,10 +37,19 @@ def world(conn):
     a_on_d1 = make_activity(conn, "On Acme rollout, shown on Ana", deal_id=d1)
     a_d1_only = make_activity(conn, "On Acme rollout only", deal_id=d1, also_on_contact=False)
     a_on_elsewhere = make_activity(conn, "On Bluefin pilot, shown on Ana", deal_id=elsewhere)
-    return dict(
-        acme=acme, other=other, ana=ana, ben=ben, d1=d1, d2=d2, elsewhere=elsewhere,
-        a_contact_only=a_contact_only, a_on_d1=a_on_d1, a_d1_only=a_d1_only, a_on_elsewhere=a_on_elsewhere,
-    )
+    return {
+        "acme": acme,
+        "other": other,
+        "ana": ana,
+        "ben": ben,
+        "d1": d1,
+        "d2": d2,
+        "elsewhere": elsewhere,
+        "a_contact_only": a_contact_only,
+        "a_on_d1": a_on_d1,
+        "a_d1_only": a_d1_only,
+        "a_on_elsewhere": a_on_elsewhere,
+    }
 
 
 # links
@@ -64,7 +74,9 @@ def test_links_of_a_contact(conn, world):
     info = deletes.links(conn, "contact", world["ana"])
     assert [d["name"] for d in info["groups"]["deals"]] == ["Acme rollout", "Bluefin pilot"]
     assert {a["id"] for a in info["groups"]["activities"]} == {
-        world["a_contact_only"], world["a_on_d1"], world["a_on_elsewhere"],
+        world["a_contact_only"],
+        world["a_on_d1"],
+        world["a_on_elsewhere"],
     }
     assert info["groups"]["activities"][0]["name"].startswith("Note: ")
     # "Delete only": Ana's own note has no other link and goes.
@@ -214,20 +226,16 @@ def test_a_failure_part_way_through_rolls_back_the_whole_delete(engine, monkeypa
         ana = make_contact(conn, "Ana Lopez", organization_id=acme)
         make_deal(conn, name="Acme rollout", organization_id=acme, main_contact_id=ana)
 
-    real_execute = None
+    real_execute = Connection.execute
 
     def failing_execute(self, statement, *args, **kwargs):
         if getattr(statement, "table", None) is organizations and statement.is_delete:
             raise RuntimeError("disk full")
         return real_execute(self, statement, *args, **kwargs)
 
-    from sqlalchemy.engine import Connection
-
-    real_execute = Connection.execute
     monkeypatch.setattr(Connection, "execute", failing_execute)
-    with pytest.raises(RuntimeError):
-        with engine.begin() as conn:
-            deletes.delete_record(conn, "organization", acme, "all")
+    with pytest.raises(RuntimeError), engine.begin() as conn:
+        deletes.delete_record(conn, "organization", acme, "all")
     monkeypatch.undo()
 
     with engine.connect() as conn:

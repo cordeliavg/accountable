@@ -45,7 +45,8 @@ function itemsFrom(pipeline: Pipeline, query: string): Items {
   return items;
 }
 
-const isStage = (id: UniqueIdentifier): id is StageKey => typeof id === "string" && (STAGE_ORDER as string[]).includes(id);
+const isStage = (id: UniqueIdentifier): id is StageKey =>
+  typeof id === "string" && (STAGE_ORDER as string[]).includes(id);
 
 export function Board({
   pipeline,
@@ -60,16 +61,23 @@ export function Board({
   onOpen: (id: number) => void;
   onAdd: (stage: StageKey) => void;
 }) {
-  const [items, setItems] = useState<Items>(() => itemsFrom(pipeline, query));
+  // The server's board, filtered by the search, unless a drag is under way. A drag works
+  // on its own copy of the board, which stays drawn after the drop until the server's
+  // board or the search changes (the move's optimistic update changes the board at once).
+  const serverItems = useMemo(() => itemsFrom(pipeline, query), [pipeline, query]);
+  const [drag, setDrag] = useState<{ items: Items; pipeline: Pipeline; query: string } | null>(null);
   const [activeId, setActiveId] = useState<number | null>(null);
+  const items =
+    drag && (activeId !== null || (drag.pipeline === pipeline && drag.query === query)) ? drag.items : serverItems;
   const [limits, setLimits] = useState<Partial<Record<StageKey, number>>>({});
   const showMore = useCallback(
     (stage: StageKey) => setLimits((old) => ({ ...old, [stage]: (old[stage] ?? CARDS_PER_STEP) + CARDS_PER_STEP })),
     [],
   );
   const before = useRef<Items | null>(null);
+  // The drag's board as of the last change, for the drag's own handlers, which can run
+  // before React draws that change. Set only by the handlers below.
   const latest = useRef(items);
-  latest.current = items;
   const lastOverId = useRef<UniqueIdentifier | null>(null);
   const movedToNewColumn = useRef(false);
 
@@ -82,10 +90,10 @@ export function Board({
     return () => cancelAnimationFrame(frame);
   }, [items]);
 
-  // The server's board, filtered by the search, unless a drag is under way.
-  useEffect(() => {
-    if (activeId === null) setItems(itemsFrom(pipeline, query));
-  }, [pipeline, query, activeId]);
+  const setItems = (next: Items) => {
+    latest.current = next;
+    setDrag((old) => (old ? { ...old, items: next } : old));
+  };
 
   const deals = useMemo(() => {
     const map = new Map<number, DealRow>();
@@ -113,37 +121,36 @@ export function Board({
    * with the keyboard, under the card), and inside a column, the nearest of its cards.
    * This follows dnd-kit's own example for lists in several columns.
    */
-  const collisionDetection: CollisionDetection = useCallback(
-    (args) => {
-      // The keyboard moves one step at a time, so it can't flip-flop: nearest corners works.
-      if (!args.pointerCoordinates) return closestCorners(args);
-      const underPointer = pointerWithin(args);
-      const hits = underPointer.length > 0 ? underPointer : rectIntersection(args);
-      let overId = getFirstCollision(hits, "id");
-      if (overId != null) {
-        if (isStage(overId)) {
-          const cardsInColumn = latest.current[overId];
-          if (cardsInColumn.length > 0) {
-            const nearest = closestCenter({
-              ...args,
-              droppableContainers: args.droppableContainers.filter(
-                (c) => c.id !== overId && cardsInColumn.includes(Number(c.id)),
-              ),
-            });
-            overId = nearest[0]?.id ?? overId;
-          }
+  const collisionDetection: CollisionDetection = useCallback((args) => {
+    // The keyboard moves one step at a time, so it can't flip-flop: nearest corners works.
+    if (!args.pointerCoordinates) return closestCorners(args);
+    const underPointer = pointerWithin(args);
+    const hits = underPointer.length > 0 ? underPointer : rectIntersection(args);
+    let overId = getFirstCollision(hits, "id");
+    if (overId != null) {
+      if (isStage(overId)) {
+        const cardsInColumn = latest.current[overId];
+        if (cardsInColumn.length > 0) {
+          const nearest = closestCenter({
+            ...args,
+            droppableContainers: args.droppableContainers.filter(
+              (c) => c.id !== overId && cardsInColumn.includes(Number(c.id)),
+            ),
+          });
+          overId = nearest[0]?.id ?? overId;
         }
-        lastOverId.current = overId;
-        return [{ id: overId }];
       }
-      if (movedToNewColumn.current) lastOverId.current = args.active.id;
-      return lastOverId.current != null ? [{ id: lastOverId.current }] : [];
-    },
-    [],
-  );
+      lastOverId.current = overId;
+      return [{ id: overId }];
+    }
+    if (movedToNewColumn.current) lastOverId.current = args.active.id;
+    return lastOverId.current != null ? [{ id: lastOverId.current }] : [];
+  }, []);
 
   const onDragStart = ({ active }: DragStartEvent) => {
-    before.current = latest.current;
+    latest.current = items;
+    before.current = items;
+    setDrag({ items, pipeline, query });
     setActiveId(Number(active.id));
   };
 
@@ -153,18 +160,17 @@ export function Board({
     const to = findStage(over.id);
     if (!from || !to || from === to) return;
     movedToNewColumn.current = true;
-    setItems((old) => {
-      const fromIds = old[from].filter((id) => id !== Number(active.id));
-      const toIds = old[to].filter((id) => id !== Number(active.id));
-      let index = toIds.length;
-      if (!isStage(over.id)) {
-        const overIndex = toIds.indexOf(Number(over.id));
-        const activeRect = active.rect.current.translated;
-        const below = activeRect && activeRect.top > over.rect.top + over.rect.height / 2;
-        index = overIndex >= 0 ? overIndex + (below ? 1 : 0) : toIds.length;
-      }
-      return { ...old, [from]: fromIds, [to]: [...toIds.slice(0, index), Number(active.id), ...toIds.slice(index)] };
-    });
+    const old = latest.current;
+    const fromIds = old[from].filter((id) => id !== Number(active.id));
+    const toIds = old[to].filter((id) => id !== Number(active.id));
+    let index = toIds.length;
+    if (!isStage(over.id)) {
+      const overIndex = toIds.indexOf(Number(over.id));
+      const activeRect = active.rect.current.translated;
+      const below = activeRect && activeRect.top > over.rect.top + over.rect.height / 2;
+      index = overIndex >= 0 ? overIndex + (below ? 1 : 0) : toIds.length;
+    }
+    setItems({ ...old, [from]: fromIds, [to]: [...toIds.slice(0, index), Number(active.id), ...toIds.slice(index)] });
   };
 
   const finish = () => {
@@ -251,7 +257,8 @@ export function Board({
       }}
     >
       <p id="board-instructions" className="sr-only">
-        Press Enter to open the deal. Press Space to pick it up, the arrow keys to move it, Space to drop it, or Escape to cancel.
+        Press Enter to open the deal. Press Space to pick it up, the arrow keys to move it, Space to drop it, or Escape
+        to cancel.
       </p>
       <div className="board">
         {pipeline.columns.map((column) => (
@@ -267,7 +274,13 @@ export function Board({
           />
         ))}
       </div>
-      <DragOverlay>{active ? <div className="card lifted"><CardFace deal={active} /></div> : null}</DragOverlay>
+      <DragOverlay>
+        {active ? (
+          <div className="card lifted">
+            <CardFace deal={active} />
+          </div>
+        ) : null}
+      </DragOverlay>
     </DndContext>
   );
 }

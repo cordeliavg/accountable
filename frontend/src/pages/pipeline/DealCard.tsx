@@ -24,7 +24,7 @@ export const CardFace = memo(function CardFace({ deal }: { deal: DealRow }) {
           </div>
           <div className="meta">
             <span>{deal.probability}% likely</span>
-            <span>{deal.late ? `Was due ${formatShortDate(deal.close_date)}` : deal.main_contact?.name ?? ""}</span>
+            <span>{deal.late ? `Was due ${formatShortDate(deal.close_date)}` : (deal.main_contact?.name ?? "")}</span>
           </div>
         </>
       )}
@@ -59,6 +59,9 @@ export const DealCard = memo(function DealCard({ deal, onOpen }: { deal: DealRow
       data-deal-id={deal.id}
       {...attributes}
       {...listeners}
+      // dnd-kit's attributes already make the card a focusable button; said here too so it shows.
+      role="button"
+      tabIndex={0}
       onKeyDown={onKeyDown}
       onClick={() => onOpen(deal.id)}
       aria-label={cardLabel(deal)}

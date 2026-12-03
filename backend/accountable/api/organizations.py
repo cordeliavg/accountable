@@ -16,7 +16,10 @@ from accountable.schemas import OrganizationIn, OrganizationPatch, check_require
 router = APIRouter(prefix="/api/organizations", tags=["organizations"])
 
 contacts_count = (
-    select(func.count()).where(contacts.c.organization_id == organizations.c.id).correlate(organizations).scalar_subquery()
+    select(func.count())
+    .where(contacts.c.organization_id == organizations.c.id)
+    .correlate(organizations)
+    .scalar_subquery()
 )
 open_deals_value = (
     select(func.coalesce(func.sum(deals.c.value_cents), 0))

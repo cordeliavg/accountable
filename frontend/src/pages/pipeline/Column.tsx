@@ -47,11 +47,17 @@ export const Column = memo(function Column({
         </div>
         <div className="cvals">
           <span>
-            Value<b className="mono" data-testid={`value-${column.stage}`}>{formatShortMoney(column.value_cents)}</b>
+            Value
+            <b className="mono" data-testid={`value-${column.stage}`}>
+              {formatShortMoney(column.value_cents)}
+            </b>
           </span>
           {column.closed ? null : (
             <span>
-              Expected<b className="mono" data-testid={`expected-${column.stage}`}>{formatShortMoney(column.expected_cents)}</b>
+              Expected
+              <b className="mono" data-testid={`expected-${column.stage}`}>
+                {formatShortMoney(column.expected_cents)}
+              </b>
             </span>
           )}
         </div>
@@ -67,7 +73,8 @@ export const Column = memo(function Column({
       </SortableContext>
       {hidden > 0 ? (
         <button className="adddeal showmore" onClick={() => onShowMore(column.stage)}>
-          Show {formatNumber(Math.min(hidden, 50))} more <span className="muted">({formatNumber(hidden)} not shown)</span>
+          Show {formatNumber(Math.min(hidden, 50))} more{" "}
+          <span className="muted">({formatNumber(hidden)} not shown)</span>
         </button>
       ) : null}
       {column.closed ? (

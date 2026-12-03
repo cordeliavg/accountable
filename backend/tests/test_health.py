@@ -1,7 +1,7 @@
+from conftest import LOCAL
 from fastapi.testclient import TestClient
 
 from accountable.main import create_app
-from conftest import LOCAL
 
 
 def test_health():

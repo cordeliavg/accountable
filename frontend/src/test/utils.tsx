@@ -13,7 +13,11 @@ export const STAGES = [
   { key: "lost", name: "Lost", probability: 0, closed: true },
 ];
 
-type Handler = (request: { method: string; url: URL; body: unknown }) => { status?: number; body?: unknown } | undefined;
+type Handler = (request: {
+  method: string;
+  url: URL;
+  body: unknown;
+}) => { status?: number; body?: unknown } | undefined;
 
 /** A fake API: each handler may answer a request; the first answer wins. Records every call. */
 export function mockApi(...handlers: Handler[]) {
@@ -22,11 +26,28 @@ export function mockApi(...handlers: Handler[]) {
     ({ url }) => (url.pathname === "/api/stages" ? { body: STAGES } : undefined),
     ({ url }) =>
       url.pathname === "/api/organizations"
-        ? { body: { items: [{ id: 1, name: "Acme" }, { id: 2, name: "Bluefin Freight" }], total: 2, page: 1, page_size: 100 } }
+        ? {
+            body: {
+              items: [
+                { id: 1, name: "Acme" },
+                { id: 2, name: "Bluefin Freight" },
+              ],
+              total: 2,
+              page: 1,
+              page_size: 100,
+            },
+          }
         : undefined,
     ({ url }) =>
       url.pathname === "/api/contacts"
-        ? { body: { items: [{ id: 5, name: "Ana Lopez", organization: { id: 1, name: "Acme" } }], total: 1, page: 1, page_size: 50 } }
+        ? {
+            body: {
+              items: [{ id: 5, name: "Ana Lopez", organization: { id: 1, name: "Acme" } }],
+              total: 1,
+              page: 1,
+              page_size: 50,
+            },
+          }
         : undefined,
   ];
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -37,16 +58,23 @@ export function mockApi(...handlers: Handler[]) {
     for (const handler of [...handlers, ...base]) {
       const answer = handler({ method, url, body });
       if (answer) {
-        return new Response(answer.body === undefined ? null : JSON.stringify(answer.body), { status: answer.status ?? 200 });
+        return new Response(answer.body === undefined ? null : JSON.stringify(answer.body), {
+          status: answer.status ?? 200,
+        });
       }
     }
-    return new Response(JSON.stringify({ error: { code: "not_found", message: "Not found", fields: {} } }), { status: 404 });
+    return new Response(JSON.stringify({ error: { code: "not_found", message: "Not found", fields: {} } }), {
+      status: 404,
+    });
   });
   vi.stubGlobal("fetch", fetchMock);
   return { calls, fetchMock };
 }
 
-export function renderWithProviders(ui: ReactElement, { path = "/", route = "/" }: { path?: string; route?: string } = {}) {
+export function renderWithProviders(
+  ui: ReactElement,
+  { path = "/", route = "/" }: { path?: string; route?: string } = {},
+) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return {
     queryClient,

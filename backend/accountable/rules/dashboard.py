@@ -147,7 +147,7 @@ def pipeline(conn: Connection) -> dict[str, Any]:
         .group_by(deals.c.stage)
     ).all()
     found = {stage: (count, value, weighted) for stage, count, value, weighted in rows}
-    stages_out = []
+    stages_out: list[dict[str, Any]] = []
     for key in OPEN_STAGES:
         count, value, weighted = found.get(key, (0, 0, 0))
         stages_out.append(
@@ -176,9 +176,7 @@ def dashboard(conn: Connection, range_key: str, today: date) -> dict[str, Any]:
 
     now = _closed_figures(conn, start, end)
     before = _closed_figures(conn, p_start, p_end)
-    revenue_change = (
-        round((now["revenue"] - before["revenue"]) / before["revenue"], 4) if before["revenue"] else None
-    )
+    revenue_change = round((now["revenue"] - before["revenue"]) / before["revenue"], 4) if before["revenue"] else None
     win_rate_change = (
         round((now["win_rate"] - before["win_rate"]) * 100, 1)
         if now["win_rate"] is not None and before["win_rate"] is not None
@@ -205,4 +203,3 @@ def dashboard(conn: Connection, range_key: str, today: date) -> dict[str, Any]:
         "follow_ups": timeline.follow_ups(conn, today),
         "recent_activity": timeline.recent_activity(conn, 10),
     }
-

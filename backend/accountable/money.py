@@ -7,7 +7,7 @@ class MoneyError(ValueError):
     pass
 
 
-def to_cents(dollars: str | int | float | Decimal) -> int:
+def to_cents(dollars: str | float | Decimal) -> int:
     """Converts dollars to whole cents. Refuses negatives and more than two decimal places."""
     try:
         amount = Decimal(str(dollars).strip().replace(",", ""))

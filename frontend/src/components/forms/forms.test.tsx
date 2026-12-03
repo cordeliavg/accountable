@@ -29,7 +29,16 @@ describe("forms (R12-R15, R21, R30, Concern 1, Risk 2)", () => {
   it("shows the server's errors beside the fields they name", async () => {
     mockApi(({ method, url }) =>
       method === "POST" && url.pathname === "/api/organizations"
-        ? { status: 422, body: { error: { code: "validation_error", message: "Enter a name", fields: { website: "That website is too long" } } } }
+        ? {
+            status: 422,
+            body: {
+              error: {
+                code: "validation_error",
+                message: "Enter a name",
+                fields: { website: "That website is too long" },
+              },
+            },
+          }
         : undefined,
     );
     renderWithProviders(<OrganizationForm open onOpenChange={() => {}} />);
@@ -42,7 +51,9 @@ describe("forms (R12-R15, R21, R30, Concern 1, Risk 2)", () => {
 
   it("sends a new deal with the column's stage and its value in cents", async () => {
     const { calls } = mockApi(({ method, url, body }) =>
-      method === "POST" && url.pathname === "/api/deals" ? { status: 201, body: { id: 9, ...(body as object) } } : undefined,
+      method === "POST" && url.pathname === "/api/deals"
+        ? { status: 201, body: { id: 9, ...(body as object) } }
+        : undefined,
     );
     const onOpenChange = vi.fn();
     renderWithProviders(<DealForm open onOpenChange={onOpenChange} defaults={{ stage: "proposal" }} />);
@@ -89,10 +100,14 @@ describe("forms (R12-R15, R21, R30, Concern 1, Risk 2)", () => {
   it("keeps the contact a deal was started from when they have no organization", async () => {
     // "Add deal" on the page of a contact with no organization: choosing one mustn't drop them.
     const { calls } = mockApi(({ method, url, body }) =>
-      method === "POST" && url.pathname === "/api/deals" ? { status: 201, body: { id: 9, ...(body as object) } } : undefined,
+      method === "POST" && url.pathname === "/api/deals"
+        ? { status: 201, body: { id: 9, ...(body as object) } }
+        : undefined,
     );
     const onOpenChange = vi.fn();
-    renderWithProviders(<DealForm open onOpenChange={onOpenChange} defaults={{ main_contact: { id: 7, name: "Lia Moreno" } }} />);
+    renderWithProviders(
+      <DealForm open onOpenChange={onOpenChange} defaults={{ main_contact: { id: 7, name: "Lia Moreno" } }} />,
+    );
     const mainContact = await screen.findByLabelText("Main contact");
     expect(mainContact).toHaveValue("7");
     await userEvent.type(screen.getByLabelText("Name"), "Pilot");
@@ -148,7 +163,13 @@ describe("forms (R12-R15, R21, R30, Concern 1, Risk 2)", () => {
       method === "PATCH" && url.pathname === "/api/deals/3" ? { body: { ...wonDeal, ...(body as object) } } : undefined,
     );
     const onOpenChange = vi.fn();
-    renderWithProviders(<DealForm open onOpenChange={onOpenChange} deal={{ ...wonDeal, stage: "new", probability: 10, close_date: null }} />);
+    renderWithProviders(
+      <DealForm
+        open
+        onOpenChange={onOpenChange}
+        deal={{ ...wonDeal, stage: "new", probability: 10, close_date: null }}
+      />,
+    );
     await userEvent.selectOptions(await screen.findByLabelText("Stage"), "won");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
@@ -157,7 +178,13 @@ describe("forms (R12-R15, R21, R30, Concern 1, Risk 2)", () => {
 
   it("gives back a hand-set probability when the stage goes back to the deal's own (R23)", async () => {
     mockApi();
-    renderWithProviders(<DealForm open onOpenChange={() => {}} deal={{ ...wonDeal, stage: "negotiation", probability: 60, close_date: null }} />);
+    renderWithProviders(
+      <DealForm
+        open
+        onOpenChange={() => {}}
+        deal={{ ...wonDeal, stage: "negotiation", probability: 60, close_date: null }}
+      />,
+    );
     const stage = await screen.findByLabelText("Stage");
     const probability = screen.getByLabelText("Probability (%)");
     expect(probability).toHaveValue("60");
@@ -168,13 +195,20 @@ describe("forms (R12-R15, R21, R30, Concern 1, Risk 2)", () => {
   });
 
   it("lists every contact of the chosen organization as main contact, and none before one is chosen", async () => {
-    const people = Array.from({ length: 120 }, (_, i) => ({ id: i + 1, name: `Person ${i + 1}`, organization: { id: 1, name: "Acme" } }));
+    const people = Array.from({ length: 120 }, (_, i) => ({
+      id: i + 1,
+      name: `Person ${i + 1}`,
+      organization: { id: 1, name: "Acme" },
+    }));
     mockApi(({ url }) => {
       if (url.pathname !== "/api/contacts") return undefined;
-      if (url.searchParams.get("organization_id") !== "1") return { body: { items: [], total: 0, page: 1, page_size: 100 } };
+      if (url.searchParams.get("organization_id") !== "1")
+        return { body: { items: [], total: 0, page: 1, page_size: 100 } };
       const page = Number(url.searchParams.get("page") ?? 1);
       const size = Number(url.searchParams.get("page_size"));
-      return { body: { items: people.slice((page - 1) * size, page * size), total: people.length, page, page_size: size } };
+      return {
+        body: { items: people.slice((page - 1) * size, page * size), total: people.length, page, page_size: size },
+      };
     });
     renderWithProviders(<DealForm open onOpenChange={() => {}} />);
     const mainContact = await screen.findByLabelText("Main contact");
@@ -187,13 +221,19 @@ describe("forms (R12-R15, R21, R30, Concern 1, Risk 2)", () => {
   it("offers “Also show on the contact's timeline”, ticked, only on a deal with a main contact", async () => {
     mockApi();
     const { unmount } = renderWithProviders(
-      <ActivityForm open onOpenChange={() => {}} deal={{ id: 4, name: "Rollout", main_contact: { id: 5, name: "Ana Lopez" } }} />,
+      <ActivityForm
+        open
+        onOpenChange={() => {}}
+        deal={{ id: 4, name: "Rollout", main_contact: { id: 5, name: "Ana Lopez" } }}
+      />,
     );
     const box = await screen.findByLabelText(/Also show on the contact's timeline/);
     expect(box).toBeChecked();
     unmount();
 
-    renderWithProviders(<ActivityForm open onOpenChange={() => {}} deal={{ id: 4, name: "Rollout", main_contact: null }} />);
+    renderWithProviders(
+      <ActivityForm open onOpenChange={() => {}} deal={{ id: 4, name: "Rollout", main_contact: null }} />,
+    );
     await screen.findByLabelText("Description");
     expect(screen.queryByLabelText(/Also show on the contact's timeline/)).not.toBeInTheDocument();
   });
@@ -203,7 +243,11 @@ describe("forms (R12-R15, R21, R30, Concern 1, Risk 2)", () => {
       method === "POST" && url.pathname === "/api/activities" ? { status: 201, body: { id: 1 } } : undefined,
     );
     renderWithProviders(
-      <ActivityForm open onOpenChange={() => {}} deal={{ id: 4, name: "Rollout", main_contact: { id: 5, name: "Ana Lopez" } }} />,
+      <ActivityForm
+        open
+        onOpenChange={() => {}}
+        deal={{ id: 4, name: "Rollout", main_contact: { id: 5, name: "Ana Lopez" } }}
+      />,
     );
     await userEvent.click(await screen.findByRole("radio", { name: "Call" }));
     await userEvent.type(screen.getByLabelText("Description"), "Called about pricing");

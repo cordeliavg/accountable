@@ -3,7 +3,7 @@
  * With links, it lists them by kind and offers Delete everything, Delete only this
  * record, and Choose which to delete. The backend works out what each choice does.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { RadioGroup } from "radix-ui";
 import { toast } from "sonner";
 import { Dialog } from "./Dialog";
@@ -53,6 +53,103 @@ function Notes({ kind, effects }: { kind: RecordKind; effects: DeleteEffects | u
   );
 }
 
+function chosenEffects(
+  mode: DeleteMode | "",
+  data: Links | undefined,
+  preview: DeleteEffects | undefined,
+): DeleteEffects | undefined {
+  if (mode === "all") return data?.effects.all;
+  if (mode === "only") return data?.effects.only;
+  return mode === "some" ? preview : undefined;
+}
+
+function dialogDescription(kind: RecordKind, name: string, data: Links | undefined): string | undefined {
+  if (!data) return undefined;
+  return data.has_links
+    ? `${name} has linked records. Choose what happens to them. This can't be undone.`
+    : `This deletes the ${KIND_WORD[kind]} ${name}. It can't be undone.`;
+}
+
+const OPTIONS: { value: DeleteMode; title: string; text: (name: string) => string }[] = [
+  { value: "all", title: "Delete everything", text: (name) => `Delete ${name} and every linked record listed above.` },
+  {
+    value: "only",
+    title: "Delete only this record",
+    text: (name) => `Keep the linked records, no longer linked to ${name}.`,
+  },
+  {
+    value: "some",
+    title: "Choose which to delete",
+    text: () => "Tick the linked records to delete. The rest are kept.",
+  },
+];
+
+/** The three choices for a record with links (R35). */
+function ModeOptions({
+  name,
+  mode,
+  onChange,
+}: {
+  name: string;
+  mode: DeleteMode | "";
+  onChange: (mode: DeleteMode) => void;
+}) {
+  return (
+    <RadioGroup.Root
+      className="options"
+      aria-label="What to delete"
+      value={mode}
+      onValueChange={(value) => onChange(value as DeleteMode)}
+    >
+      {OPTIONS.map((option) => (
+        <RadioGroup.Item key={option.value} value={option.value} className="option">
+          <span className="radio" aria-hidden="true">
+            <RadioGroup.Indicator asChild>
+              <span />
+            </RadioGroup.Indicator>
+          </span>
+          <span>
+            <b>{option.title}</b>
+            <small>{option.text(name)}</small>
+          </span>
+        </RadioGroup.Item>
+      ))}
+    </RadioGroup.Root>
+  );
+}
+
+/** The linked records, by kind, with a box to tick for each ("Choose which to delete"). */
+function Checklist({
+  data,
+  ticked,
+  onToggle,
+}: {
+  data: Links;
+  ticked: Record<string, number[]>;
+  onToggle: (group: string, itemId: number) => void;
+}) {
+  return (
+    <fieldset className="checklist" style={{ border: 0, padding: 0 }}>
+      <legend className="sr-only">Linked records to delete</legend>
+      {GROUPS.filter((g) => data.groups[g.key].length > 0).map((g) => (
+        <div key={g.key}>
+          <h4>{g.label}</h4>
+          {data.groups[g.key].map((item) => (
+            <label key={item.id} className="checkrow">
+              <input
+                type="checkbox"
+                checked={(ticked[g.key] ?? []).includes(item.id)}
+                onChange={() => onToggle(g.key, item.id)}
+              />
+              {item.name}
+            </label>
+          ))}
+        </div>
+      ))}
+    </fieldset>
+  );
+}
+
 export function DeleteDialog({
   kind,
   id,
@@ -73,12 +170,15 @@ export function DeleteDialog({
   const [mode, setMode] = useState<DeleteMode | "">("");
   const [ticked, setTicked] = useState<Record<string, number[]>>({});
 
-  useEffect(() => {
+  // Each time the dialog opens, it starts with no choice made.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (open) {
       setMode("");
       setTicked({});
     }
-  }, [open]);
+  }
 
   const choice: DeleteChoice = useMemo(
     () => (mode === "some" ? { mode, delete_ids: ticked } : { mode: mode || "only" }),
@@ -86,7 +186,7 @@ export function DeleteDialog({
   );
   const preview = useDeletePreview(kind, id, choice, open && mode === "some");
   const data = links.data;
-  const effects = mode === "all" ? data?.effects.all : mode === "only" ? data?.effects.only : mode === "some" ? preview.data : undefined;
+  const effects = chosenEffects(mode, data, preview.data);
 
   const toggle = (group: string, itemId: number) =>
     setTicked((old) => {
@@ -111,13 +211,7 @@ export function DeleteDialog({
       onOpenChange={onOpenChange}
       title={`Delete ${name}?`}
       wide={data?.has_links}
-      description={
-        data && !data.has_links
-          ? `This deletes the ${KIND_WORD[kind]} ${name}. It can't be undone.`
-          : data
-            ? `${name} has linked records. Choose what happens to them. This can't be undone.`
-            : undefined
-      }
+      description={dialogDescription(kind, name, data)}
     >
       {links.isPending ? (
         <p className="loading">Loading what's linked…</p>
@@ -141,66 +235,8 @@ export function DeleteDialog({
               </div>
             ))}
           </div>
-          <RadioGroup.Root
-            className="options"
-            aria-label="What to delete"
-            value={mode}
-            onValueChange={(value) => setMode(value as DeleteMode)}
-          >
-            <RadioGroup.Item value="all" className="option">
-              <span className="radio" aria-hidden="true">
-                <RadioGroup.Indicator asChild>
-                  <span />
-                </RadioGroup.Indicator>
-              </span>
-              <span>
-                <b>Delete everything</b>
-                <small>Delete {name} and every linked record listed above.</small>
-              </span>
-            </RadioGroup.Item>
-            <RadioGroup.Item value="only" className="option">
-              <span className="radio" aria-hidden="true">
-                <RadioGroup.Indicator asChild>
-                  <span />
-                </RadioGroup.Indicator>
-              </span>
-              <span>
-                <b>Delete only this record</b>
-                <small>Keep the linked records, no longer linked to {name}.</small>
-              </span>
-            </RadioGroup.Item>
-            <RadioGroup.Item value="some" className="option">
-              <span className="radio" aria-hidden="true">
-                <RadioGroup.Indicator asChild>
-                  <span />
-                </RadioGroup.Indicator>
-              </span>
-              <span>
-                <b>Choose which to delete</b>
-                <small>Tick the linked records to delete. The rest are kept.</small>
-              </span>
-            </RadioGroup.Item>
-          </RadioGroup.Root>
-          {mode === "some" ? (
-            <fieldset className="checklist" style={{ border: 0, padding: 0 }}>
-              <legend className="sr-only">Linked records to delete</legend>
-              {GROUPS.filter((g) => data.groups[g.key].length > 0).map((g) => (
-                <div key={g.key}>
-                  <h4>{g.label}</h4>
-                  {data.groups[g.key].map((item) => (
-                    <label key={item.id} className="checkrow">
-                      <input
-                        type="checkbox"
-                        checked={(ticked[g.key] ?? []).includes(item.id)}
-                        onChange={() => toggle(g.key, item.id)}
-                      />
-                      {item.name}
-                    </label>
-                  ))}
-                </div>
-              ))}
-            </fieldset>
-          ) : null}
+          <ModeOptions name={name} mode={mode} onChange={setMode} />
+          {mode === "some" ? <Checklist data={data} ticked={ticked} onToggle={toggle} /> : null}
           <Notes kind={kind} effects={effects} />
           <div className="buttons">
             <button type="button" className="btn secondary" onClick={() => onOpenChange(false)}>

@@ -5,6 +5,7 @@ import statistics
 import time
 
 import pytest
+from conftest import LOCAL
 from fastapi.testclient import TestClient
 
 from accountable import clock
@@ -13,9 +14,10 @@ from accountable.db import make_engine
 from accountable.main import create_app
 from accountable.migrate import upgrade
 from accountable.seed import volume
-from conftest import LOCAL
 
 LIMIT_SECONDS = 1.0
+# Coverage's tracing slows the timed requests (/api/pipeline took 1.88 s under it), and the limits measure the app.
+pytestmark = pytest.mark.no_cover
 
 
 @pytest.fixture(scope="module")

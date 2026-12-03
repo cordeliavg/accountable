@@ -10,6 +10,7 @@ import random
 import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy.engine import Connection
 
@@ -25,12 +26,73 @@ ACTIVITIES = 20_000
 ORGANIZATIONS = 500
 STAGES = ("new", "qualified", "proposal", "negotiation", "won", "lost")
 PROBABILITY = {"new": 10, "qualified": 25, "proposal": 50, "negotiation": 75, "won": 100, "lost": 0}
-WORDS = (
-    "Atlas Beacon Cedar Delta Ember Falcon Granite Harbor Iris Juniper Kestrel Lumen Meridian Nova "
-    "Orchid Pioneer Quarry Ridge Summit Tundra Union Vista Willow Yonder Zenith"
-).split()
-FIRST = "Ana Ben Carla Diego Elena Farid Gina Hiro Ivan Julia Kemal Laura Mateo Nina Omar Paula Quinn Rosa Saul Tara".split()
-LAST = "Alvarez Brooks Chen Diaz Evans Fischer Garcia Haddad Ito Jensen Kowalski López Moreau Novak Ortiz Patel".split()
+WORDS = [
+    "Atlas",
+    "Beacon",
+    "Cedar",
+    "Delta",
+    "Ember",
+    "Falcon",
+    "Granite",
+    "Harbor",
+    "Iris",
+    "Juniper",
+    "Kestrel",
+    "Lumen",
+    "Meridian",
+    "Nova",
+    "Orchid",
+    "Pioneer",
+    "Quarry",
+    "Ridge",
+    "Summit",
+    "Tundra",
+    "Union",
+    "Vista",
+    "Willow",
+    "Yonder",
+    "Zenith",
+]
+FIRST = [
+    "Ana",
+    "Ben",
+    "Carla",
+    "Diego",
+    "Elena",
+    "Farid",
+    "Gina",
+    "Hiro",
+    "Ivan",
+    "Julia",
+    "Kemal",
+    "Laura",
+    "Mateo",
+    "Nina",
+    "Omar",
+    "Paula",
+    "Quinn",
+    "Rosa",
+    "Saul",
+    "Tara",
+]
+LAST = [
+    "Alvarez",
+    "Brooks",
+    "Chen",
+    "Diaz",
+    "Evans",
+    "Fischer",
+    "Garcia",
+    "Haddad",
+    "Ito",
+    "Jensen",
+    "Kowalski",
+    "López",
+    "Moreau",
+    "Novak",
+    "Ortiz",
+    "Patel",
+]
 
 
 class RefusedPath(ValueError):
@@ -54,8 +116,17 @@ def fill(conn: Connection, today: date, now: datetime, seed: int = 42) -> None:
     for i in range(ORGANIZATIONS):
         name = f"{WORDS[i % len(WORDS)]} {WORDS[(i * 7 + 3) % len(WORDS)]} {i}"
         org_rows.append(
-            dict(id=i + 1, name=name, name_key=fold(name), website=None, industry="Software", notes=None,
-                 search_text=search_text(name, "Software"), created_at=now, updated_at=now)
+            {
+                "id": i + 1,
+                "name": name,
+                "name_key": fold(name),
+                "website": None,
+                "industry": "Software",
+                "notes": None,
+                "search_text": search_text(name, "Software"),
+                "created_at": now,
+                "updated_at": now,
+            }
         )
     conn.execute(organizations.insert(), org_rows)
 
@@ -64,13 +135,23 @@ def fill(conn: Connection, today: date, now: datetime, seed: int = 42) -> None:
         name = f"{FIRST[i % len(FIRST)]} {LAST[(i * 3) % len(LAST)]} {i}"
         email = f"person{i}@example.com"
         contact_rows.append(
-            dict(id=i + 1, name=name, name_key=fold(name), email=email, phone=None, job_title="Buyer",
-                 organization_id=rng.randint(1, ORGANIZATIONS), status=rng.choice(("lead", "qualified", "customer")),
-                 search_text=search_text(name, email, "Buyer"), created_at=now, updated_at=now)
+            {
+                "id": i + 1,
+                "name": name,
+                "name_key": fold(name),
+                "email": email,
+                "phone": None,
+                "job_title": "Buyer",
+                "organization_id": rng.randint(1, ORGANIZATIONS),
+                "status": rng.choice(("lead", "qualified", "customer")),
+                "search_text": search_text(name, email, "Buyer"),
+                "created_at": now,
+                "updated_at": now,
+            }
         )
     conn.execute(contacts.insert(), contact_rows)
 
-    deal_rows = []
+    deal_rows: list[dict[str, Any]] = []
     for i in range(DEALS):
         stage = STAGES[i % len(STAGES)]
         closed = stage in ("won", "lost")
@@ -78,10 +159,21 @@ def fill(conn: Connection, today: date, now: datetime, seed: int = 42) -> None:
         close = today - timedelta(days=rng.randint(0, 365)) if closed else today + timedelta(days=rng.randint(-20, 150))
         created = datetime.combine(today - timedelta(days=rng.randint(1, 400)), datetime.min.time())
         deal_rows.append(
-            dict(id=i + 1, name=name, name_key=fold(name), organization_id=rng.randint(1, ORGANIZATIONS),
-                 main_contact_id=rng.randint(1, CONTACTS), stage=stage, value_cents=rng.randint(2_000, 250_000) * 100,
-                 probability=PROBABILITY[stage], close_date=close, position=float(i), search_text=search_text(name),
-                 created_at=created, updated_at=created)
+            {
+                "id": i + 1,
+                "name": name,
+                "name_key": fold(name),
+                "organization_id": rng.randint(1, ORGANIZATIONS),
+                "main_contact_id": rng.randint(1, CONTACTS),
+                "stage": stage,
+                "value_cents": rng.randint(2_000, 250_000) * 100,
+                "probability": PROBABILITY[stage],
+                "close_date": close,
+                "position": float(i),
+                "search_text": search_text(name),
+                "created_at": created,
+                "updated_at": created,
+            }
         )
     conn.execute(deals.insert(), deal_rows)
 
@@ -91,17 +183,33 @@ def fill(conn: Connection, today: date, now: datetime, seed: int = 42) -> None:
         occurred = now - timedelta(hours=rng.randint(1, 24 * 365))
         follow = today + timedelta(days=rng.randint(-30, 30)) if i % 10 == 0 else None
         activity_rows.append(
-            dict(kind=("note", "call", "email")[i % 3], description=f"Activity {i} about the next steps",
-                 details=None, contact_id=rng.randint(1, CONTACTS), deal_id=deal_id, occurred_at=occurred,
-                 follow_up_date=follow, follow_up_done=bool(follow and i % 20 == 0), created_at=occurred)
+            {
+                "kind": ("note", "call", "email")[i % 3],
+                "description": f"Activity {i} about the next steps",
+                "details": None,
+                "contact_id": rng.randint(1, CONTACTS),
+                "deal_id": deal_id,
+                "occurred_at": occurred,
+                "follow_up_date": follow,
+                "follow_up_done": bool(follow and i % 20 == 0),
+                "created_at": occurred,
+            }
         )
     for row in deal_rows:
         if row["stage"] in ("won", "lost"):
             moment = datetime.combine(row["close_date"], datetime.min.time()) + timedelta(hours=12)
             activity_rows.append(
-                dict(kind="stage_change", description=None, details={"from": "negotiation", "to": row["stage"]},
-                     contact_id=None, deal_id=row["id"], occurred_at=moment, follow_up_date=None,
-                     follow_up_done=False, created_at=moment)
+                {
+                    "kind": "stage_change",
+                    "description": None,
+                    "details": {"from": "negotiation", "to": row["stage"]},
+                    "contact_id": None,
+                    "deal_id": row["id"],
+                    "occurred_at": moment,
+                    "follow_up_date": None,
+                    "follow_up_done": False,
+                    "created_at": moment,
+                }
             )
     conn.execute(activities.insert(), activity_rows)
 

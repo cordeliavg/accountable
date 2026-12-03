@@ -88,14 +88,11 @@ class OrganizationIn(Body):
     notes: Annotated[str | None, Field(default=None, max_length=5000)] = None
 
 
-
-
 class OrganizationPatch(Body):
     name: Name | None = None
     website: ShortText = None
     industry: ShortText = None
     notes: Annotated[str | None, Field(default=None, max_length=5000)] = None
-
 
 
 # Contacts
@@ -110,7 +107,6 @@ class ContactIn(Body):
     status: Status = "lead"
 
 
-
 class ContactPatch(Body):
     name: Name | None = None
     email: EmailStr | None = None
@@ -118,7 +114,6 @@ class ContactPatch(Body):
     job_title: ShortText = None
     organization_id: int | None = None
     status: Status | None = None
-
 
 
 # Deals
@@ -194,10 +189,6 @@ def check_required(body: BaseModel, names: tuple[str, ...], creating: bool) -> N
     On a create each name must be given; on an edit, only the ones sent can't be blank.
     """
     sent = body.model_fields_set
-    missing = {
-        n: REQUIRED[n]
-        for n in names
-        if (creating or n in sent) and getattr(body, n) in (None, "")
-    }
+    missing = {n: REQUIRED[n] for n in names if (creating or n in sent) and getattr(body, n) in (None, "")}
     if missing:
         raise ValidationFailed(missing)

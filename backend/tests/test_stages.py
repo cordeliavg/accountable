@@ -3,12 +3,12 @@
 from datetime import date
 
 import pytest
+from conftest import TODAY, make_contact, make_deal, make_org
+from helpers import column_ids, contact, deal, entries
 
 from accountable import records
 from accountable.errors import ValidationFailed
 from accountable.rules import stages
-from conftest import TODAY, make_contact, make_deal, make_org
-from helpers import column_ids, contact, deal, entries
 
 
 @pytest.mark.parametrize(

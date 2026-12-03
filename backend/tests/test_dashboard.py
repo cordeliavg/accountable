@@ -4,11 +4,11 @@ import time
 from datetime import date, datetime
 
 import pytest
+from conftest import TODAY, make_activity, make_contact, make_deal, make_org
 
 from accountable.db import deals
 from accountable.rules import stages
 from accountable.rules.dashboard import dashboard, range_months
-from conftest import TODAY, make_activity, make_contact, make_deal, make_org
 
 
 def closed(conn, org, name, stage, close, dollars):
@@ -32,7 +32,14 @@ def closed_deals(conn):
 
 def test_range_months():
     assert range_months("3m", TODAY) == [(2026, 10), (2026, 11), (2026, 12)]
-    assert range_months("6m", date(2026, 2, 14)) == [(2025, 9), (2025, 10), (2025, 11), (2025, 12), (2026, 1), (2026, 2)]
+    assert range_months("6m", date(2026, 2, 14)) == [
+        (2025, 9),
+        (2025, 10),
+        (2025, 11),
+        (2025, 12),
+        (2026, 1),
+        (2026, 2),
+    ]
     assert len(range_months("12m", TODAY)) == 12
     assert range_months("ytd", TODAY)[0] == (2026, 1)
 

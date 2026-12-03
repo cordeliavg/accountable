@@ -17,7 +17,9 @@ def activity_detail(conn, activity_id: int):
     d = deals.alias("d")
     row = conn.execute(
         select(activities, c.c.name.label("contact_name"), d.c.name.label("deal_name"), d.c.stage.label("deal_stage"))
-        .select_from(activities.outerjoin(c, c.c.id == activities.c.contact_id).outerjoin(d, d.c.id == activities.c.deal_id))
+        .select_from(
+            activities.outerjoin(c, c.c.id == activities.c.contact_id).outerjoin(d, d.c.id == activities.c.deal_id)
+        )
         .where(activities.c.id == activity_id)
     ).one()
     return serialize(row)

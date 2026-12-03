@@ -34,7 +34,11 @@ export function Funnel({ steps }: { steps: Dashboard["funnel"] }) {
         >
           {steps.map((s, i) => (
             <Fragment key={s.stage}>
-              {i > 0 ? <span className="fconv">{s.carried_on === null ? "–" : `${formatPercent(s.carried_on)} carried on`}</span> : null}
+              {i > 0 ? (
+                <span className="fconv">
+                  {s.carried_on === null ? "–" : `${formatPercent(s.carried_on)} carried on`}
+                </span>
+              ) : null}
               <div
                 className="fstep"
                 style={{ width: `${40 + (60 * s.value_cents) / top}%`, ...FILL[s.stage] }}

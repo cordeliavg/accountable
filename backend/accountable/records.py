@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.engine import Connection
 
 from accountable import clock
-from accountable.db import activities, contacts, deals, organizations
+from accountable.db import activities, contacts, deals, insert_one, organizations
 from accountable.errors import NotFound, ValidationFailed
 from accountable.search import fold, search_text
 
@@ -50,7 +50,9 @@ def require_contact(conn: Connection, contact_id: int | None, field: str = "cont
 def _org_derived(values: dict[str, Any]) -> dict[str, Any]:
     return {
         "name_key": fold(values["name"]),
-        "search_text": search_text(values.get("name"), values.get("website"), values.get("industry"), values.get("notes")),
+        "search_text": search_text(
+            values.get("name"), values.get("website"), values.get("industry"), values.get("notes")
+        ),
     }
 
 
@@ -58,7 +60,7 @@ def create_organization(conn: Connection, **fields: Any) -> int:
     values = {k: fields.get(k) for k in ORG_FIELDS}
     now = clock.now()
     values.update(_org_derived(values), created_at=now, updated_at=now)
-    return conn.execute(organizations.insert().values(**values)).inserted_primary_key[0]
+    return insert_one(conn, organizations.insert().values(**values))
 
 
 def update_organization(conn: Connection, org_id: int, changes: dict[str, Any]) -> None:
@@ -75,7 +77,9 @@ def update_organization(conn: Connection, org_id: int, changes: dict[str, Any]) 
 def _contact_derived(values: dict[str, Any]) -> dict[str, Any]:
     return {
         "name_key": fold(values["name"]),
-        "search_text": search_text(values.get("name"), values.get("email"), values.get("phone"), values.get("job_title")),
+        "search_text": search_text(
+            values.get("name"), values.get("email"), values.get("phone"), values.get("job_title")
+        ),
     }
 
 
@@ -85,7 +89,7 @@ def create_contact(conn: Connection, **fields: Any) -> int:
     require_organization(conn, values["organization_id"])
     now = clock.now()
     values.update(_contact_derived(values), created_at=now, updated_at=now)
-    return conn.execute(contacts.insert().values(**values)).inserted_primary_key[0]
+    return insert_one(conn, contacts.insert().values(**values))
 
 
 def update_contact(conn: Connection, contact_id: int, changes: dict[str, Any]) -> None:
@@ -154,7 +158,8 @@ def create_activity(
     if contact_id is None and deal_id is None:
         raise ValidationFailed({"contact_id": "Choose a contact or a deal"})
     now = clock.now()
-    return conn.execute(
+    return insert_one(
+        conn,
         activities.insert().values(
             kind=kind,
             description=description,
@@ -164,8 +169,8 @@ def create_activity(
             follow_up_date=follow_up_date,
             follow_up_done=follow_up_done,
             created_at=now,
-        )
-    ).inserted_primary_key[0]
+        ),
+    )
 
 
 def _user_activity(conn: Connection, activity_id: int):

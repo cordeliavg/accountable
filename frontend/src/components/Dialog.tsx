@@ -4,7 +4,8 @@ import { Dialog as RadixDialog } from "radix-ui";
 /**
  * A centered modal dialog. Radix keeps focus inside and closes on Escape. Our dialogs
  * open from ordinary buttons rather than a Radix trigger, so this remembers what had
- * focus when the dialog opened and gives focus back to it on close.
+ * focus when the dialog opened (just before Radix moves focus into it) and gives focus
+ * back to it on close.
  */
 export function Dialog({
   open,
@@ -22,11 +23,6 @@ export function Dialog({
   children: ReactNode;
 }) {
   const returnTo = useRef<HTMLElement | null>(null);
-  const wasOpen = useRef(false);
-  if (open && !wasOpen.current && typeof document !== "undefined") {
-    returnTo.current = document.activeElement as HTMLElement | null;
-  }
-  wasOpen.current = open;
 
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
@@ -34,6 +30,9 @@ export function Dialog({
         <RadixDialog.Overlay className="overlay" />
         <RadixDialog.Content
           className={`dialog${wide ? " wide" : ""}`}
+          onOpenAutoFocus={() => {
+            returnTo.current = document.activeElement as HTMLElement | null;
+          }}
           onCloseAutoFocus={(event) => {
             const target = returnTo.current;
             if (target && target.isConnected) {

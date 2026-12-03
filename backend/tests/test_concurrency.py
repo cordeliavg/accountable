@@ -11,17 +11,18 @@ import time
 from contextlib import contextmanager
 from types import SimpleNamespace
 
+from conftest import make_org
 from sqlalchemy import select, update
+from starlette.requests import Request
 
 from accountable.api.common import get_conn
 from accountable.db import organizations
-from conftest import make_org
 
 
 def request_conn(engine, method: str):
     """The connection a request gets, through the app's own dependency."""
-    request = SimpleNamespace(method=method, app=SimpleNamespace(state=SimpleNamespace(engine=engine)))
-    return contextmanager(get_conn)(request)
+    app = SimpleNamespace(state=SimpleNamespace(engine=engine))
+    return contextmanager(get_conn)(Request({"type": "http", "method": method, "headers": [], "app": app}))
 
 
 def read_name(conn, org_id):

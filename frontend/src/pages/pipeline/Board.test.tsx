@@ -31,12 +31,20 @@ describe("Board (R10, R28, R43)", () => {
   it("shows six columns with their counts and figures", () => {
     renderBoard();
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
-      "New", "Qualified", "Proposal", "Negotiation", "Won", "Lost",
+      "New",
+      "Qualified",
+      "Proposal",
+      "Negotiation",
+      "Won",
+      "Lost",
     ]);
     expect(within(column("New")).getByLabelText("2 deals")).toBeInTheDocument();
     expect(within(column("New")).getByTestId("value-new")).toHaveTextContent("$1.5K");
     expect(within(column("Won")).getByText("Closed in the last 90 days")).toBeInTheDocument();
-    expect(within(column("Won")).getByRole("link", { name: "View all in Deals" })).toHaveAttribute("href", "/deals?stage=won");
+    expect(within(column("Won")).getByRole("link", { name: "View all in Deals" })).toHaveAttribute(
+      "href",
+      "/deals?stage=won",
+    );
     expect(within(column("New")).getByRole("button", { name: "+ Add deal" })).toBeInTheDocument();
   });
 

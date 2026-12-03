@@ -80,7 +80,11 @@ export function Timeline({
               </div>
               {!system ? (
                 <div className="actions">
-                  <button className="iconbtn" aria-label={`Edit ${KIND_NAMES[entry.kind].toLowerCase()}`} onClick={() => setEditing(entry)}>
+                  <button
+                    className="iconbtn"
+                    aria-label={`Edit ${KIND_NAMES[entry.kind].toLowerCase()}`}
+                    onClick={() => setEditing(entry)}
+                  >
                     <Icon name="edit" />
                   </button>
                   <button
@@ -96,12 +100,18 @@ export function Timeline({
           );
         })}
       </ol>
-      <ActivityForm open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} activity={editing ?? undefined} />
+      <ActivityForm
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        activity={editing ?? undefined}
+      />
       <Dialog
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
         title={`Delete this ${deleting ? KIND_NAMES[deleting.kind].toLowerCase() : "activity"}?`}
-        description={deleting?.description ? `“${deleting.description}”. This can't be undone.` : "This can't be undone."}
+        description={
+          deleting?.description ? `“${deleting.description}”. This can't be undone.` : "This can't be undone."
+        }
       >
         <div className="buttons">
           <button className="btn secondary" onClick={() => setDeleting(null)}>

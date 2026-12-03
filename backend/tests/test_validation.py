@@ -1,7 +1,6 @@
 """R12-R15, Concern 1: required fields and checks, each error naming its field."""
 
 import pytest
-
 from conftest import error_of
 
 
@@ -53,7 +52,9 @@ def org_id(client):
 
 
 def test_deal_value_below_zero(client, org_id):
-    err = error_of(client.post("/api/deals", json={"name": "D", "organization_id": org_id, "stage": "new", "value_cents": -1}))
+    err = error_of(
+        client.post("/api/deals", json={"name": "D", "organization_id": org_id, "stage": "new", "value_cents": -1})
+    )
     assert set(err["fields"]) == {"value_cents"}
 
 
@@ -72,17 +73,23 @@ def test_probability_from_0_to_100(client, org_id, probability):
 
 
 def test_deal_stage_must_be_known(client, org_id):
-    err = error_of(client.post("/api/deals", json={"name": "D", "organization_id": org_id, "stage": "maybe", "value_cents": 1}))
+    err = error_of(
+        client.post("/api/deals", json={"name": "D", "organization_id": org_id, "stage": "maybe", "value_cents": 1})
+    )
     assert err["fields"] == {"stage": "Choose a stage"}
 
 
 def test_deal_organization_must_exist(client):
-    err = error_of(client.post("/api/deals", json={"name": "D", "organization_id": 999, "stage": "new", "value_cents": 1}))
+    err = error_of(
+        client.post("/api/deals", json={"name": "D", "organization_id": 999, "stage": "new", "value_cents": 1})
+    )
     assert err["fields"] == {"organization_id": "That organization doesn't exist"}
 
 
 def test_deal_with_no_organization_cant_be_saved_until_it_has_one(client, org_id):
-    deal = client.post("/api/deals", json={"name": "D", "organization_id": org_id, "stage": "new", "value_cents": 100}).json()
+    deal = client.post(
+        "/api/deals", json={"name": "D", "organization_id": org_id, "stage": "new", "value_cents": 100}
+    ).json()
     client.post(f"/api/organizations/{org_id}/delete", json={"mode": "only"})
     assert client.get(f"/api/deals/{deal['id']}").json()["organization"] is None
     err = error_of(client.patch(f"/api/deals/{deal['id']}", json={"name": "Still none"}))
@@ -110,7 +117,10 @@ def test_activity_needs_type_description_and_a_link(client):
 def test_activity_dates(client):
     contact = client.post("/api/contacts", json={"name": "Ana"}).json()
     err = error_of(
-        client.post("/api/activities", json={"kind": "note", "description": "x", "contact_id": contact["id"], "follow_up_date": "soon"})
+        client.post(
+            "/api/activities",
+            json={"kind": "note", "description": "x", "contact_id": contact["id"], "follow_up_date": "soon"},
+        )
     )
     assert err["fields"] == {"follow_up_date": "Enter a date"}
 

@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Dialog } from "../Dialog";
-import { Field } from "./Field";
-import { applyServerErrors, blankToNull } from "./serverErrors";
+import { Field, FormError } from "./Field";
+import { formError, showServerErrors, blankToNull } from "./serverErrors";
 import { useSaveOrganization } from "../../api/hooks";
 import type { Organization } from "../../api/types";
 
@@ -30,7 +30,6 @@ export function OrganizationForm({
   onSaved?: (saved: Organization) => void;
 }) {
   const save = useSaveOrganization(organization?.id);
-  const [formError, setFormError] = useState<string | null>(null);
   const { register, handleSubmit, reset, setError, formState } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { name: "", website: "", industry: "", notes: "" },
@@ -38,7 +37,6 @@ export function OrganizationForm({
 
   useEffect(() => {
     if (!open) return;
-    setFormError(null);
     reset({
       name: organization?.name ?? "",
       website: organization?.website ?? "",
@@ -48,7 +46,6 @@ export function OrganizationForm({
   }, [open, organization, reset]);
 
   const onSubmit = handleSubmit(async (values) => {
-    setFormError(null);
     try {
       const saved = await save.mutateAsync({
         name: values.name.trim(),
@@ -60,19 +57,19 @@ export function OrganizationForm({
       onOpenChange(false);
       onSaved?.(saved);
     } catch (error) {
-      setFormError(applyServerErrors(error, setError, FIELDS));
+      showServerErrors(error, setError, FIELDS);
     }
   });
 
   const errors = formState.errors;
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={organization ? `Edit ${organization.name}` : "Add organization"}>
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={organization ? `Edit ${organization.name}` : "Add organization"}
+    >
       <form className="form" onSubmit={onSubmit} noValidate>
-        {formError ? (
-          <p className="formerror" role="alert">
-            {formError}
-          </p>
-        ) : null}
+        <FormError message={formError(errors)} />
         <Field label="Name" error={errors.name?.message}>
           <input autoComplete="off" {...register("name")} />
         </Field>

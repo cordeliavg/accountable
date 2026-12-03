@@ -6,11 +6,12 @@ name the browser used; only 127.0.0.1 and localhost are accepted, on any port.
 """
 
 import pytest
-
 from conftest import error_of
 
 
-@pytest.mark.parametrize("host", ["attacker.example", "attacker.example:8000", "127.0.0.1.attacker.example", "evil-localhost"])
+@pytest.mark.parametrize(
+    "host", ["attacker.example", "attacker.example:8000", "127.0.0.1.attacker.example", "evil-localhost"]
+)
 def test_a_foreign_host_is_refused_with_no_data(seeded_client, host):
     response = seeded_client.get("/api/contacts", headers={"Host": host})
     assert response.status_code == 400

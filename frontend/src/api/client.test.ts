@@ -27,7 +27,11 @@ describe("api client", () => {
 
   it("turns an API error into a message plus an error for each field", async () => {
     respond(422, {
-      error: { code: "validation_error", message: "Enter a name", fields: { name: "Enter a name", email: "Enter a valid email address" } },
+      error: {
+        code: "validation_error",
+        message: "Enter a name",
+        fields: { name: "Enter a name", email: "Enter a valid email address" },
+      },
     });
     const error = await failure(api("/api/contacts", { method: "POST", body: {} }));
     expect(error).toBeInstanceOf(ApiError);
@@ -39,14 +43,20 @@ describe("api client", () => {
   });
 
   it("explains when the server can't be reached", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))),
+    );
     const error = await failure(api("/api/x"));
     expect(error.code).toBe("network");
     expect(error.message).toMatch(/Can't reach the Accountable server/);
   });
 
   it("copes with an answer that isn't JSON", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("Bad gateway", { status: 502 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("Bad gateway", { status: 502 })),
+    );
     const error = await failure(api("/api/x"));
     expect(error.status).toBe(502);
     expect(error.message).toBe("The server answered 502");

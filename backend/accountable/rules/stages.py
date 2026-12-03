@@ -18,7 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.engine import Connection
 
 from accountable import clock
-from accountable.db import activities, contacts, deals
+from accountable.db import activities, contacts, deals, insert_one
 from accountable.errors import ValidationFailed
 from accountable.records import add_status_change, get_row, require_contact, require_organization
 from accountable.rules import ordering
@@ -81,9 +81,7 @@ def _make_customer(conn: Connection, contact_id: int | None, deal_id: int, deal_
     row = conn.execute(select(contacts.c.status).where(contacts.c.id == contact_id)).first()
     if row is None or row.status == "customer":
         return
-    conn.execute(
-        contacts.update().where(contacts.c.id == contact_id).values(status="customer", updated_at=clock.now())
-    )
+    conn.execute(contacts.update().where(contacts.c.id == contact_id).values(status="customer", updated_at=clock.now()))
     add_status_change(conn, contact_id, row.status, "customer", deal_id=deal_id, deal_name=deal_name)
 
 
@@ -119,20 +117,20 @@ def create_deal(
         close_date = clock.today()
 
     now = clock.now()
-    values = dict(
-        name=name,
-        organization_id=organization_id,
-        main_contact_id=main_contact_id,
-        stage=stage,
-        value_cents=value_cents,
-        probability=probability,
-        close_date=close_date,
-        position=ordering.top_position(conn, stage),
-        created_at=now,
-        updated_at=now,
-    )
+    values = {
+        "name": name,
+        "organization_id": organization_id,
+        "main_contact_id": main_contact_id,
+        "stage": stage,
+        "value_cents": value_cents,
+        "probability": probability,
+        "close_date": close_date,
+        "position": ordering.top_position(conn, stage),
+        "created_at": now,
+        "updated_at": now,
+    }
     values.update(_derived(values))
-    deal_id = conn.execute(deals.insert().values(**values)).inserted_primary_key[0]
+    deal_id = insert_one(conn, deals.insert().values(**values))
 
     if closed:
         # Risk 3: "Created in Won", stored like a stage change with no "from".
@@ -142,17 +140,13 @@ def create_deal(
     return deal_id
 
 
-def _stage_change(
-    conn: Connection, deal, new_stage: str, changes: dict[str, Any]
-) -> dict[str, Any]:
+def _stage_change(conn: Connection, deal, new_stage: str, changes: dict[str, Any]) -> dict[str, Any]:
     """The updates for a change of stage, plus its timeline entries and contact change."""
     updates: dict[str, Any] = {"stage": new_stage}
     typed_probability = changes.get("probability")
     if new_stage in CLOSED_STAGES:
         updates["probability"] = default_probability(new_stage)
-        updates["close_date"] = _closing_date(
-            deal["close_date"], changes.get("close_date"), "close_date" in changes
-        )
+        updates["close_date"] = _closing_date(deal["close_date"], changes.get("close_date"), "close_date" in changes)
     elif typed_probability is not None and typed_probability != deal["probability"]:
         updates["probability"] = typed_probability
     else:

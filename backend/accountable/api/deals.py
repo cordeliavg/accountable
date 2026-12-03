@@ -11,8 +11,8 @@ from accountable.db import contacts, deals, organizations
 from accountable.records import get_row
 from accountable.rules import stages
 from accountable.rules.timeline import deal_timeline, iso_date, iso_time
-from accountable.search import fold
 from accountable.schemas import DealIn, DealPatch, MoveIn, Stage, check_required
+from accountable.search import fold
 
 router = APIRouter(prefix="/api/deals", tags=["deals"])
 
