@@ -179,3 +179,7 @@ A fourth review of `mvp` against `main` found one Important bug and two smaller 
 - **Linked deals on organization and contact pages showed whole dollars (R40).** Record pages show cents, so these lists now do too (`OrganizationPage.tsx`, `ContactPage.tsx`; `e2e/contacts.spec.ts`).
 
 `npm run typecheck` and `npm test` pass: 247 backend, 63 frontend and 37 end-to-end tests.
+
+## Ideas for later
+
+- Import organizations, contacts and deals from an Excel or CSV file laid out in set columns (a template to download), so a team moving off spreadsheets doesn't retype its records. Import is out of the MVP (intent.md, spec R6).
