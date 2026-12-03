@@ -25,6 +25,8 @@ Deleting always asks first. When the record has linked records (an organization'
 - **Choose which to delete**: a checklist of the linked records; the ticked ones are deleted, the rest stay, unlinked.
 - **Cancel**.
 
+A deal kept after its organization is deleted shows "No organization" and asks for one the next time it's edited. An activity left with no contact or deal is deleted with its record, and the dialog says so.
+
 From any contact or deal you can log an activity (a note, call or email) and give it a follow-up date. A follow-up shows on the dashboard as a task until it's marked done. Activities can be edited and deleted too. When a deal moves to another stage, including Won or Lost, an entry such as "Moved from Proposal to Negotiation" appears in its timeline and in the dashboard's recent activity by itself.
 
 An activity logged on a deal also shows on the timeline of the deal's main contact by default. When logging it, an "Also show on the contact's timeline" box, ticked by default, can be unticked to keep it on the deal only. A contact's timeline also has a switch to show or hide the activity that comes from deals.
@@ -35,7 +37,7 @@ A Won or Lost deal can be reopened by moving it back to an open stage. Its stage
 
 ### Language
 
-The app is in English and Spanish, with a switch to change between them. The choice is remembered after a refresh and a restart. English is the default. Everything follows the language: the interface text, dates and numbers (US style in English, Mexican Spanish style in Spanish, such as "2 dic 2026"), and the sample data, which has an English and a Spanish version. The currency never changes: every amount is in US dollars in both languages, and switching language never converts it. Records the user types in stay as they were entered.
+The MVP is in English, with US-style dates and numbers, and every amount in US dollars. Spanish is for a later intent.
 
 ### Four kinds of record
 
@@ -48,7 +50,7 @@ To save a record, only the minimum is required: every record needs a name (an ac
 
 ### Sample data
 
-Accountable comes with realistic sample data, so every screen looks alive the first time it starts: organizations across several industries, contacts at every status, deals at every stage (including deals won and lost over the past months, deals expected to close in the months ahead and a few running late), and activities with some follow-ups due soon and some overdue. It covers a mix of industries and deal sizes. The sample data comes in English and in Spanish, and the reset command loads the version for the language chosen in the app (English if none has been chosen).
+Accountable comes with realistic sample data, so every screen looks alive the first time it starts: organizations across several industries, contacts at every status, deals at every stage (including deals won and lost over the past months, deals expected to close in the months ahead and a few running late), and activities with some follow-ups due soon and some overdue. It covers a mix of industries and deal sizes.
 
 ### Look and feel
 
@@ -65,7 +67,7 @@ The look follows Accountable's brand guidelines, which take priority over any ge
 - It runs locally with one documented command that works on Mac, Linux and Windows, and needs no internet connection to use.
 - Every change is kept: it's still there after a browser refresh, and every time the app starts it shows every change made before.
 - One documented command resets the data to the sample data, to start again from scratch.
-- Not in the MVP: sign-in, user accounts or several users; a dark mode or a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; languages other than English and Spanish; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
+- Not in the MVP: sign-in, user accounts or several users; a dark mode or a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; any language other than English; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
 
 ## Success criteria
 
@@ -75,12 +77,12 @@ The look follows Accountable's brand guidelines, which take priority over any ge
 4. Dragging a deal to another column on the pipeline changes its stage and its probability of close (to the stage's default), and the deals list shows both. Moving a deal to Won or Lost sets its close date to today, and Won makes its main contact a customer. A card dropped anywhere in a column, including higher or lower in its own column, stays there after a refresh. The board's and the columns' totals and expected revenue change as soon as the card moves. A deal added in a column starts at that stage, and late deals stand out.
 5. An activity or follow-up logged on a contact or deal appears in its timeline, newest first, and so does an entry for each change of stage. An activity logged on a deal also appears on its main contact's timeline unless it was kept to the deal, and the contact's timeline can hide deal activity. Follow-ups show on the dashboard as upcoming or overdue until they're marked done.
 6. The dashboard's figures match the data for each range the user can pick, and they reflect a deal marked won or a new follow-up.
-7. Every screen, dialog and message can be switched between English and Spanish, with no untranslated text, and the choice is still there after a refresh and a restart. Dates and numbers follow the language, amounts stay in US dollars, and the reset command loads the sample data in the chosen language.
-8. Every screen is sharp, modern and professional, and follows the brand. The dashboard is visually stunning, with a line chart, a bar chart and a visual of the pipeline.
-9. Before it's called done, someone has used it end to end in a real browser, the way a salesperson would: every section and every action above, each screen checked by eye, with no errors in the browser's console. Passing tests is necessary, but it isn't enough.
+7. Every screen is sharp, modern and professional, and follows the brand. The dashboard is visually stunning, with a line chart, a bar chart and a visual of the pipeline.
+8. Before it's called done, someone has used it end to end in a real browser, the way a salesperson would: every section and every action above, each screen checked by eye, with no errors in the browser's console. Passing tests is necessary, but it isn't enough.
 
 ## Open questions
 
 - Sign-in, several people sharing the same data, and a record of who did what are for a later intent.
 - Making Accountable available to people beyond the computer it runs on is for later too.
+- A Spanish version (interface, dates and numbers, and sample data) is for a later intent. It was dropped from the MVP to keep it in step with the course's English-only branches.
 - **The salesperson's business and scale are left open on purpose** (kind of business, typical deal size, how many records). The sample data covers a mix of industries and deal sizes, and the tables, pipeline and dashboard stay quick with a few thousand records.
