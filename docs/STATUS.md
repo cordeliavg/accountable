@@ -1,4 +1,4 @@
-The MVP is built (Phases 1 to 7 of `docs/plan.md`). It is waiting for the owner's own run through every section in a real browser (success criterion 8).
+The MVP is built (Phases 1 to 7 of `docs/changes/mvp/plan.md`). It is waiting for the owner's own run through every section in a real browser (success criterion 8).
 
 ## How to install, run, reset and test
 
@@ -179,6 +179,10 @@ A fourth review of `mvp` against `main` found one Important bug and two smaller 
 - **Linked deals on organization and contact pages showed whole dollars (R40).** Record pages show cents, so these lists now do too (`OrganizationPage.tsx`, `ContactPage.tsx`; `e2e/contacts.spec.ts`).
 
 `npm run typecheck` and `npm test` pass: 247 backend, 63 frontend and 37 end-to-end tests.
+
+## 2026-12-03: Docs reorganized for future changes
+
+`docs/intent.md` and `docs/plan.md` moved to `docs/changes/mvp/`, with `git mv`. Each change now has its own folder, `docs/changes/<branch name>/`, with its `intent.md` and `plan.md`. `docs/spec.md` was rewritten to describe the whole product as it stands today: it opens with the problem from the MVP's intent, takes in the build's decisions and review fixes, and no longer points to the intent as its authority. Requirement ids R1–R43 keep their numbers, R44 is new (what each pipeline column holds, written down from the build), and section 9 says what the "Concern N" and "Risk N" in code comments mean today. AGENTS.md says to read spec.md first and only the current change's folder. `docs/REVIEW.md` flags code that spec.md doesn't describe. No code changed. The entries above keep their old paths, as history.
 
 ## Ideas for later
 
