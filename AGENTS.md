@@ -9,6 +9,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 - `docs/TECH_STACK.md`: the stack
 - `docs/STATUS.md`: what's done so far, and how to install, run, reset and test
 - `docs/REVIEW.md`: the review policy
+- `docs/STANDARDS.md`: the coding standards. Follow them in every change.
 
 A change that alters what the product does updates `docs/spec.md` in the same branch, so the spec describes the product with the change once it merges.
 
