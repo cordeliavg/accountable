@@ -114,6 +114,13 @@ export function DataTable<T extends { id: number }>({
     sortDescFirst: false,
   });
 
+  // A delete can empty the last page: go back to the page that is now last.
+  const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const pastTheEnd = !isLoading && !isError && total > 0 && query.page > lastPage;
+  useEffect(() => {
+    if (pastTheEnd) onQueryChange({ page: lastPage });
+  }, [pastTheEnd, lastPage, onQueryChange]);
+
   const searching = query.q.trim() !== "";
   const first = total === 0 ? 0 : (query.page - 1) * PAGE_SIZE + 1;
   const last = Math.min(query.page * PAGE_SIZE, total);

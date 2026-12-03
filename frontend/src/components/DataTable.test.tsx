@@ -6,8 +6,18 @@ import { DataTable, SEARCH_DELAY_MS, columnHelper, type TableQuery } from "./Dat
 type Row = { id: number; name: string; value: number };
 const helper = columnHelper<Row>();
 
-function Harness({ rows, total, onChange }: { rows: Row[]; total: number; onChange: (q: TableQuery) => void }) {
-  const [query, setQuery] = useState<TableQuery>({ q: "", sort: "name", order: "asc", page: 1 });
+function Harness({
+  rows,
+  total,
+  onChange,
+  page = 1,
+}: {
+  rows: Row[];
+  total: number;
+  onChange: (q: TableQuery) => void;
+  page?: number;
+}) {
+  const [query, setQuery] = useState<TableQuery>({ q: "", sort: "name", order: "asc", page });
   const columns = useMemo(
     () =>
       helper.columns([
@@ -81,6 +91,14 @@ describe("DataTable (R7, R11)", () => {
     expect(screen.getByText("Showing 26–50 of 60")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+  });
+
+  it("goes back to the last page when a delete leaves the current one empty", () => {
+    // Page 3 held one row; after deleting it there are 50 rows, so two pages.
+    const onChange = vi.fn();
+    render(<Harness rows={[]} total={50} page={3} onChange={onChange} />);
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }));
+    expect(screen.queryByText("Showing 51–50 of 50")).not.toBeInTheDocument();
   });
 
   it("shows an empty state with an Add button", () => {

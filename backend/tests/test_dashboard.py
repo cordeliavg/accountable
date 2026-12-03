@@ -1,5 +1,6 @@
 """R36-R39, Concern 6, Risks 1 and 13: dashboard figures against hand-made data."""
 
+import time
 from datetime import date, datetime
 
 import pytest
@@ -129,6 +130,30 @@ def test_funnel_counts_deals_that_skipped_a_stage(conn):
     assert steps["won"]["carried_on"] == 1.0
     values = [s["value_cents"] for s in steps.values()]
     assert values == sorted(values, reverse=True)  # it always narrows
+
+
+@pytest.fixture
+def mexico_city_time(monkeypatch):
+    """This computer's time zone set to UTC-6 (Mexico City has no daylight saving time)."""
+    if not hasattr(time, "tzset"):
+        pytest.skip("time.tzset isn't available on this system")
+    monkeypatch.setenv("TZ", "America/Mexico_City")
+    time.tzset()
+    yield
+    monkeypatch.undo()
+    time.tzset()
+
+
+def test_funnel_months_follow_the_local_day_not_utc(conn, mexico_city_time):
+    """created_at is stored in UTC; the range's months are this computer's (Risk 14)."""
+    org = make_org(conn)
+    june = make_deal(conn, name="June 30, 9 PM local", organization_id=org, value_cents=100)
+    _created(conn, june, datetime(2026, 7, 1, 3, 0))  # UTC: already July
+    december = make_deal(conn, name="Dec 31, 9 PM local", organization_id=org, value_cents=200)
+    _created(conn, december, datetime(2027, 1, 1, 3, 0))  # UTC: already next year
+
+    steps = {s["stage"]: s for s in dashboard(conn, "6m", TODAY)["funnel"]}  # July to December
+    assert (steps["new"]["count"], steps["new"]["value_cents"]) == (1, 200)
 
 
 def test_open_pipeline_ignores_the_range(conn):

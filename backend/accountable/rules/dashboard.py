@@ -7,12 +7,13 @@ just before. A figure that can't be worked out (a division by zero) is None.
 
 from calendar import monthrange
 from collections import defaultdict
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.engine import Connection
 
+from accountable import clock
 from accountable.db import activities, deals
 from accountable.rules import timeline
 from accountable.rules.stages import BY_KEY, OPEN_STAGES, ORDER
@@ -93,10 +94,11 @@ def funnel(conn: Connection, start: date, end: date) -> list[dict[str, Any]]:
     A deal counts at every open stage up to the furthest it reached, so the funnel
     always narrows. Won counts only deals that are won now.
     """
+    # created_at is stored in UTC, and the range is in the computer's own days.
     created = conn.execute(
         select(deals.c.id, deals.c.stage, deals.c.value_cents).where(
-            deals.c.created_at >= datetime.combine(start, datetime.min.time()),
-            deals.c.created_at < datetime.combine(end + timedelta(days=1), datetime.min.time()),
+            deals.c.created_at >= clock.start_of_day_utc(start),
+            deals.c.created_at < clock.start_of_day_utc(end + timedelta(days=1)),
         )
     ).all()
     history: dict[int, list[dict[str, Any]]] = defaultdict(list)

@@ -86,6 +86,24 @@ describe("forms (R12-R15, R21, R30, Concern 1, Risk 2)", () => {
     expect(probability).toHaveValue("0");
   });
 
+  it("keeps the contact a deal was started from when they have no organization", async () => {
+    // "Add deal" on the page of a contact with no organization: choosing one mustn't drop them.
+    const { calls } = mockApi(({ method, url, body }) =>
+      method === "POST" && url.pathname === "/api/deals" ? { status: 201, body: { id: 9, ...(body as object) } } : undefined,
+    );
+    const onOpenChange = vi.fn();
+    renderWithProviders(<DealForm open onOpenChange={onOpenChange} defaults={{ main_contact: { id: 7, name: "Lia Moreno" } }} />);
+    const mainContact = await screen.findByLabelText("Main contact");
+    expect(mainContact).toHaveValue("7");
+    await userEvent.type(screen.getByLabelText("Name"), "Pilot");
+    await userEvent.selectOptions(screen.getByLabelText("Organization"), "Acme");
+    expect(mainContact).toHaveValue("7");
+    await userEvent.type(screen.getByLabelText("Value (US dollars)"), "5000");
+    await userEvent.click(screen.getByRole("button", { name: "Add deal" }));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(calls.find((c) => c.method === "POST")?.body).toMatchObject({ organization_id: 1, main_contact_id: 7 });
+  });
+
   it("asks for an organization for a deal that has none", async () => {
     mockApi();
     const deal = {

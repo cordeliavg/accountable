@@ -5,7 +5,7 @@ Tests replace these two functions so dates and "late" checks are fixed.
 Always call them as `clock.today()` and `clock.now()` so the replacement takes effect.
 """
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timezone
 
 
 def today() -> date:
@@ -22,3 +22,8 @@ def to_utc(value: datetime | None) -> datetime | None:
     if value is None or value.tzinfo is None:
         return value
     return value.astimezone(timezone.utc).replace(tzinfo=None)
+
+
+def start_of_day_utc(day: date) -> datetime:
+    """Midnight at the start of `day` in the computer's time zone, as a stored (UTC) time."""
+    return datetime.combine(day, time.min).astimezone().astimezone(timezone.utc).replace(tzinfo=None)

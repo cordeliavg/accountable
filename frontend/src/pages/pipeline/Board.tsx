@@ -191,6 +191,9 @@ export function Board({
     }
     const final = { ...latest.current, [stage]: ids };
     setItems(final);
+    // A card dropped below the last one drawn stays drawn, where it was dropped.
+    const dropped = ids.indexOf(dealId);
+    setLimits((old) => (dropped < (old[stage] ?? CARDS_PER_STEP) ? old : { ...old, [stage]: dropped + 1 }));
     const startStage = findStage(active.id, start);
     const unchanged = startStage === stage && start[stage].indexOf(dealId) === ids.indexOf(dealId);
     finish();
@@ -224,6 +227,11 @@ export function Board({
     onDragCancel: ({ active }) => `Moving ${deals.get(Number(active.id))?.name} was cancelled. It's back where it was.`,
   };
 
+  // While a card is dragged it is always drawn, even past the column's limit: a card
+  // that isn't drawn has nowhere to show where it will land.
+  const shownLimit = (stage: StageKey) =>
+    Math.max(limits[stage] ?? CARDS_PER_STEP, activeId !== null ? items[stage].indexOf(activeId) + 1 : 0);
+
   const active = activeId !== null ? deals.get(activeId) : undefined;
   return (
     <DndContext
@@ -251,7 +259,7 @@ export function Board({
             key={column.stage}
             column={column}
             ids={items[column.stage]}
-            limit={limits[column.stage] ?? CARDS_PER_STEP}
+            limit={shownLimit(column.stage)}
             deals={deals}
             onOpen={onOpen}
             onAdd={onAdd}

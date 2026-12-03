@@ -53,7 +53,7 @@ export function DealForm({
   const stages = useStages();
   const organizations = useOrganizationOptions();
   const [formError, setFormError] = useState<string | null>(null);
-  const { register, handleSubmit, reset, setError, setValue, watch, formState } = useForm<Values>({
+  const { register, handleSubmit, reset, setError, setValue, getValues, watch, formState } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { name: "", organization_id: "", main_contact_id: "", stage: "new", value: "", probability: "", close_date: "" },
   });
@@ -90,8 +90,13 @@ export function DealForm({
     },
   });
   // The main contact belongs to the organization, so a new organization clears it.
+  // Except for a new deal started from a contact with no organization (their page's
+  // "Add deal"): the user has to choose an organization, and the deal is still theirs.
+  const startingContact = !deal && defaults?.main_contact && !defaults.organization ? String(defaults.main_contact.id) : null;
   const organizationField = register("organization_id", {
-    onChange: () => setValue("main_contact_id", ""),
+    onChange: () => {
+      if (startingContact === null || getValues("main_contact_id") !== startingContact) setValue("main_contact_id", "");
+    },
   });
 
   const onSubmit = handleSubmit(async (values) => {

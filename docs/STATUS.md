@@ -147,3 +147,14 @@ All are fixed, and `docs/screenshots/` has new captures. Left as they are on pur
 **Decisions confirmed.** The owner confirmed the six decisions in spec section 10, now headed as confirmed: the funnel rule, the probability typed during a stage change, deals created at Won or Lost, the stage filter behind "View all in Deals", `npm install` once, and a click opening a card.
 
 `npm run typecheck` and `npm test` pass: 238 backend, 56 frontend and 36 end-to-end tests.
+
+## 2026-12-03: Second review's fixes
+
+A second review of `mvp` against `main` found no Important problems in the code, but the DNS-rebinding fix above was only in the working tree, and `docs/REVIEW.md` had been committed empty. Both are now committed. It also found three smaller bugs, a spec gap and a nit. Each fix has a test that failed before it:
+- **A table could stay on an empty page after a delete.** Deleting the only row on the last page left "Showing 51–50 of 50" and "Page 3 of 2". The table now goes back to the last page when the total shrinks (`DataTable.tsx`; `DataTable.test.tsx`).
+- **"Add deal" from a contact with no organization lost the contact.** Choosing an organization cleared the main contact, so the deal saved without them. The form now keeps the contact it was started from when that contact has no organization (`DealForm.tsx`; `forms.test.tsx`).
+- **In a column of more than 50 cards, a card dragged in at the foot disappeared.** It landed at place 51, past the cards the column draws, so it vanished behind "Show more" during the drag and after it. The board now always draws the dragged card, and a card dropped past the first 50 stays drawn (`Board.tsx`). `e2e/pipeline-full-column.spec.ts` fills a column with 55 extra deals and drags a card to its foot. While looking into this, a drop below a column's last card that seemed to land above it turned out to come from the test, not the app. A card entering a column pushes the cards below it down, so a target measured before the drag is out of date by one card. A person sees where the card will land and drops it there, and the app saves exactly that place.
+- **The funnel counted months in UTC.** A deal created in the evening on the last day of a month, local time, counted in the next month. The range's days are now converted from the computer's time zone (`clock.start_of_day_utc`; `test_dashboard.py` runs it as Mexico City time).
+- **Spec gap:** the contact page's "Add deal" button wasn't in R17. spec.md section 10 now records it.
+
+`npm run typecheck` and `npm test` pass: 239 backend, 58 frontend and 37 end-to-end tests.
