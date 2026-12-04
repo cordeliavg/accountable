@@ -26,7 +26,14 @@ Update `docs/STATUS.md` when you finish a piece of work
 ## Hooks
 
 - **Git pre-commit (lefthook, `lefthook.yml`):** formats the staged files with Prettier and ruff format and stages the result, then runs ESLint and ruff check on the staged files, tsc and ty, and gitleaks on the staged changes. No tests, so it stays quick. `npm install` installs it (the `prepare` script). Fix what it finds rather than skipping it with `--no-verify`.
-- **Claude Code (`.claude/settings.json`, scripts in `.claude/hooks/`):** when Claude finishes a turn, `check-on-stop.mjs` runs `npm run check:quick` and sends any failure back to fix. It blocks the stop once, then lets Claude stop, so it can't loop. `protect-env.mjs` blocks any edit to a `.env` file.
+- **Claude Code (`.claude/settings.json`, scripts in `.claude/hooks/`):** when Claude finishes a turn, `check-on-stop.mjs` runs `npm run check:quick` and sends any failure back to fix. It blocks the stop once, then lets Claude stop, so it can't loop. `protect-env.mjs` blocks any edit to a `.env` file. `reviewer-read-only.mjs` runs only for the reviewer subagent, from its own file, and lets its Bash run only commands that read.
+
+## Subagents
+
+Project subagents live in `.claude/agents/`. Claude Code loads them when a session starts, so restart it after adding or changing one.
+
+- **reviewer** (Sonnet): reviews a branch, a commit or a range against `docs/REVIEW.md` and reports its findings by severity: Important, Minor, Nits. It has Read and Bash, and its hook allows only commands that read (git diff, log, show, grep and the like). It never changes anything. Use it at Deploy.
+- **ui-check** (Sonnet): opens the running app (start `npm run dev` first) with the Playwright MCP server, screenshots each page in light and dark mode, checks it against the brand skill and `docs/spec.md`, and reports what's broken, off-brand or off-spec. Its screenshots go only in `.playwright-mcp/`, which git ignores. It doesn't change code or data.
 
 ## Testing
 
