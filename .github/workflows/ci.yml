@@ -1,6 +1,7 @@
-# CI: on every push to any branch, scan for secrets first, then run `npm run check`
-# (formatting, lint, complexity, types, secrets and every test suite with coverage).
-# It uses no secrets of its own.
+# CI: on every push to any branch, scan for secrets first, then run `npm run check:quick`
+# (formatting, lint, complexity, types, secrets, and the pytest and Vitest suites with
+# coverage). The end-to-end tests are left out to keep CI quick: they run only in
+# `npm run check` on the developer's computer. It uses no secrets of its own.
 name: CI
 
 on:
@@ -55,17 +56,5 @@ jobs:
       - name: Install packages
         run: npm ci
 
-      # Playwright uses the Google Chrome already on GitHub's runner (channel "chrome").
-      - name: Run every check (npm run check)
-        run: npm run check
-
-      - name: Upload the Playwright report
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: |
-            playwright-report/
-            test-results/
-          if-no-files-found: ignore
-          retention-days: 14
+      - name: Run every check but the end-to-end tests (npm run check:quick)
+        run: npm run check:quick

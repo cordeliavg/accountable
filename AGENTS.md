@@ -21,6 +21,7 @@ Update `docs/STATUS.md` when you finish a piece of work
 - `npm run check` runs every check and fails if any of them fails: Prettier and ESLint (recommended TypeScript, React Hooks and accessibility rules) for the frontend, ruff format and ruff check for the backend, a cyclomatic complexity of at most 15 per function (ESLint `complexity`, ruff `C901`), tsc and ty, gitleaks over the git history and the working tree (the git-ignored `.env` is allowed), then `npm test` with at least 80% unit test coverage in pytest and Vitest.
 - Run `npm run check` before you say a piece of work is finished, and fix what it finds until it passes. Report the real output. Fix the code, not the rules: don't relax a rule, add an ignore comment or exclude a file to make a check pass. If a rule doesn't suit this project, ask the owner first.
 - `npm run check:quick` runs the same without the end-to-end tests, for quick turns while working. `npm run format` fixes the formatting (Prettier and ruff format).
+- CI (`.github/workflows/ci.yml`, on every push to any branch) runs gitleaks, then `npm run check:quick`. It leaves out the end-to-end tests, so a green CI run says nothing about them: `npm run check` on this computer is their only run, and it must pass before each merge.
 - gitleaks is a separate program, not an npm package: install it once (`brew install gitleaks` on a Mac).
 
 ## Hooks

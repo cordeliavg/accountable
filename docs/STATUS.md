@@ -8,6 +8,7 @@ Needs Node 24 or later (26 here), npm, and uv. uv brings Python 3.12 by itself.
 - **Run:** `npm run dev`, then open http://localhost:5173. It starts the API on 127.0.0.1:8000 and the web app on 127.0.0.1:5173, on this computer only. `ACCOUNTABLE_WEB_PORT` and `ACCOUNTABLE_API_PORT` change the ports. The first start creates `data/accountable.db` with the sample data.
 - **Reset to the sample data:** `npm run seed`, then type `yes`. It works while the app is running.
 - **Check:** `npm run check` runs every check (formatting, lint, complexity, types, secrets, then `npm test` with coverage) and fails if any fails; `npm run check:quick` skips the end-to-end tests; `npm run format` fixes the formatting. gitleaks must be installed separately (`brew install gitleaks`).
+- **CI:** each push to any branch runs gitleaks, then `npm run check:quick` on GitHub (`.github/workflows/ci.yml`). The end-to-end tests run only in `npm run check` on this computer, so run it before each merge.
 - **Test:** `npm test` runs pytest, then Vitest, then Playwright in the installed Chrome. It runs all three even when one fails, prints a summary, and exits with 1 if any test failed (`scripts/test.mjs`). It needs nothing else running, uses its own servers (ports 8100 and 5180) and a database of its own, and works while `npm run dev` is open. `npm run typecheck` checks the TypeScript. Single parts: `npm run test:backend`, `npm run test:frontend`, `npm run test:e2e`.
 - **Try it at R42 size:** `uv run --directory backend python -m accountable.seed.volume` fills `data/volume.db` (it refuses the app's own database). On Mac or Linux, `ACCOUNTABLE_DB_PATH=data/volume.db npm run dev` then runs the app on it.
 
@@ -320,6 +321,15 @@ No tool could catch either, so no check was added. `docs/IMPROVE.md` now keeps a
 Two project subagents in `.claude/agents/`, both on Sonnet, so a different model from the Opus session checks the work. AGENTS.md has a Subagents section.
 - **reviewer** (`reviewer.md`): reviews a branch (by default the current one against `main`, uncommitted work included), a commit or a range with `docs/REVIEW.md`, makes one pass per pass the policy lists, and reports Important, Minor, Nits (at most five), Not confirmed and Checked and sound, each finding with `path:line` and its evidence. Its tools are Read and Bash. Claude Code can't limit a subagent's Bash through its tool list, so a PreToolUse hook in its own file, `.claude/hooks/reviewer-read-only.mjs`, denies any command that isn't on its list of readers: git limited to subcommands that read, and grep, find, sed -n, cat and the like, without the flags that write or run something else (sed -i, find -exec, sort -o, git diff --output, rg --pre). Output can only go to `/dev/null`. Checked with 58 commands, 25 to allow and 33 to deny (among them `rm`, `git checkout`, `git branch -D`, redirects to a file, `$(rm …)` inside an allowed command, `xargs rm` and `node -e`), plus a call from another tool, which it leaves alone: all decided as expected. Like all agent-file hooks, it runs only once the project folder is trusted.
 - **ui-check** (`ui-check.md`): the Playwright MCP tools without `browser_run_code_unsafe`, file upload, drag and drop, plus Read, with the brand skill preloaded. It opens each page at 1440 × 900 in light and dark mode, and reports what's broken, off-brand or off-spec with the evidence (computed styles, console messages, screen text). Screenshots are named `.playwright-mcp/ui-check-<page>-<mode>.png`: Playwright MCP puts a screenshot with an explicit file name at the project root, so the folder must be part of the name. It doesn't start the app, change data or save forms, and it puts the color mode back as it found it.
+
+## 2026-12-04: Quicker CI
+
+The end-to-end tests took most of each CI run's 15 minutes, so CI now runs `npm run check:quick` instead of `npm run check`. They still run in `npm run check` on this computer, which is now their only run, so it must pass before each merge. AGENTS.md says so in its Checks section.
+- `.github/workflows/ci.yml`: the last step runs `npm run check:quick`. The step that uploaded the Playwright report when a run failed is gone, and so is the note on GitHub's Chrome. Steps 1 to 4 of the CI entry above are unchanged.
+- `e2e/playwright.config.ts`: the HTML report written when `CI` was set existed only for that upload, so it's gone. The reporter is `list`, as it always was locally.
+- Unit tests need no browser (Vitest runs in jsdom), so no other step depended on Chrome.
+
+Checked here: the workflow parses (PyYAML) with its seven steps in order. Not checked yet: a real run on GitHub, which needs a push.
 
 ## Ideas for later
 
