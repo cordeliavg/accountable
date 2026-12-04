@@ -7,7 +7,7 @@ field name in the request to a short message the form shows beside that field.
 from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 from accountable.errors import ValidationFailed
 
@@ -15,6 +15,7 @@ Stage = Literal["new", "qualified", "proposal", "negotiation", "won", "lost"]
 Status = Literal["lead", "qualified", "customer"]
 ActivityKind = Literal["note", "call", "email"]
 RangeKey = Literal["3m", "6m", "12m", "ytd"]
+ColorMode = Literal["light", "dark"]
 
 # The message for a missing or empty required field.
 REQUIRED = {
@@ -26,6 +27,7 @@ REQUIRED = {
     "description": "Enter a description",
     "mode": "Choose what to delete",
     "dashboard_range": "Choose a range",
+    "color_mode": "Choose light or dark",
 }
 
 # Friendlier messages for pydantic's error types, by field where it matters.
@@ -40,6 +42,7 @@ MESSAGES = {
     "follow_up_date": "Enter a date",
     "occurred_at": "Enter a date and time",
     "dashboard_range": "Choose 3 months, 6 months, 12 months or this year",
+    "color_mode": "Choose light or dark",
 }
 
 
@@ -180,7 +183,16 @@ class DeleteIn(Body):
 
 
 class SettingsIn(Body):
-    dashboard_range: RangeKey
+    """A PUT changes only the settings it is sent (R36, R45)."""
+
+    dashboard_range: RangeKey | None = None
+    color_mode: ColorMode | None = None
+
+    @model_validator(mode="after")
+    def _at_least_one(self) -> "SettingsIn":
+        if self.dashboard_range is None and self.color_mode is None:
+            raise ValueError("Send a setting to save: dashboard_range or color_mode")
+        return self
 
 
 def check_required(body: BaseModel, names: tuple[str, ...], creating: bool) -> None:

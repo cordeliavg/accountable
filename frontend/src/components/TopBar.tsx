@@ -1,4 +1,7 @@
 import { Link, NavLink } from "react-router";
+import { useSaveColorMode, useSettings } from "../api/hooks";
+import { storedColorMode } from "../lib/colorMode";
+import { Icon } from "./Icon";
 
 export const SECTIONS = [
   { to: "/", label: "Dashboard" },
@@ -27,6 +30,20 @@ export function TopBar() {
           </NavLink>
         ))}
       </nav>
+      <ColorModeToggle />
     </header>
+  );
+}
+
+/** Switches between light and dark (R45). Its label says what it will do. */
+function ColorModeToggle() {
+  const mode = useSettings().data?.color_mode ?? storedColorMode();
+  const save = useSaveColorMode();
+  const next = mode === "dark" ? "light" : "dark";
+  const label = `Switch to ${next} mode`;
+  return (
+    <button type="button" className="modetoggle" aria-label={label} title={label} onClick={() => save.mutate(next)}>
+      <Icon name={mode === "dark" ? "sun" : "moon"} />
+    </button>
   );
 }

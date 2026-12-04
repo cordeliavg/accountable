@@ -84,8 +84,8 @@ function Dot({
       cx={cx}
       cy={cy}
       r={index === peak ? 5 : 3.5}
-      fill="#fff"
-      stroke="#04785A"
+      fill="var(--panel)"
+      stroke="var(--sea-green-text)"
       strokeWidth={2}
       strokeDasharray="0"
     />
@@ -111,7 +111,7 @@ function PeakLabel({
       x={Number(x)}
       y={Number(y) - 12}
       textAnchor="middle"
-      fill="#073B4C"
+      fill="var(--ink)"
       fontSize={12}
       fontWeight={600}
       fontFamily="JetBrains Mono"
@@ -140,17 +140,17 @@ export function RevenueLine({ data }: { data: Dashboard }) {
               <ComposedChart data={points} margin={{ top: 24, right: 16, bottom: 4, left: 4 }}>
                 <defs>
                   <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#06D6A0" stopOpacity={0.28} />
-                    <stop offset="100%" stopColor="#06D6A0" stopOpacity={0.02} />
+                    <stop offset="0%" stopColor="var(--sea-green)" stopOpacity={0.28} />
+                    <stop offset="100%" stopColor="var(--sea-green)" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid vertical={false} stroke="#E3EAEC" />
+                <CartesianGrid vertical={false} stroke="var(--grid)" />
                 <XAxis
                   dataKey="label"
                   padding={{ left: 14, right: 14 }}
                   tickLine={false}
-                  axisLine={{ stroke: "#E3EAEC" }}
-                  tick={{ fill: "#4F6F7A", fontSize: 12 }}
+                  axisLine={{ stroke: "var(--grid)" }}
+                  tick={{ fill: "var(--ink-muted)", fontSize: 12 }}
                 />
                 <YAxis
                   domain={[0, top]}
@@ -159,9 +159,9 @@ export function RevenueLine({ data }: { data: Dashboard }) {
                   tickLine={false}
                   axisLine={false}
                   width={64}
-                  tick={{ fill: "#4F6F7A", fontSize: 12, fontFamily: "JetBrains Mono" }}
+                  tick={{ fill: "var(--ink-muted)", fontSize: 12, fontFamily: "JetBrains Mono" }}
                 />
-                <Tooltip content={<TooltipBox />} cursor={{ stroke: "#9FB3BA", strokeDasharray: "3 3" }} />
+                <Tooltip content={<TooltipBox />} cursor={{ stroke: "var(--line-strong)", strokeDasharray: "3 3" }} />
                 <Area
                   type="linear"
                   dataKey="all"
@@ -176,25 +176,25 @@ export function RevenueLine({ data }: { data: Dashboard }) {
                 <Line
                   type="linear"
                   dataKey="past"
-                  stroke="#04785A"
+                  stroke="var(--sea-green-text)"
                   strokeWidth={2}
                   dot={(props: { cx?: number; cy?: number; index?: number; value?: unknown }) => (
                     <Dot {...props} peak={peak} />
                   )}
-                  activeDot={{ r: 6 }}
+                  activeDot={{ r: 6, stroke: "var(--panel)" }}
                   connectNulls={false}
                   isAnimationActive={false}
                 />
                 <Line
                   type="linear"
                   dataKey="current"
-                  stroke="#04785A"
+                  stroke="var(--sea-green-text)"
                   strokeWidth={2}
                   strokeDasharray="4 4"
                   dot={(props: { cx?: number; cy?: number; index?: number; value?: unknown }) => (
                     <Dot {...props} peak={peak} />
                   )}
-                  activeDot={{ r: 6 }}
+                  activeDot={{ r: 6, stroke: "var(--panel)" }}
                   isAnimationActive={false}
                 />
               </ComposedChart>

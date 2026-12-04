@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DashboardPage } from "./DashboardPage";
+import { TopBar } from "../components/TopBar";
 import { emptyDashboard } from "./dashboard/fixtures";
 import { mockApi, renderWithProviders } from "../test/utils";
 import type { Dashboard } from "../api/types";
@@ -59,6 +60,30 @@ describe("Dashboard page (R36-R39)", () => {
     await userEvent.click(within(picker).getByRole("radio", { name: /12/ }));
     await waitFor(() => expect(calls.some((c) => c.method === "PUT" && c.path === "/api/settings")).toBe(true));
     await waitFor(() => expect(calls.some((c) => c.path === "/api/dashboard?range=12m")).toBe(true));
+  });
+
+  it("keeps the color mode while a new range saves (R45, plan Risk 3)", async () => {
+    const { fetchMock } = mockApi(
+      ({ url }) =>
+        url.pathname === "/api/settings" ? { body: { dashboard_range: "6m", color_mode: "dark" } } : undefined,
+      ({ url }) => (url.pathname === "/api/dashboard" ? { body: dashboard } : undefined),
+    );
+    // The range save never answers, so the screen shows only what the save itself put in the cache.
+    const answer = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((input, init) =>
+      init?.method === "PUT" ? new Promise(() => {}) : answer(input, init),
+    );
+    renderWithProviders(
+      <>
+        <TopBar />
+        <DashboardPage />
+      </>,
+    );
+    await screen.findByTestId("revenue-won");
+    expect(screen.getByRole("button", { name: "Switch to light mode" })).toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole("radiogroup")).getByRole("radio", { name: /12/ }));
+    await waitFor(() => expect(screen.getByRole("radio", { name: /12/ })).toHaveAttribute("aria-checked", "true"));
+    expect(screen.getByRole("button", { name: "Switch to light mode" })).toBeInTheDocument();
   });
 
   it("says when the dashboard can't be loaded", async () => {

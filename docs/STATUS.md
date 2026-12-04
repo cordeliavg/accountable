@@ -271,6 +271,35 @@ Checked here:
 
 Not checked yet: a real run on GitHub, which needs a push. actionlint wasn't run, because running a downloaded program wasn't allowed in this session.
 
+## 2026-12-03: Dark mode (`docs/changes/dark-mode/`)
+
+Built following its plan, Phases 0 to 5. R45 works: a toggle at the right end of the top bar on every page, the choice saved in the settings table (`color_mode`, light when unset), a copy in the browser read by a small script in `index.html` before the first paint, and the database winning when the two differ.
+
+- **Light mode is unchanged.** Before any change, Playwright took 10 screenshots of light mode at 1440px, with fresh sample data: the dashboard, both chart tooltips, the three tables with a row hovered, a record page of each kind, the pipeline, a form showing errors, the delete dialog with its checklist, and a toast. After the refactor, every screen matched pixel for pixel (no pixel allowed to differ), with the toggle hidden but still taking its space. The comparison caught two 1-step differences, both fixed by giving the token the exact old value:
+  - The won and lost chart's hover band, written as a `color-mix()` (242 against 243 in red). It's now `--chart-hover`, with the old `rgba()`.
+  - Toast text: Sonner's `hsl(0, 0%, 9%)` is 22.95, not the 23 of `#171717`. `--toast-ink` and `--toast-line` keep Sonner's `hsl()` values.
+  - The stage pill's `color-mix()` at 9% matched the old hex alpha `17` exactly.
+- **Charts take tokens directly.** A test in Chrome showed that `stroke`, `fill` and a gradient's `stop-color` accept `var()` (plan Risk 2). A scan of the live chart SVGs found two Recharts defaults that showed in dark mode: the hover band's `#ccc` outline and the active dot's `#fff` ring. Both now come from tokens, with the old values in light mode. The revenue chart's cursor line still has Recharts' `fill="#ccc"`, but a line has no area, so it never shows.
+- **What building it changed in the spec** (section 5, all checked by the contrast test):
+  - `--on-bright` (Midnight in both modes) for text on Sea Green, Marigold and Coral. In dark mode `--ink` is Sea Mist, which would have put light text on the primary buttons.
+  - In dark mode, "Show 50 more" and "+ Add deal" under the pointer are black at 40% and 50%, not white at 6% and 10%. The contrast test found muted text on white at 6% was 4.29:1. Black follows light mode's logic, a see-through step toward the panel color, and gives 6.47:1.
+  - `--tooltip` (`#14313B` in dark mode). The check by eye found black tooltips on black panels had no visible edge, since a black shadow doesn't show on black.
+  - `--chart-hover`, `--chart-hover-line`, `--toast-ink` and `--toast-line`, as above. The outline of a field in error uses `--raspberry-text`.
+- **Backend:** `PUT /api/settings` takes either setting or both, refuses a body with neither and answers with both. One `read_setting` serves both settings, in place of the plan's separate `color_mode()`, which nothing would have called. The seed already empties the settings table, so it puts the mode back to light, and a test checks that.
+- **Tests added:**
+  - `tokens.test.ts`: every text and background pair, in both modes, from the token file. Every token has both values. No other file in `frontend/src` writes a color out.
+  - `colorMode.test.ts`, including a check that `index.html` reads the same key.
+  - The toggle in `TopBar.test.tsx`, including the failed save, which the plan had put in `DashboardPage.test.tsx`.
+  - In `DashboardPage.test.tsx`, the range save keeping the mode (plan Risk 3). With the merge taken out, this test failed.
+  - Five pytest cases, and the restart test now also covers the mode.
+  - `e2e/color-mode.spec.ts`, 6 tests. With the `index.html` script taken out, the no-flash test failed.
+- **Check by eye:** done by Claude on screenshots of the test servers in dark mode, not on `npm run dev`, to keep `data/accountable.db` untouched. It covered tables and their hover, forms with errors, read-only fields, all three delete choices and the checklist, both toasts, both chart tooltips, late cards, mouse and keyboard dragging, focus rings, the switch on and off, and timeline system entries. Black panels stand out from the `#04232E` page (Risk 7). A black dialog over the dark overlay stands out less, but it is still visible.
+- **Screenshots:** `docs/changes/dark-mode/` holds the dashboard and the pipeline in both modes, at 1440px with fresh sample data.
+
+`npm run check` passes: 255 backend tests at 93.27% coverage, 229 frontend tests (statements 92.93%, branches 85.78%, functions 93.76%, lines 93.51%) and 43 end-to-end tests.
+
+Still to do: the owner's own run through every section in both modes in a real browser (spec section 8). `docs/screenshots/` still shows light mode without the toggle.
+
 ## Ideas for later
 
 - Import organizations, contacts and deals from an Excel or CSV file laid out in set columns (a template to download), so a team moving off spreadsheets doesn't retype its records. Import is out of the MVP (intent.md, spec R6).

@@ -342,14 +342,53 @@ def test_delete_modes_through_the_api(client):
 
 
 def test_the_range_setting_is_remembered(client):
-    assert client.get("/api/settings").json() == {"dashboard_range": "6m"}
+    assert client.get("/api/settings").json()["dashboard_range"] == "6m"
     assert client.get("/api/dashboard").json()["range"] == "6m"
-    assert client.put("/api/settings", json={"dashboard_range": "12m"}).json() == {"dashboard_range": "12m"}
-    assert client.get("/api/settings").json() == {"dashboard_range": "12m"}
+    assert client.put("/api/settings", json={"dashboard_range": "12m"}).json()["dashboard_range"] == "12m"
+    assert client.get("/api/settings").json()["dashboard_range"] == "12m"
     assert client.get("/api/dashboard").json()["range"] == "12m"
     assert client.get("/api/dashboard", params={"range": "3m"}).json()["range"] == "3m"
     err = error_of(client.put("/api/settings", json={"dashboard_range": "5y"}))
     assert set(err["fields"]) == {"dashboard_range"}
+
+
+def test_the_color_mode_is_light_until_saved(client):
+    assert client.get("/api/settings").json() == {"dashboard_range": "6m", "color_mode": "light"}
+
+
+def test_the_color_mode_is_saved_and_read_back(client):
+    assert client.put("/api/settings", json={"color_mode": "dark"}).json() == {
+        "dashboard_range": "6m",
+        "color_mode": "dark",
+    }
+    assert client.get("/api/settings").json()["color_mode"] == "dark"
+    client.put("/api/settings", json={"color_mode": "light"})
+    assert client.get("/api/settings").json()["color_mode"] == "light"
+
+
+def test_a_put_changes_only_the_settings_it_is_sent(client):
+    client.put("/api/settings", json={"color_mode": "dark"})
+    client.put("/api/settings", json={"dashboard_range": "3m"})
+    assert client.get("/api/settings").json() == {"dashboard_range": "3m", "color_mode": "dark"}
+    client.put("/api/settings", json={"color_mode": "light"})
+    assert client.get("/api/settings").json() == {"dashboard_range": "3m", "color_mode": "light"}
+    client.put("/api/settings", json={"dashboard_range": "12m", "color_mode": "dark"})
+    assert client.get("/api/settings").json() == {"dashboard_range": "12m", "color_mode": "dark"}
+
+
+def test_an_unknown_color_mode_is_refused(client):
+    response = client.put("/api/settings", json={"color_mode": "blue"})
+    assert response.status_code == 422
+    assert error_of(response)["fields"] == {"color_mode": "Choose light or dark"}
+    assert client.get("/api/settings").json()["color_mode"] == "light"
+
+
+@pytest.mark.parametrize("body", [{}, {"dashboard_range": None, "color_mode": None}, {"color_mode": ""}])
+def test_a_put_with_no_setting_is_refused(client, body):
+    response = client.put("/api/settings", json=body)
+    assert response.status_code == 422
+    assert "dashboard_range or color_mode" in error_of(response)["message"]
+    assert client.get("/api/settings").json() == {"dashboard_range": "6m", "color_mode": "light"}
 
 
 @pytest.mark.parametrize("range_key", ["3m", "6m", "12m", "ytd"])

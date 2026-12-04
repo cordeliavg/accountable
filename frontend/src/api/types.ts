@@ -3,6 +3,12 @@ import type { StageKey, StatusKey } from "../lib/stages";
 export type { StageKey, StatusKey };
 export type Ref = { id: number; name: string };
 export type RangeKey = "3m" | "6m" | "12m" | "ytd";
+export type ColorMode = "light" | "dark";
+
+export interface Settings {
+  dashboard_range: RangeKey;
+  color_mode: ColorMode;
+}
 export type ActivityKind = "note" | "call" | "email";
 export type RecordKind = "organizations" | "contacts" | "deals";
 

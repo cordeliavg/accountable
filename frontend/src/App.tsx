@@ -1,4 +1,7 @@
+import { useEffect } from "react";
 import { Route, Routes } from "react-router";
+import { useSettings } from "./api/hooks";
+import { applyColorMode } from "./lib/colorMode";
 import { TopBar } from "./components/TopBar";
 import { ServerStatus } from "./components/ServerStatus";
 import { Placeholder } from "./pages/Placeholder";
@@ -11,7 +14,16 @@ import { DealsPage } from "./pages/DealsPage";
 import { DealPage } from "./pages/DealPage";
 import { PipelinePage } from "./pages/PipelinePage";
 
+/** The saved color mode wins over the browser's copy once the settings load (R45). */
+function useColorMode() {
+  const mode = useSettings().data?.color_mode;
+  useEffect(() => {
+    if (mode) applyColorMode(mode);
+  }, [mode]);
+}
+
 export function App() {
+  useColorMode();
   return (
     <>
       <TopBar />

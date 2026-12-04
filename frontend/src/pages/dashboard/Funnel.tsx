@@ -3,13 +3,16 @@ import type { Dashboard } from "../../api/types";
 import { formatMoney, formatPercent, formatShortMoney } from "../../lib/format";
 import { stageName } from "../../lib/stages";
 
-/** Fills and text colors that pass contrast (Concern 4): Cerulean Deep and Midnight take white text. */
+/**
+ * Fills and text colors that pass contrast in both modes (Concern 4): the bright fills take
+ * Midnight, Cerulean Deep takes white, and Won is the ink color with its own text color.
+ */
 const FILL: Record<string, { background: string; color: string }> = {
-  new: { background: "#06D6A0", color: "#073B4C" },
-  qualified: { background: "#FFC145", color: "#073B4C" },
-  proposal: { background: "#F78C6B", color: "#073B4C" },
-  negotiation: { background: "#0C7191", color: "#FFFFFF" },
-  won: { background: "#073B4C", color: "#FFFFFF" },
+  new: { background: "var(--sea-green)", color: "var(--on-bright)" },
+  qualified: { background: "var(--marigold)", color: "var(--on-bright)" },
+  proposal: { background: "var(--coral)", color: "var(--on-bright)" },
+  negotiation: { background: "var(--cerulean-deep)", color: "var(--on-color)" },
+  won: { background: "var(--ink)", color: "var(--on-ink)" },
 };
 
 /** The sales funnel (Concern 6, Risk 1): the value of deals created in the range that reached each stage. */

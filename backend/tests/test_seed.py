@@ -12,7 +12,8 @@ import pytest
 from conftest import NOW, TODAY
 from sqlalchemy import func, select
 
-from accountable.db import activities, contacts, deals, make_engine, organizations
+from accountable.api.settings import read_setting
+from accountable.db import activities, contacts, deals, make_engine, organizations, settings
 from accountable.rules.dashboard import range_months
 from accountable.seed import volume
 from accountable.seed.load import load_sample_data
@@ -245,3 +246,11 @@ def test_volume_refuses_the_users_database():
 def test_every_description_reads_as_a_sentence(seeded):
     for r in seeded.execute(select(activities.c.description).where(activities.c.description.is_not(None))):
         assert r.description[0].isupper(), r.description
+
+
+def test_the_seed_puts_the_color_mode_back_to_light(conn):
+    """R45: `npm run seed` empties the settings table, so the mode reads as light again."""
+    conn.execute(settings.insert().values(key="color_mode", value="dark"))
+    load_sample_data(conn, TODAY, NOW)
+    assert scalar(conn, select(func.count()).select_from(settings)) == 0
+    assert read_setting(conn, "color_mode") == "light"

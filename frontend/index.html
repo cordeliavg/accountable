@@ -5,6 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="data:," />
     <title>Accountable</title>
+    <script>
+      // R45: paint in the saved color mode from the start. The key is COLOR_MODE_KEY in src/lib/colorMode.ts.
+      try {
+        if (localStorage.getItem("accountable.colorMode") === "dark") document.documentElement.dataset.theme = "dark";
+      } catch {
+        // Storage is off: the page opens light, and the saved mode follows once the settings load.
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

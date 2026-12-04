@@ -20,6 +20,7 @@ import type {
   Pipeline,
   RangeKey,
   RecordKind,
+  Settings,
   Stage,
   StageKey,
   StatusKey,
@@ -82,7 +83,7 @@ export function usePipeline() {
 }
 
 export function useSettings() {
-  return useQuery({ queryKey: ["settings"], queryFn: () => api<{ dashboard_range: RangeKey }>("/api/settings") });
+  return useQuery({ queryKey: ["settings"], queryFn: () => api<Settings>("/api/settings") });
 }
 
 export function useDashboard(range: RangeKey | undefined) {
@@ -240,22 +241,29 @@ export function useDeleteRecord(kind: RecordKind, id: number) {
   });
 }
 
-export function useSaveRange() {
+/**
+ * Saves one setting, showing it at once. The cached settings are merged, not replaced, so
+ * saving the range keeps the color mode and the other way round. A failure puts it back.
+ */
+function useSaveSetting<K extends keyof Settings>(key: K, failure: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (range: RangeKey) =>
-      api<{ dashboard_range: RangeKey }>("/api/settings", { method: "PUT", body: { dashboard_range: range } }),
-    onMutate: (range) => {
-      const previous = queryClient.getQueryData(["settings"]);
-      queryClient.setQueryData(["settings"], { dashboard_range: range });
+    mutationFn: (value: Settings[K]) => api<Settings>("/api/settings", { method: "PUT", body: { [key]: value } }),
+    onMutate: async (value) => {
+      await queryClient.cancelQueries({ queryKey: ["settings"] });
+      const previous = queryClient.getQueryData<Settings>(["settings"]);
+      queryClient.setQueryData(["settings"], { ...previous, [key]: value });
       return { previous };
     },
-    onError: (error, _range, context) => {
+    onError: (error, _value, context) => {
       if (context?.previous) queryClient.setQueryData(["settings"], context.previous);
-      toast.error(`Couldn't save the range: ${errorMessage(error)}`);
+      toast.error(`${failure}: ${errorMessage(error)}`);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["settings"] }),
   });
 }
+
+export const useSaveRange = () => useSaveSetting("dashboard_range", "Couldn't save the range");
+export const useSaveColorMode = () => useSaveSetting("color_mode", "Couldn't save the color mode");
 
 export type { DealRow };

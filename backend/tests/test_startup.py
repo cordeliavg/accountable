@@ -50,10 +50,10 @@ def test_a_change_is_still_there_after_a_restart(tmp_path):
     with start(path) as client:
         deal = client.get("/api/deals", params={"q": "fleet tracking"}).json()["items"][0]
         client.patch(f"/api/deals/{deal['id']}", json={"name": "Fleet tracking, renamed"})
-        client.put("/api/settings", json={"dashboard_range": "ytd"})
+        client.put("/api/settings", json={"dashboard_range": "ytd", "color_mode": "dark"})
     with start(path) as client:
         assert client.get(f"/api/deals/{deal['id']}").json()["name"] == "Fleet tracking, renamed"
-        assert client.get("/api/settings").json() == {"dashboard_range": "ytd"}
+        assert client.get("/api/settings").json() == {"dashboard_range": "ytd", "color_mode": "dark"}
 
 
 def test_the_migration_matches_the_tables_in_code(db_path):

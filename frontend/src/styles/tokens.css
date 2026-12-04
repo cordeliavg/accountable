@@ -1,12 +1,17 @@
-/* Design tokens from docs/spec.md section 5. Dark mode can come later by swapping these values. */
+/*
+ * Design tokens from docs/spec.md section 5: the one place colors are defined.
+ * Light mode is :root; dark mode overrides the same names when <html data-theme="dark"> (R45).
+ */
 :root {
+  color-scheme: light;
+
   --page: #f0f4f5;
   --panel: #ffffff;
   --ink: #073b4c;
   --ink-muted: #4f6f7a;
-  --grid: #e3eaec;
-  --column: #e5ecee;
-  --column-closed: #eaeff0;
+  --on-ink: #ffffff;
+  --on-color: #ffffff;
+  --on-bright: #073b4c;
 
   --sea-green: #06d6a0;
   --sea-green-text: #04785a;
@@ -16,16 +21,98 @@
   --coral-text: #b5492a;
   --cerulean: #118ab2;
   --cerulean-deep: #0c7191;
-  --cerulean-soft: #e6f3f7;
+  --cerulean-text: #0c7191;
   --raspberry: #ef476f;
   --raspberry-deep: #c93357;
+  --raspberry-text: #c93357;
+
+  --row-hover: #f7fafb;
+  --field-quiet: #e9eef0;
+  --sea-green-soft: #dcf7ee;
+  --marigold-soft: #fff3d6;
+  --cerulean-soft: #e6f3f7;
+  --cerulean-faint: #f3f9fb;
+  --raspberry-soft: #fdf2f5;
+  --note: #fff6e0;
+  --note-ink: #5c4300;
+  --line: #d5e0e3;
+  --line-strong: #9fb3ba;
+  --grid: #e3eaec;
+  --chart-hover: rgba(7, 59, 76, 0.05);
+  --chart-hover-line: #cccccc;
+  --column: #e5ecee;
+  --column-closed: #eaeff0;
+  --column-button: rgba(255, 255, 255, 0.55);
+  --column-button-hover: rgba(255, 255, 255, 0.6);
+  --switch-off: #c5d3d7;
+  --overlay: rgba(7, 59, 76, 0.35);
+  --tooltip: #ffffff;
+  --toast-ink: hsl(0, 0%, 9%);
+  --toast-line: hsl(0, 0%, 93%);
 
   --shadow: 0 1px 2px rgba(7, 59, 76, 0.05), 0 4px 16px rgba(7, 59, 76, 0.05);
   --shadow-card: 0 1px 2px rgba(7, 59, 76, 0.06);
   --shadow-lift: 0 14px 30px rgba(7, 59, 76, 0.2);
+  --shadow-dialog: 0 24px 60px rgba(7, 59, 76, 0.25);
   --focus: 0 0 0 3px rgba(12, 113, 145, 0.55);
 
   --font-sans: "Instrument Sans", system-ui, sans-serif;
   --font-serif: "Instrument Serif", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* Dark mode (R45), following the brand skill: a #04232e page, black panels, Sea Mist text. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --page: #04232e;
+  --panel: #000000;
+  --ink: #cdd8db;
+  --ink-muted: #8ba3ab;
+  --on-ink: #04232e;
+  --on-color: #ffffff;
+  --on-bright: #073b4c;
+
+  --sea-green: #06d6a0;
+  --sea-green-text: #4fe3bb;
+  --marigold: #ffc145;
+  --marigold-text: #ffd27a;
+  --coral: #f78c6b;
+  --coral-text: #ffa285;
+  --cerulean: #118ab2;
+  --cerulean-deep: #0c7191;
+  --cerulean-text: #5ec3e6;
+  --raspberry: #ef476f;
+  --raspberry-deep: #c93357;
+  --raspberry-text: #ff7d9b;
+
+  --row-hover: #0b1c22;
+  --field-quiet: #14313b;
+  --sea-green-soft: #062a20;
+  --marigold-soft: #2b2209;
+  --cerulean-soft: #06293a;
+  --cerulean-faint: #071f28;
+  --raspberry-soft: #2d0b14;
+  --note: #2b2209;
+  --note-ink: #ffd27a;
+  --line: #2f4c57;
+  --line-strong: #6a858e;
+  --grid: #1f3f4a;
+  --chart-hover: rgba(205, 216, 219, 0.06);
+  --chart-hover-line: #1f3f4a;
+  --column: #0d3240;
+  --column-closed: #092b37;
+  --column-button: rgba(0, 0, 0, 0.4);
+  --column-button-hover: rgba(0, 0, 0, 0.5);
+  --switch-off: #3b5862;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --tooltip: #14313b;
+  --toast-ink: #cdd8db;
+  --toast-line: #2f4c57;
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 16px rgba(0, 0, 0, 0.4);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-lift: 0 14px 30px rgba(0, 0, 0, 0.6);
+  --shadow-dialog: 0 24px 60px rgba(0, 0, 0, 0.6);
+  --focus: 0 0 0 3px rgba(94, 195, 230, 0.7);
 }

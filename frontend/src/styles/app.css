@@ -21,7 +21,7 @@ textarea {
   color: inherit;
 }
 a {
-  color: var(--cerulean-deep);
+  color: var(--cerulean-text);
   text-decoration: none;
 }
 a:hover {
@@ -100,7 +100,31 @@ a:hover {
 }
 .topnav a.active {
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
+}
+.modetoggle {
+  margin-left: auto;
+  border: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+.modetoggle:hover {
+  color: var(--cerulean-text);
+}
+.modetoggle:focus-visible {
+  border-radius: 50%;
+  box-shadow: var(--shadow), var(--focus);
+}
+.modetoggle svg {
+  width: 18px;
+  height: 18px;
 }
 
 /* Page */
@@ -151,7 +175,7 @@ h2 {
   border: 0;
   font-weight: 600;
   background: var(--sea-green);
-  color: var(--ink);
+  color: var(--on-bright);
   padding: 9px 16px;
   border-radius: 10px;
   cursor: pointer;
@@ -166,10 +190,11 @@ h2 {
 }
 .btn.secondary {
   background: var(--page);
+  color: var(--ink);
 }
 .btn.danger {
   background: var(--raspberry-deep);
-  color: #fff;
+  color: var(--on-color);
 }
 .btn.ghost {
   background: none;
@@ -180,7 +205,7 @@ h2 {
   border: 0;
   background: none;
   padding: 0;
-  color: var(--cerulean-deep);
+  color: var(--cerulean-text);
   cursor: pointer;
 }
 .linkbtn:hover {
@@ -188,7 +213,7 @@ h2 {
 }
 .server-down {
   background: var(--raspberry-deep);
-  color: #fff;
+  color: var(--on-color);
   border-radius: 10px;
   padding: 10px 14px;
   margin-bottom: 16px;
@@ -216,15 +241,15 @@ h2 {
   white-space: nowrap;
 }
 .pill.status-lead {
-  background: #e9eef0;
+  background: var(--field-quiet);
   color: var(--ink);
 }
 .pill.status-qualified {
-  background: #fff3d6;
+  background: var(--marigold-soft);
   color: var(--marigold-text);
 }
 .pill.status-customer {
-  background: #dcf7ee;
+  background: var(--sea-green-soft);
   color: var(--sea-green-text);
 }
 .badge {
@@ -238,14 +263,14 @@ h2 {
 }
 .badge.late {
   background: var(--raspberry-deep);
-  color: #fff;
+  color: var(--on-color);
 }
 .badge.soon {
   background: var(--cerulean-soft);
-  color: var(--cerulean-deep);
+  color: var(--cerulean-text);
 }
 .badge.done {
-  background: #dcf7ee;
+  background: var(--sea-green-soft);
   color: var(--sea-green-text);
 }
 .badge.muted {
@@ -270,7 +295,7 @@ h2 {
   color: var(--ink);
 }
 .iconbtn.danger:hover {
-  color: var(--raspberry-deep);
+  color: var(--raspberry-text);
 }
 .iconbtn svg {
   width: 16px;
@@ -335,6 +360,7 @@ h2 {
 .segmented button[aria-checked="true"],
 .segmented button[data-state="on"] {
   background: var(--sea-green);
+  color: var(--on-bright);
   font-weight: 600;
 }
 .selectbox {
@@ -390,7 +416,7 @@ table.data td {
   vertical-align: middle;
 }
 table.data tbody tr:hover td {
-  background: #f7fafb;
+  background: var(--row-hover);
 }
 table.data td a.rowname {
   font-weight: 600;
@@ -438,7 +464,7 @@ table.data td.actionscol {
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(7, 59, 76, 0.35);
+  background: var(--overlay);
   z-index: 40;
 }
 .dialog {
@@ -449,7 +475,7 @@ table.data td.actionscol {
   transform: translate(-50%, -50%);
   background: var(--panel);
   border-radius: 16px;
-  box-shadow: 0 24px 60px rgba(7, 59, 76, 0.25);
+  box-shadow: var(--shadow-dialog);
   width: min(560px, calc(100vw - 48px));
   max-height: calc(100vh - 48px);
   overflow: auto;
@@ -505,7 +531,7 @@ table.data td.actionscol {
   border-radius: 10px;
   padding: 9px 12px;
   background: var(--page);
-  box-shadow: inset 0 0 0 1px #d5e0e3;
+  box-shadow: inset 0 0 0 1px var(--line);
   width: 100%;
 }
 .field textarea {
@@ -516,7 +542,7 @@ table.data td.actionscol {
 .field select:focus-visible,
 .field textarea:focus-visible {
   box-shadow:
-    inset 0 0 0 1px var(--cerulean-deep),
+    inset 0 0 0 1px var(--cerulean-text),
     var(--focus);
 }
 .field input:disabled,
@@ -526,16 +552,16 @@ table.data td.actionscol {
 .field.invalid input,
 .field.invalid select,
 .field.invalid textarea {
-  box-shadow: inset 0 0 0 2px var(--raspberry-deep);
+  box-shadow: inset 0 0 0 2px var(--raspberry-text);
 }
 .field .error {
-  color: var(--raspberry-deep);
+  color: var(--raspberry-text);
   font-size: 12px;
   font-weight: 600;
 }
 .formerror {
-  background: #fdf2f5;
-  color: var(--raspberry-deep);
+  background: var(--raspberry-soft);
+  color: var(--raspberry-text);
   border-radius: 10px;
   padding: 10px 12px;
   font-weight: 600;
@@ -584,7 +610,7 @@ table.data td.actionscol {
   align-items: flex-start;
   border-radius: 12px;
   padding: 12px 14px;
-  box-shadow: inset 0 0 0 1px #d5e0e3;
+  box-shadow: inset 0 0 0 1px var(--line);
   cursor: pointer;
   background: var(--panel);
   text-align: left;
@@ -592,27 +618,27 @@ table.data td.actionscol {
   width: 100%;
 }
 .option[data-state="checked"] {
-  box-shadow: inset 0 0 0 2px var(--cerulean-deep);
-  background: #f3f9fb;
+  box-shadow: inset 0 0 0 2px var(--cerulean-text);
+  background: var(--cerulean-faint);
 }
 .option .radio {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px #9fb3ba;
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
   flex: none;
   margin-top: 2px;
   display: grid;
   place-items: center;
 }
 .option[data-state="checked"] .radio {
-  box-shadow: inset 0 0 0 1.5px var(--cerulean-deep);
+  box-shadow: inset 0 0 0 1.5px var(--cerulean-text);
 }
 .option .radio span {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--cerulean-deep);
+  background: var(--cerulean-text);
 }
 .option b {
   display: block;
@@ -641,8 +667,8 @@ table.data td.actionscol {
   gap: 6px;
 }
 .notes li {
-  background: #fff6e0;
-  color: #5c4300;
+  background: var(--note);
+  color: var(--note-ink);
   border-radius: 10px;
   padding: 8px 12px;
   font-size: 13px;
@@ -789,7 +815,7 @@ table.data td.actionscol {
   width: 34px;
   height: 20px;
   border-radius: 999px;
-  background: #c5d3d7;
+  background: var(--switch-off);
   position: relative;
   cursor: pointer;
   flex: none;
@@ -804,7 +830,7 @@ table.data td.actionscol {
   display: block;
   width: 16px;
   height: 16px;
-  background: #fff;
+  background: var(--on-color);
   border-radius: 50%;
   position: absolute;
   top: 2px;
@@ -815,13 +841,18 @@ table.data td.actionscol {
   transform: translateX(14px);
 }
 
-/* Toasts */
+/* Toasts: Sonner's own color variables, taken from the tokens so toasts follow the mode. */
 [data-sonner-toaster] {
   font-family: var(--font-sans);
 }
+:root [data-sonner-toaster][data-sonner-theme] {
+  --normal-bg: var(--panel);
+  --normal-border: var(--toast-line);
+  --normal-text: var(--toast-ink);
+}
 .field input[readonly] {
   color: var(--ink-muted);
-  background: #e9eef0;
+  background: var(--field-quiet);
 }
 /* On the page background, secondary buttons need a face of their own. */
 .recordhead .btn.secondary,
@@ -831,7 +862,7 @@ table.data td.actionscol {
   box-shadow: var(--shadow);
 }
 .tablefoot .btn.secondary {
-  box-shadow: inset 0 0 0 1px #d5e0e3;
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 .btn.secondary:disabled {
   box-shadow: none;
@@ -1024,7 +1055,7 @@ table.data td.actionscol {
   cursor: pointer;
 }
 .adddeal:hover {
-  background: rgba(255, 255, 255, 0.6);
+  background: var(--column-button-hover);
   color: var(--ink);
 }
 .colfoot {
@@ -1034,7 +1065,7 @@ table.data td.actionscol {
 }
 .adddeal.showmore {
   text-align: center;
-  background: rgba(255, 255, 255, 0.55);
+  background: var(--column-button);
   color: var(--ink);
   font-weight: 500;
 }
@@ -1061,6 +1092,7 @@ table.data td.actionscol {
 }
 .range button[data-state="on"] {
   background: var(--sea-green);
+  color: var(--on-bright);
   font-weight: 600;
 }
 .hero {
@@ -1108,7 +1140,7 @@ table.data td.actionscol {
 }
 .big .d.down,
 .mini .d.down {
-  color: var(--raspberry-deep);
+  color: var(--raspberry-text);
 }
 .minis {
   display: grid;
@@ -1155,7 +1187,7 @@ table.data td.actionscol {
   padding: 20px;
 }
 .charttip {
-  background: var(--panel);
+  background: var(--tooltip);
   border-radius: 10px;
   box-shadow: var(--shadow-lift);
   padding: 8px 12px;

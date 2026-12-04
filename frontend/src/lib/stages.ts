@@ -18,24 +18,24 @@ export const STAGE_NAMES: Record<StageKey, string> = {
   lost: "Lost",
 };
 
-/** The brand color, for chart marks, dots and large fills. */
+/** The brand color, for chart marks, dots and large fills, as a token (spec section 5). */
 export const STAGE_COLORS: Record<StageKey, string> = {
-  new: "#06D6A0",
-  qualified: "#FFC145",
-  proposal: "#F78C6B",
-  negotiation: "#118AB2",
-  won: "#073B4C",
-  lost: "#EF476F",
+  new: "var(--sea-green)",
+  qualified: "var(--marigold)",
+  proposal: "var(--coral)",
+  negotiation: "var(--cerulean)",
+  won: "var(--ink)",
+  lost: "var(--raspberry)",
 };
 
-/** A deeper shade that passes contrast as text on white (Concern 4). */
+/** The shade that passes contrast as text on a panel, in either mode (Concern 4). */
 export const STAGE_TEXT_COLORS: Record<StageKey, string> = {
-  new: "#04785A",
-  qualified: "#8F6100",
-  proposal: "#B5492A",
-  negotiation: "#0C7191",
-  won: "#073B4C",
-  lost: "#C93357",
+  new: "var(--sea-green-text)",
+  qualified: "var(--marigold-text)",
+  proposal: "var(--coral-text)",
+  negotiation: "var(--cerulean-text)",
+  won: "var(--ink)",
+  lost: "var(--raspberry-text)",
 };
 
 export const STATUS_NAMES: Record<StatusKey, string> = {

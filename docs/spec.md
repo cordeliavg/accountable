@@ -279,7 +279,7 @@ The API is JSON under `/api`. During development the Vite server forwards `/api`
 | `GET /api/{kind}/{id}/links` | what a delete would affect, for the dialog |
 | `POST /api/{kind}/{id}/delete` | `{mode: "all" \| "only" \| "some", delete_ids, dry_run}`: carries out the choice, or with `dry_run: true` says what it would delete without doing it |
 | `GET /api/dashboard?range=3m\|6m\|12m\|ytd` | every dashboard figure in one call; a figure that can't be worked out is `null` |
-| `GET/PUT /api/settings` | dashboard range and color mode. A PUT changes only the settings it is sent. |
+| `GET/PUT /api/settings` | dashboard range and color mode. A PUT changes only the settings it is sent, refuses a body with neither, and answers with both. |
 | `GET /api/stages` | each stage's key, name, default probability and whether it's closed |
 | `GET /api/health` | a health check |
 | `POST /api/test/reset` | puts the sample data back. It exists only when `ACCOUNTABLE_TEST=1`. |
@@ -306,23 +306,24 @@ Text and brand colors:
 | Token | Light | Dark | Use | Contrast, light | Contrast, dark |
 |---|---|---|---|---|---|
 | `--page` | `#F0F4F5` | `#04232E` | page background | | |
-| `--panel` | `#FFFFFF` | `#000000` | panels, cards, dialogs, toasts and chart tooltips (rounded 12px, no outline, a soft shadow) | | |
+| `--panel` | `#FFFFFF` | `#000000` | panels, cards, dialogs and toasts (rounded 12px, no outline, a soft shadow) | | |
 | `--ink` | `#073B4C` Midnight | `#CDD8DB` Sea Mist | text, the Won stage, the current menu pill | 12.08:1 on white | 14.44:1 on black, 11.24:1 on page |
 | `--ink-muted` | `#4F6F7A` | `#8BA3AB` | secondary text | 5.40:1 on white, 4.88:1 on page | 7.92:1 on black, 6.17:1 on page, 5.12:1 on a pipeline column |
 | `--on-ink` | `#FFFFFF` | `#04232E` | text on an ink fill: the current menu pill, the Won funnel bar | 12.08:1 | 11.24:1 |
 | `--on-color` | `#FFFFFF` | `#FFFFFF` | text on Cerulean Deep and Raspberry Deep, the switch's thumb | see those | see those |
-| `--sea-green` | `#06D6A0` | `#06D6A0` | primary buttons (Midnight text, 6.40:1), the chosen range, chart series 1 | | |
+| `--on-bright` | `#073B4C` Midnight | `#073B4C` Midnight | text on Sea Green, Marigold and Coral fills: primary buttons, the chosen range, funnel bars. The brand gives these fills Midnight text in both modes, while `--ink` turns Sea Mist in dark mode. | 6.40:1 on Sea Green, 7.46:1 on Marigold, 5.13:1 on Coral | the same |
+| `--sea-green` | `#06D6A0` | `#06D6A0` | primary buttons (`--on-bright` text), the chosen range, chart series 1 | | |
 | `--sea-green-text` | `#04785A` | `#4FE3BB` | Sea Green as text or small icons, the greeting, rising figures, switches and checkboxes that are on | 5.47:1 on white | 13.04:1 on black, 10.15:1 on page |
-| `--marigold` | `#FFC145` | `#FFC145` | chart series 2, highlights (Midnight text, 7.46:1) | | |
+| `--marigold` | `#FFC145` | `#FFC145` | chart series 2, highlights (`--on-bright` text) | | |
 | `--marigold-text` | `#8F6100` | `#FFD27A` | Marigold as text | 5.42:1 on white | 14.75:1 on black |
-| `--coral` | `#F78C6B` | `#F78C6B` | chart series 3 (Midnight text, 5.13:1) | | |
+| `--coral` | `#F78C6B` | `#F78C6B` | chart series 3 (`--on-bright` text) | | |
 | `--coral-text` | `#B5492A` | `#FFA285` | Coral as text | 5.31:1 on white | 10.76:1 on black |
 | `--cerulean` | `#118AB2` | `#118AB2` | information, chart series 4 | | |
 | `--cerulean-deep` | `#0C7191` | `#0C7191` | info fills and the Negotiation funnel bar, with white text | 5.55:1 with white | 5.55:1 with white |
 | `--cerulean-text` | `#0C7191` | `#5EC3E6` | links, "Due" badges, focus and selected outlines | 5.55:1 on white | 10.42:1 on black, 8.11:1 on page |
 | `--raspberry` | `#EF476F` | `#EF476F` | Lost, alerts, chart series 5 | | |
 | `--raspberry-deep` | `#C93357` | `#C93357` | "Late" and "Overdue" badges, delete buttons, the late card's outline (white text) | 5.13:1 with white | 5.13:1 with white |
-| `--raspberry-text` | `#C93357` | `#FF7D9B` | errors, falling figures, the delete icon on hover | 5.13:1 on white | 8.66:1 on black |
+| `--raspberry-text` | `#C93357` | `#FF7D9B` | errors and the outline of a field in error, falling figures, the delete icon on hover | 5.13:1 on white | 8.66:1 on black |
 
 Soft fills, lines and shadows:
 
@@ -339,15 +340,18 @@ Soft fills, lines and shadows:
 | `--line` | `#D5E0E3` | `#2F4C57` | outlines of fields, option cards and secondary buttons | | |
 | `--line-strong` | `#9FB3BA` | `#6A858E` | radio rings, chart axis lines | | |
 | `--grid` | `#E3EAEC` | `#1F3F4A` | chart grid lines, row dividers, the probability bar's track | | |
+| `--chart-hover`, `--chart-hover-line` | Midnight at 5%, `#CCCCCC` | Sea Mist at 6%, `#1F3F4A` | the band behind the hovered month in the won and lost chart, and its outline (Recharts' own `#CCC` in light mode) | | |
+| `--tooltip` | `#FFFFFF` | `#14313B` | chart tooltips, a step lighter than the black panel in dark mode so they stand out | 12.08:1 ink | 9.42:1 ink |
 | `--column` | `#E5ECEE` | `#0D3240` | pipeline columns | | 9.33:1 ink |
 | `--column-closed` | `#EAEFF0` | `#092B37` | the Won and Lost columns | | 10.22:1 ink |
-| `--column-button`, `--column-button-hover` | white at 55% and 60% | white at 6% and 10% | "Show 50 more", and "+ Add deal" under the pointer | | |
+| `--column-button`, `--column-button-hover` | white at 55% and 60% | black at 40% and 50% | "Show 50 more", and "+ Add deal" under the pointer: a see-through step toward the panel color | 4.99:1 muted, 11.26:1 ink | 6.47:1 muted, 12.36:1 ink |
 | `--switch-off` | `#C5D3D7` | `#3B5862` | a switch that is off | | |
 | `--overlay` | Midnight at 35% | black at 60% | behind a dialog | | |
+| `--toast-ink`, `--toast-line` | `hsl(0, 0%, 9%)`, `hsl(0, 0%, 93%)` | `#CDD8DB`, `#2F4C57` | toast text and outline, through Sonner's own variables. The light values are Sonner's, as before dark mode. | 17.94:1 on white | 14.44:1 on black |
 | `--shadow`, `--shadow-card`, `--shadow-lift`, `--shadow-dialog` | Midnight at 5% to 25% | black at 40% to 60% | panels, cards, a dragged card, dialogs | | |
 | `--focus` | Cerulean Deep at 55% | `#5EC3E6` at 70% | the focus ring | | |
 
-The ratios are worked out with the WCAG formula (Concern 4). Every text and background pair in the app reaches 4.5:1 in both modes, stage pills and the form error box included, and a unit test checks every pair the token file defines, in both modes.
+The ratios are worked out with the WCAG formula (Concern 4). Every text and background pair in the app reaches 4.5:1 in both modes, stage pills and the form error box included, and a unit test (`frontend/src/styles/tokens.test.ts`) works each pair out from the token file, in both modes. The same test checks that every token has a light and a dark value and that no other file in `frontend/src` writes a color out.
 
 **Rules:**
 - No border on one edge of a panel, and no single line across the top of the page.

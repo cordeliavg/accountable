@@ -32,11 +32,11 @@ export function WonLostBars({ months }: { months: Dashboard["months"] }) {
         <h2 id="wonlost-title">Deals won and lost</h2>
         <div className="legend" aria-hidden="true">
           <span>
-            <i style={{ background: "#06D6A0" }} />
+            <i style={{ background: "var(--sea-green)" }} />
             Won
           </span>
           <span>
-            <i style={{ background: "#EF476F" }} />
+            <i style={{ background: "var(--raspberry)" }} />
             Lost
           </span>
         </div>
@@ -51,25 +51,28 @@ export function WonLostBars({ months }: { months: Dashboard["months"] }) {
           <div aria-hidden="true">
             <ResponsiveContainer width="100%" height={234}>
               <BarChart data={points} margin={{ top: 18, right: 8, bottom: 4, left: 0 }} barGap={4}>
-                <CartesianGrid vertical={false} stroke="#E3EAEC" />
+                <CartesianGrid vertical={false} stroke="var(--grid)" />
                 <XAxis
                   dataKey="label"
                   tickLine={false}
-                  axisLine={{ stroke: "#E3EAEC" }}
-                  tick={{ fill: "#4F6F7A", fontSize: 11 }}
+                  axisLine={{ stroke: "var(--grid)" }}
+                  tick={{ fill: "var(--ink-muted)", fontSize: 11 }}
                 />
                 <YAxis
                   width={28}
                   allowDecimals={false}
                   tickLine={false}
                   axisLine={false}
-                  tick={{ fill: "#4F6F7A", fontSize: 11, fontFamily: "JetBrains Mono" }}
+                  tick={{ fill: "var(--ink-muted)", fontSize: 11, fontFamily: "JetBrains Mono" }}
                 />
-                <Tooltip content={<TooltipBox />} cursor={{ fill: "rgba(7, 59, 76, 0.05)" }} />
+                <Tooltip
+                  content={<TooltipBox />}
+                  cursor={{ fill: "var(--chart-hover)", stroke: "var(--chart-hover-line)" }}
+                />
                 <Bar
                   dataKey="won"
                   name="Won"
-                  fill="#06D6A0"
+                  fill="var(--sea-green)"
                   radius={[3, 3, 0, 0]}
                   maxBarSize={18}
                   isAnimationActive={false}
@@ -77,13 +80,13 @@ export function WonLostBars({ months }: { months: Dashboard["months"] }) {
                   <LabelList
                     dataKey="won"
                     position="top"
-                    style={{ fill: "#073B4C", fontSize: 10, fontFamily: "JetBrains Mono" }}
+                    style={{ fill: "var(--ink)", fontSize: 10, fontFamily: "JetBrains Mono" }}
                   />
                 </Bar>
                 <Bar
                   dataKey="lost"
                   name="Lost"
-                  fill="#EF476F"
+                  fill="var(--raspberry)"
                   radius={[3, 3, 0, 0]}
                   maxBarSize={18}
                   isAnimationActive={false}
