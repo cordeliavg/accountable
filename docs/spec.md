@@ -209,6 +209,8 @@ Sign-in, user accounts, several people sharing the same data and a record of who
   - A toggle at the right end of the top bar switches between them on every page, at once and without a reload. It is an icon button: a moon in light mode, labelled "Switch to dark mode", and a sun in dark mode, labelled "Switch to light mode". The label is also its tooltip.
   - Everything follows the mode: pages, panels, tables, forms, charts and their tooltips, the pipeline board, dialogs and toasts.
   - The choice is saved in the database, in the settings table, like the dashboard range, so it is kept through a refresh and a restart. The browser also keeps a copy, read before the first paint, so a page opens in the saved mode with no flash of the other one. When the two differ, the database wins and the copy is updated.
+  - Until the saved mode has loaded, the toggle shows the browser's copy and can't be used, so a failed save always has a saved mode to go back to.
+  - Quick clicks are saved one at a time, in the order they were made, and the screen never shows an older choice while a later one is saving.
   - If saving the choice fails, the app goes back to the saved mode and a message says "Couldn't save the color mode: …".
   - `npm run seed` puts the mode back to light, as it does the dashboard range.
   - The app doesn't follow the computer's own light or dark setting.
@@ -310,7 +312,7 @@ Text and brand colors:
 | `--ink` | `#073B4C` Midnight | `#CDD8DB` Sea Mist | text, the Won stage, the current menu pill | 12.08:1 on white | 14.44:1 on black, 11.24:1 on page |
 | `--ink-muted` | `#4F6F7A` | `#8BA3AB` | secondary text | 5.40:1 on white, 4.88:1 on page | 7.92:1 on black, 6.17:1 on page, 5.12:1 on a pipeline column |
 | `--on-ink` | `#FFFFFF` | `#04232E` | text on an ink fill: the current menu pill, the Won funnel bar | 12.08:1 | 11.24:1 |
-| `--on-color` | `#FFFFFF` | `#FFFFFF` | text on Cerulean Deep and Raspberry Deep, the switch's thumb | see those | see those |
+| `--on-color` | `#FFFFFF` | `#FFFFFF` | text on Cerulean Deep and Raspberry Deep, the thumb of a switch that is off | see those | see those |
 | `--on-bright` | `#073B4C` Midnight | `#073B4C` Midnight | text on Sea Green, Marigold and Coral fills: primary buttons, the chosen range, funnel bars. The brand gives these fills Midnight text in both modes, while `--ink` turns Sea Mist in dark mode. | 6.40:1 on Sea Green, 7.46:1 on Marigold, 5.13:1 on Coral | the same |
 | `--sea-green` | `#06D6A0` | `#06D6A0` | primary buttons (`--on-bright` text), the chosen range, chart series 1 | | |
 | `--sea-green-text` | `#04785A` | `#4FE3BB` | Sea Green as text or small icons, the greeting, rising figures, switches and checkboxes that are on | 5.47:1 on white | 13.04:1 on black, 10.15:1 on page |
@@ -338,20 +340,21 @@ Soft fills, lines and shadows:
 | `--raspberry-soft` | `#FDF2F5` | `#2D0B14` | the form error box | 4.69:1 | 7.40:1 |
 | `--note`, `--note-ink` | `#FFF6E0`, `#5C4300` | `#2B2209`, `#FFD27A` | the delete dialog's notes on what else happens | 8.64:1 | 11.05:1 |
 | `--line` | `#D5E0E3` | `#2F4C57` | outlines of fields, option cards and secondary buttons | | |
-| `--line-strong` | `#9FB3BA` | `#6A858E` | radio rings, chart axis lines | | |
-| `--grid` | `#E3EAEC` | `#1F3F4A` | chart grid lines, row dividers, the probability bar's track | | |
+| `--line-strong` | `#9FB3BA` | `#6A858E` | radio rings, the revenue chart's hover line | | |
+| `--grid` | `#E3EAEC` | `#1F3F4A` | chart grid and axis lines, row dividers, the probability bar's track | | |
 | `--chart-hover`, `--chart-hover-line` | Midnight at 5%, `#CCCCCC` | Sea Mist at 6%, `#1F3F4A` | the band behind the hovered month in the won and lost chart, and its outline (Recharts' own `#CCC` in light mode) | | |
 | `--tooltip` | `#FFFFFF` | `#14313B` | chart tooltips, a step lighter than the black panel in dark mode so they stand out | 12.08:1 ink | 9.42:1 ink |
 | `--column` | `#E5ECEE` | `#0D3240` | pipeline columns | | 9.33:1 ink |
 | `--column-closed` | `#EAEFF0` | `#092B37` | the Won and Lost columns | | 10.22:1 ink |
 | `--column-button`, `--column-button-hover` | white at 55% and 60% | black at 40% and 50% | "Show 50 more", and "+ Add deal" under the pointer: a see-through step toward the panel color | 4.99:1 muted, 11.26:1 ink | 6.47:1 muted, 12.36:1 ink |
 | `--switch-off` | `#C5D3D7` | `#3B5862` | a switch that is off | | |
+| `--switch-thumb-on` | `#FFFFFF` | `#073B4C` Midnight | the thumb of a switch that is on, over its Sea Green Text track | 5.47:1 | 7.50:1 |
 | `--overlay` | Midnight at 35% | black at 60% | behind a dialog | | |
 | `--toast-ink`, `--toast-line` | `hsl(0, 0%, 9%)`, `hsl(0, 0%, 93%)` | `#CDD8DB`, `#2F4C57` | toast text and outline, through Sonner's own variables. The light values are Sonner's, as before dark mode. | 17.94:1 on white | 14.44:1 on black |
 | `--shadow`, `--shadow-card`, `--shadow-lift`, `--shadow-dialog` | Midnight at 5% to 25% | black at 40% to 60% | panels, cards, a dragged card, dialogs | | |
 | `--focus` | Cerulean Deep at 55% | `#5EC3E6` at 70% | the focus ring | | |
 
-The ratios are worked out with the WCAG formula (Concern 4). Every text and background pair in the app reaches 4.5:1 in both modes, stage pills and the form error box included, and a unit test (`frontend/src/styles/tokens.test.ts`) works each pair out from the token file, in both modes. The same test checks that every token has a light and a dark value and that no other file in `frontend/src` writes a color out.
+The ratios are worked out with the WCAG formula (Concern 4). Every text and background pair in the app reaches 4.5:1 in both modes, stage pills and the form error box included, and a unit test (`frontend/src/styles/tokens.test.ts`) works each pair out from the token file, in both modes. It also checks that the thumb of a switch that is on reaches 3:1 against its track, WCAG's rule for things that aren't text. The same test checks that every token has a light and a dark value and that no other file in `frontend/src` writes a color out.
 
 **Rules:**
 - No border on one edge of a panel, and no single line across the top of the page.
@@ -481,7 +484,7 @@ Dates are stored relative to the day of seeding, so the data looks current whene
   - that the seed loads every kind of record and keeps late deals late, and that `npm run seed` does nothing without `yes`;
   - first start, saves that survive a restart, saves made at the same moment, and the local-only host rule;
   - speed: the R42 volumes, with the list, search, sort, pipeline, dashboard and move endpoints under 1 second.
-- **Frontend unit tests (Vitest, beside the code):** formatting, the sentences of system entries, the API client's errors, the table, the forms and their errors, the delete dialog's choices, the range picker, the dashboard panels' empty states, the board's search and optimistic moves, the color mode toggle and its fallback when a save fails, and the contrast of every text and background pair in the tokens, in both modes.
+- **Frontend unit tests (Vitest, beside the code):** formatting, the sentences of system entries, the API client's errors, the table, the forms and their errors, the delete dialog's choices, the range picker, the dashboard panels' empty states, the board's search and optimistic moves, the color mode toggle, its fallback when a save fails, its wait for the saved mode and quick clicks saved in order, and the contrast of every text and background pair in the tokens, in both modes.
 - **End-to-end (Playwright, `e2e/`),** in the installed Chrome, with their own servers on ports 8100 and 5180 and their own database, each file starting from fresh sample data. Any error in the browser's console fails the test. They cover:
   - starting on the dashboard with sample data in every section, and fonts loaded from the app;
   - add, search, sort, edit and delete in each table, including all three delete choices;
@@ -539,3 +542,4 @@ The MVP's spec opened with eight concerns, and its plan listed risks. Code comme
 - Times in the sample data are in UTC; the app shows them in the computer's time zone.
 - Windows is supported by design but hasn't been tested on a Windows machine.
 - The browser's copy of the color mode belongs to the address the app is opened at. The first visit at a new port, or at `127.0.0.1` instead of `localhost`, can show light mode for a moment before the saved mode loads.
+- `npm run seed` puts the saved mode back to light but can't reach the browser's copy, so if it was dark, the next page opens dark for a moment and then turns light.

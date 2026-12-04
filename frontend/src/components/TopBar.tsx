@@ -35,14 +35,25 @@ export function TopBar() {
   );
 }
 
-/** Switches between light and dark (R45). Its label says what it will do. */
+/**
+ * Switches between light and dark (R45). Its label says what it will do. Until the saved mode
+ * loads it shows the browser's copy and waits, since a failed save would have nothing to go back to.
+ */
 function ColorModeToggle() {
-  const mode = useSettings().data?.color_mode ?? storedColorMode();
+  const saved = useSettings().data?.color_mode;
+  const mode = saved ?? storedColorMode();
   const save = useSaveColorMode();
   const next = mode === "dark" ? "light" : "dark";
   const label = `Switch to ${next} mode`;
   return (
-    <button type="button" className="modetoggle" aria-label={label} title={label} onClick={() => save.mutate(next)}>
+    <button
+      type="button"
+      className="modetoggle"
+      aria-label={label}
+      title={label}
+      disabled={saved === undefined}
+      onClick={() => save.mutate(next)}
+    >
       <Icon name={mode === "dark" ? "sun" : "moon"} />
     </button>
   );

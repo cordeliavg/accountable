@@ -241,13 +241,19 @@ export function useDeleteRecord(kind: RecordKind, id: number) {
   });
 }
 
+const SAVE_SETTINGS = ["save-settings"];
+
 /**
  * Saves one setting, showing it at once. The cached settings are merged, not replaced, so
  * saving the range keeps the color mode and the other way round. A failure puts it back.
+ * Saves go out one at a time, in order, and the settings are read again only after the last
+ * one, so a quick second click is never overtaken by the first one's answer.
  */
 function useSaveSetting<K extends keyof Settings>(key: K, failure: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: SAVE_SETTINGS,
+    scope: { id: "settings" },
     mutationFn: (value: Settings[K]) => api<Settings>("/api/settings", { method: "PUT", body: { [key]: value } }),
     onMutate: async (value) => {
       await queryClient.cancelQueries({ queryKey: ["settings"] });
@@ -259,7 +265,12 @@ function useSaveSetting<K extends keyof Settings>(key: K, failure: string) {
       if (context?.previous) queryClient.setQueryData(["settings"], context.previous);
       toast.error(`${failure}: ${errorMessage(error)}`);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["settings"] }),
+    onSettled: () => {
+      // This save still counts itself here, so 1 means no later save is waiting.
+      if (queryClient.isMutating({ mutationKey: SAVE_SETTINGS }) === 1) {
+        return queryClient.invalidateQueries({ queryKey: ["settings"] });
+      }
+    },
   });
 }
 

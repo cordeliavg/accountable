@@ -45,6 +45,7 @@
   --column-button: rgba(255, 255, 255, 0.55);
   --column-button-hover: rgba(255, 255, 255, 0.6);
   --switch-off: #c5d3d7;
+  --switch-thumb-on: #ffffff;
   --overlay: rgba(7, 59, 76, 0.35);
   --tooltip: #ffffff;
   --toast-ink: hsl(0, 0%, 9%);
@@ -105,6 +106,7 @@
   --column-button: rgba(0, 0, 0, 0.4);
   --column-button-hover: rgba(0, 0, 0, 0.5);
   --switch-off: #3b5862;
+  --switch-thumb-on: #073b4c;
   --overlay: rgba(0, 0, 0, 0.6);
   --tooltip: #14313b;
   --toast-ink: #cdd8db;

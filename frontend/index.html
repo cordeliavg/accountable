@@ -6,7 +6,8 @@
     <link rel="icon" href="data:," />
     <title>Accountable</title>
     <script>
-      // R45: paint in the saved color mode from the start. The key is COLOR_MODE_KEY in src/lib/colorMode.ts.
+      // R45: paint in the saved color mode from the start. The key is COLOR_MODE_KEY in src/lib/colorMode.ts;
+      // e2e/color-mode.spec.ts fails if the two drift apart.
       try {
         if (localStorage.getItem("accountable.colorMode") === "dark") document.documentElement.dataset.theme = "dark";
       } catch {

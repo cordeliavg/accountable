@@ -110,6 +110,9 @@ const PAIRS: string[][] = [
   ["--ink", "--tooltip"],
 ];
 
+/** [part, what it sits on]: controls whose state is shown by one color against another. */
+const NON_TEXT_PAIRS: [string, string][] = [["--switch-thumb-on", "--sea-green-text"]];
+
 const MODES: Mode[] = ["light", "dark"];
 
 describe("tokens", () => {
@@ -139,6 +142,13 @@ describe.each(MODES)("%s mode", (mode) => {
       const [text, background, ...layers] = pair;
       const behind = over(token(mode, background), ...layers.map((l) => token(mode, l)));
       expect(contrast(token(mode, text), behind)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  it.each(NON_TEXT_PAIRS.map((pair) => [`${pair[0]} on ${pair[1]}`, pair] as const))(
+    "%s reaches 3:1, WCAG's rule for things that aren't text",
+    (_name, [part, background]) => {
+      expect(contrast(token(mode, part), token(mode, background))).toBeGreaterThanOrEqual(3);
     },
   );
 

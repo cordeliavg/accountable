@@ -288,7 +288,7 @@ Built following its plan, Phases 0 to 5. R45 works: a toggle at the right end of
 - **Backend:** `PUT /api/settings` takes either setting or both, refuses a body with neither and answers with both. One `read_setting` serves both settings, in place of the plan's separate `color_mode()`, which nothing would have called. The seed already empties the settings table, so it puts the mode back to light, and a test checks that.
 - **Tests added:**
   - `tokens.test.ts`: every text and background pair, in both modes, from the token file. Every token has both values. No other file in `frontend/src` writes a color out.
-  - `colorMode.test.ts`, including a check that `index.html` reads the same key.
+  - `colorMode.test.ts`. The no-flash end-to-end test is what catches `index.html` and `colorMode.ts` using different keys: with the key changed in `index.html`, it failed.
   - The toggle in `TopBar.test.tsx`, including the failed save, which the plan had put in `DashboardPage.test.tsx`.
   - In `DashboardPage.test.tsx`, the range save keeping the mode (plan Risk 3). With the merge taken out, this test failed.
   - Five pytest cases, and the restart test now also covers the mode.
@@ -297,6 +297,13 @@ Built following its plan, Phases 0 to 5. R45 works: a toggle at the right end of
 - **Screenshots:** `docs/changes/dark-mode/` holds the dashboard and the pipeline in both modes, at 1440px with fresh sample data.
 
 `npm run check` passes: 255 backend tests at 93.27% coverage, 229 frontend tests (statements 92.93%, branches 85.78%, functions 93.76%, lines 93.51%) and 43 end-to-end tests.
+
+**Review fixes** (review against `docs/REVIEW.md`, no Important findings):
+- The toggle can't be used until the saved mode loads. Before, a click with the server down switched the mode with nothing to go back to, and the browser kept the unsaved copy.
+- Settings saves run one at a time (a TanStack Query mutation `scope`), and the settings are read again only after the last one. Before, two quick clicks sent both saves at once, and the first one's answer showed the older mode while the second was saving.
+- Each of these had a Vitest test that failed first, then passed with the fix (`TopBar.test.tsx`).
+- The spec now gives the right uses of `--line-strong` and `--grid`, and lists the seed's brief flash of dark as a known limit. The unit test that read `index.html`'s text is gone (see above).
+- The thumb of a switch that is on was white on `#4FE3BB` in dark mode, 1.61:1, below WCAG's 3:1 for things that aren't text. A new token, `--switch-thumb-on`, keeps it white in light mode (5.47:1) and makes it Midnight in dark mode (7.50:1). `tokens.test.ts` now checks it in both modes, and it failed before the fix. Checked by eye in a dark mode screenshot of a contact's switch.
 
 Still to do: the owner's own run through every section in both modes in a real browser (spec section 8). `docs/screenshots/` still shows light mode without the toggle.
 

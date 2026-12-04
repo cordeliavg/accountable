@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { applyColorMode, COLOR_MODE_KEY, storedColorMode } from "./colorMode";
 
@@ -22,10 +20,5 @@ describe("color mode (R45)", () => {
     expect(storedColorMode()).toBe("light");
     localStorage.setItem(COLOR_MODE_KEY, "blue");
     expect(storedColorMode()).toBe("light");
-  });
-
-  it("reads the same copy as the script in index.html, before the first paint", () => {
-    const html = readFileSync(path.resolve(new URL(import.meta.url).pathname, "../../../index.html"), "utf8");
-    expect(html).toContain(`localStorage.getItem("${COLOR_MODE_KEY}") === "dark"`);
   });
 });

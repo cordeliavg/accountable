@@ -115,8 +115,11 @@ a:hover {
   box-shadow: var(--shadow);
   cursor: pointer;
 }
-.modetoggle:hover {
+.modetoggle:hover:enabled {
   color: var(--cerulean-text);
+}
+.modetoggle:disabled {
+  cursor: default;
 }
 .modetoggle:focus-visible {
   border-radius: 50%;
@@ -838,6 +841,7 @@ table.data td.actionscol {
   transition: transform 0.15s;
 }
 .switch[data-state="checked"] .thumb {
+  background: var(--switch-thumb-on);
   transform: translateX(14px);
 }
 
