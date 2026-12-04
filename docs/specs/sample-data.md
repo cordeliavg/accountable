@@ -1,0 +1,23 @@
+# Sample data
+
+Part of the [Accountable spec](../spec.md). What the sample data holds, and the larger data set for speed tests.
+
+One sample data file, in English (`backend/accountable/seed/sample_data.py`). Every company and person is made up, with no real brands.
+
+- **16 organizations**, across software, manufacturing, retail, healthcare, logistics, education, hospitality and professional services. One, "Casa Solana México", has an accent for the search.
+- **45 contacts**: about half leads, a quarter qualified and a quarter customers. A few have no organization.
+- **52 deals**, with values from $2,000 to $250,000:
+  - every stage represented;
+  - won and lost deals spread over the past 12 months, so every range shows data;
+  - open deals expected to close over the next 4 months;
+  - 3 or 4 late deals;
+  - a full stage history for every deal.
+- **About 150 notes, calls and emails**: 5 overdue follow-ups, 6 due in the next two weeks, some done, and a few deal activities kept off the contact's timeline.
+
+Dates are stored relative to the day of seeding, so the data looks current whenever it's loaded, and the late deals and overdue follow-ups stay late and overdue. Won and lost deals are placed "so many months ago, on such a day of the month", so no calendar month is skipped.
+
+`backend/accountable/seed/volume.py` fills a separate database with the R42 volumes, to test and try the app at that size. It refuses to write to the app's own database.
+
+## Known limits
+
+- Times in the sample data are in UTC; the app shows them in the computer's time zone.

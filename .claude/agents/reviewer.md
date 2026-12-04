@@ -39,7 +39,7 @@ Say at the top of the report exactly what you reviewed (branch, commits, hashes)
 1. Read `docs/REVIEW.md` first. It is the policy: its passes, and what counts as Important and as a nit. Follow it as written.
 2. Read `AGENTS.md` and `docs/STANDARDS.md`. A broken AGENTS.md rule is Important.
 3. Read the change's own folder, `docs/changes/<branch>/` (`intent.md` and `plan.md`), for the branch the change belongs to. Read no other change folder. If there's none, say so.
-4. Read the parts of `docs/spec.md` that the change touches or should touch.
+4. Read `docs/spec.md`, the summary and index, then the area files in `docs/specs/` that the change touches or should touch.
 5. Read the whole diff, then the full files it changes where the context matters. Follow the code the change calls and the code that calls it.
 6. Make one separate pass for each pass in `docs/REVIEW.md`. For every save, check the two cases the policy names: overlapping saves and a failed optimistic save.
 

@@ -1,0 +1,31 @@
+# Deleting
+
+Part of the [Accountable spec](../spec.md). The delete dialog, the linked records it lists and what each choice does.
+
+## Requirements
+
+### Deleting
+
+- **R33** Delete always opens a dialog that names the record.
+  - With no linked records, the dialog offers Delete and Cancel.
+  - With linked records, it lists them by kind and name and offers four choices:
+    - **Delete everything**: the record and every record linked to it;
+    - **Delete only this record**, which keeps the linked records but unlinks them;
+    - **Choose which to delete**, a checklist with every linked record unticked; the ticked ones are deleted and the rest stay, unlinked;
+    - **Cancel**.
+
+  The dialog does exactly what was chosen, in a single database transaction. What each choice will do is worked out by the backend, never by the dialog.
+- **R34** The linked records are:
+
+  | Record | Linked records | What "keep" does |
+  |---|---|---|
+  | Organization | its contacts, its deals | sets their organization to none (Concern 1) |
+  | Contact | deals where they're the main contact, activities on their timeline | sets the deals' main contact to none; activities follow Concern 2 |
+  | Deal | its activities | activities follow Concern 2 |
+
+  "Delete everything" on an organization also deletes the activities of the contacts and deals it deletes. Deals at other organizations whose main contact it deletes are kept, with no main contact, and the dialog lists them as losing their main contact.
+- **R35** After a delete, the user goes back to the table, and a message says what was deleted, such as "Deleted Acme and 4 linked records".
+
+## Screen
+
+- The delete dialog lists linked records grouped by kind, with counts. It shows its three choices as large option cards, and the checklist appears under "Choose which to delete". It says which activities will go too and which deals will lose their main contact. The confirm button is Raspberry Deep and names the action, such as "Delete 3 records".

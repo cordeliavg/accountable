@@ -1,0 +1,41 @@
+# Concerns and risks cited in the code
+
+Part of the [Accountable spec](../spec.md). What each "Concern N" and "Risk N" in code comments means today.
+
+The MVP's spec opened with eight concerns, and its plan listed risks. Code comments cite them by number. This is what each one means in the product today.
+
+**Concerns**
+
+1. **Deals kept after their organization is deleted.** "Delete only this record" on an organization leaves its deals with no organization. Such a deal shows "No organization" in the table and on its page, and asks for one the next time it's edited (R12, R34).
+2. **Activities with nothing left to belong to.** An activity that still has its other link stays on that one. An activity with no link left is always deleted with its record, and the dialog says so ("3 activities will be deleted because they belong only to this deal"). Stage-change and status-change entries always go with their record.
+3. **Six stages, five brand colors.** The stages use the brand's order, with Won in the ink color (Midnight, or Sea Mist in dark mode) and Lost Raspberry ([design](design.md)).
+4. **Contrast.** The brand's white text on Cerulean and Raspberry, and Sea Green, Marigold and Coral on white, fall short of WCAG AA. Small text and filled badges use deeper shades; the brand colors stay for chart marks and large fills, always with the values also shown as text. In dark mode, text uses lighter shades instead, since the deeper ones fall short on black ([design](design.md)).
+5. **The Won and Lost columns would grow without end.** They show the last 90 days, and every column draws 50 cards at a time (R44).
+6. **What the funnel counts.** The value of the deals created in the range that reached each stage, worked out from the stage-change entries (R37, Risk 1).
+7. **Language.** English only. Other languages wait for a later change; system entries are stored as data so they can be written in any language (R41).
+8. **Fonts with no internet.** The fonts are bundled through `@fontsource`. Nothing loads from the internet at run time.
+
+**Risks from the MVP build**
+
+| Risk | What the product does |
+|---|---|
+| 1 | The funnel always narrows: a deal counts at every open stage up to the furthest it reached, a won deal at every open stage and at Won, and a lost deal up to the stage it was lost from. |
+| 2 | Stage probabilities come from `GET /api/stages`; a probability typed in the same edit as a stage change is kept (R23). |
+| 3 | A deal created at Won or Lost is treated like a move (R25). |
+| 4 | The Deals table has a stage filter, used by "View all in Deals" (R9, R44). |
+| 6 | A click on a card opens the deal; a drag starts after 6px (R29). |
+| 7 | Names sort on the folded `name_key` ([data model](data-model.md)). |
+| 8 | At R42 size, drawing every card lagged, so each column draws 50 at a time (R44). |
+| 10 | End-to-end drags move the mouse in small steps (`e2e/drag.ts`), which dnd-kit needs. |
+| 11 | Totals change at once through an optimistic update, and a failed save restores the board (R28, R32). |
+| 12 | The seed empties and refills the tables in one transaction and never deletes the file. Scripts use no shell syntax, and paths are built with `pathlib`, for Windows (R4). |
+| 13 | A figure that can't be worked out is `null` and shows "–"; every month in a range is listed (R39). |
+| 14 | "Today" comes from `clock.py`, in the computer's time zone; tests fix it. |
+| 15 | `search_text` holds only a record's own fields, and searches join linked records ([data model](data-model.md)). |
+| 16 | "Delete everything" on an organization keeps deals at other organizations, without their main contact (R34). |
+| 17 | A column is renumbered when the gap between two cards falls below 1e-6 ([data model](data-model.md)). |
+| 18 | The API sends and receives whole cents, and more than two decimal places are refused (R14). |
+| 19 | SQLite: Alembic in batch mode, WAL mode, one short transaction per request, `BEGIN IMMEDIATE` for writes ([data model](data-model.md)). |
+| 20 | Everything stays on this computer: 127.0.0.1 only, and the `Host` check (R1, [API](api.md)). |
+| 21 | Tests use their own servers and database, and `/api/test/reset` exists only in test mode (R5). |
+| 22 | The current month's dashed line is a second series that shares the previous month's point. |

@@ -4,15 +4,16 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-- `docs/spec.md`: read this first. It describes the whole product as it stands today, and it is the authority on what Accountable does.
-- `docs/changes/<branch name>/`: each change has a folder named after its git branch, with its `intent.md` (what the change is for) and `plan.md` (how it gets built). Read only the current change's folder, the one for `git branch --show-current`. The other folders are past changes: don't read them, since spec.md already holds what they decided. If the current branch has no folder, there's no change folder to read.
+- `docs/spec.md`: read this first. It sums up the whole product as it stands today and holds the index of the area files.
+- `docs/specs/`: the detail of the spec, one file per product area, such as `docs/specs/pipeline.md`. After spec.md, read only the area files the current change touches; spec.md's index says which file holds each requirement (R1, R2…) and where the old section numbers cited in code comments went. Together, spec.md and the area files are the authority on what Accountable does.
+- `docs/changes/<branch name>/`: each change has a folder named after its git branch, with its `intent.md` (what the change is for) and `plan.md` (how it gets built). Read only the current change's folder, the one for `git branch --show-current`. The other folders are past changes: don't read them, since the spec already holds what they decided. If the current branch has no folder, there's no change folder to read.
 - `docs/TECH_STACK.md`: the stack
 - `docs/STATUS.md`: what's done so far, and how to install, run, reset and test
 - `docs/REVIEW.md`: the review policy
 - `docs/STANDARDS.md`: the coding standards. Follow them in every change.
 - `docs/IMPROVE.md`: how to improve the harness. Follow it at Deploy, after the review fixes and before the merge.
 
-A change that alters what the product does updates `docs/spec.md` in the same branch, so the spec describes the product with the change once it merges. The spec is written before the code and drifts while it's built, so before calling a build finished, read back every part of the spec the change wrote or touched and check it against the code.
+A change that alters what the product does updates, in the same branch, every area file in `docs/specs/` it affects, and `docs/spec.md` too when the overview or the index changes: a new or removed requirement, a new area file, or something the overview says that's no longer true. That way the spec describes the product with the change once it merges. The spec is written before the code and drifts while it's built, so before calling a build finished, read back every part of the area files and spec.md that the change wrote or touched and check it against the code.
 
 Update `docs/STATUS.md` when you finish a piece of work
 

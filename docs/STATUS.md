@@ -331,6 +331,15 @@ The end-to-end tests took most of each CI run's 15 minutes, so CI now runs `npm 
 
 Checked here: the workflow parses (PyYAML) with its seven steps in order. Not checked yet: a real run on GitHub, which needs a push.
 
+## 2026-12-04: Spec split by area
+
+`docs/spec.md` is now a short summary: the intro, the overview word for word, and an index. The detail moved, without changing what it says, to one file per area in `docs/specs/`: platform, records (organizations, contacts and deals), activities, pipeline, deleting, dashboard, design, data-model, api, libraries, sample-data, testing and concerns-and-risks. Each screen description went to its area's file, and each known limit to the file it belongs to. The index gives each requirement's file and where each old section number went, since code comments still cite "spec section 3", "5" and "7", and code didn't change.
+- AGENTS.md: read spec.md first, then only the area files the change touches, and keep the ones a change affects up to date in the same branch, spec.md included when the overview or index changes.
+- `docs/REVIEW.md`: the spec passes cover the area files, and flag an area file left out of date or an index out of step with the files.
+- The reviewer and ui-check agents read the area files (ui-check used to point to spec.md's "section 5"). Restart Claude Code for them to pick this up.
+
+Checked with a script against the old spec: every line is in the new files except the intro I rewrote, the numbered section headings, and nine cross-references ("section 3" and the like) that are now links. R1–R45 each appear once, in the file the index gives, and every link resolves.
+
 ## Ideas for later
 
 - Import organizations, contacts and deals from an Excel or CSV file laid out in set columns (a template to download), so a team moving off spreadsheets doesn't retype its records. Import is out of the MVP (`docs/changes/mvp/intent.md`, spec R6).

@@ -10,8 +10,11 @@ Make a separate pass over every change for each of these:
   - **Overlap:** two saves at the same moment, or the same control clicked twice quickly. Neither may fail, be applied out of order, or briefly show an older value.
   - **A failed optimistic save:** it goes back to the saved value and says why, even when it started before that value had loaded.
 - **Security:** no secrets or personal data are exposed, and nobody can do what they shouldn't.
-- **Matches spec.md and plan.md:** the change does what `docs/spec.md` and its own `docs/changes/<branch name>/plan.md` say, with nothing missing and nothing extra.
-- **Described by spec.md:** flag any code the change adds or alters whose behavior `docs/spec.md` doesn't describe, so the spec stays a full description of the product.
+- **Matches the spec and plan.md:** the change does what `docs/spec.md`, the area files in `docs/specs/` it touches and its own `docs/changes/<branch name>/plan.md` say, with nothing missing and nothing extra.
+- **Described by the spec:** flag any code the change adds or alters whose behavior the area file for its part of the product doesn't describe, so the spec stays a full description of the product. Also flag the spec files the change should have updated and didn't:
+  - an area file that still describes the behavior as it was before the change;
+  - `docs/spec.md`'s index out of step with the area files: a requirement missing from it, listed in the wrong file, or defined in two files, or an area file the index doesn't list;
+  - `docs/spec.md`'s overview saying something about the product that the change made untrue.
 - **Meets STANDARDS.md:** the code the change adds or alters follows `docs/STANDARDS.md`.
 
 
