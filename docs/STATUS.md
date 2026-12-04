@@ -318,3 +318,8 @@ No tool could catch either, so no check was added. `docs/IMPROVE.md` now keeps a
 ## Ideas for later
 
 - Import organizations, contacts and deals from an Excel or CSV file laid out in set columns (a template to download), so a team moving off spreadsheets doesn't retype its records. Import is out of the MVP (`docs/changes/mvp/intent.md`, spec R6).
+- A calendar view of what's pending, so follow-ups and their due dates can be seen by day, week or month, not only in the dashboard's list (R22). Owner's idea, 2026-12-04.
+- In the calendar, show what's pending for one deal, organization or contact at a time. Owner's idea, 2026-12-04.
+- In the calendar, show what's pending for each responsible person. This needs user accounts and an owner on each record or activity, which aren't in the product yet (spec section 1). Owner's idea, 2026-12-04.
+- In the calendar, also show each open deal's expected close date, so late deals stand out next to overdue follow-ups. Agreed by the owner, 2026-12-04.
+- A smaller first step before the calendar: a Follow-ups page listing every follow-up, with filters by deal, organization and contact. It needs no calendar and no user accounts. Agreed by the owner, 2026-12-04.
