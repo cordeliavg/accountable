@@ -12,7 +12,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 - `docs/STANDARDS.md`: the coding standards. Follow them in every change.
 - `docs/IMPROVE.md`: how to improve the harness. Follow it at Deploy, after the review fixes and before the merge.
 
-A change that alters what the product does updates `docs/spec.md` in the same branch, so the spec describes the product with the change once it merges.
+A change that alters what the product does updates `docs/spec.md` in the same branch, so the spec describes the product with the change once it merges. The spec is written before the code and drifts while it's built, so before calling a build finished, read back every part of the spec the change wrote or touched and check it against the code.
 
 Update `docs/STATUS.md` when you finish a piece of work
 

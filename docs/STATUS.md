@@ -307,6 +307,14 @@ Built following its plan, Phases 0 to 5. R45 works: a toggle at the right end of
 
 Still to do: the owner's own run through every section in both modes in a real browser (spec section 8). `docs/screenshots/` still shows light mode without the toggle.
 
+## 2026-12-04: Harness improved after dark mode (`docs/IMPROVE.md`)
+
+The first run of `docs/IMPROVE.md`. Two kinds of mistake had now happened twice, so each got a correction:
+- **Saves that overlap or fail** (the MVP's third and fourth reviews, and dark mode's review): `docs/REVIEW.md`'s bugs pass now asks about two saves at once, quick repeat clicks and a failed optimistic save, including one started before the saved value loaded.
+- **The spec drifting from the code** (the MVP's second and fourth reviews, and dark mode's review): AGENTS.md now says to read back the parts of the spec a change wrote and check them against the code before calling the build finished.
+
+No tool could catch either, so no check was added. `docs/IMPROVE.md` now keeps a "Seen once" list, so the next round can tell when a mistake happens a second time; it holds four from dark mode, including the flaky keyboard-drag test. The idea below now points to the MVP's intent in its new place. Suggested to the owner for `docs/STANDARDS.md`: fix the typo "efore" and split the run-on line about comments and abstractions.
+
 ## Ideas for later
 
-- Import organizations, contacts and deals from an Excel or CSV file laid out in set columns (a template to download), so a team moving off spreadsheets doesn't retype its records. Import is out of the MVP (intent.md, spec R6).
+- Import organizations, contacts and deals from an Excel or CSV file laid out in set columns (a template to download), so a team moving off spreadsheets doesn't retype its records. Import is out of the MVP (`docs/changes/mvp/intent.md`, spec R6).
