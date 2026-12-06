@@ -10,7 +10,8 @@ Part of the [Accountable spec](../spec.md). Notes, calls and emails, and the fol
   - a description;
   - when it happened (now by default);
   - an optional follow-up date;
-  - a "Done" flag for the follow-up.
+  - a "Done" flag for the follow-up;
+  - who added it and who last changed it (R49).
 
   Activities can be edited and deleted. Stage-change and status-change entries can't.
 - **R21** When an activity is logged on a deal with a main contact, an "Also show on the contact's timeline" box appears, ticked by default. Ticked, the activity also shows on that contact's timeline (see the rules in [the data model](data-model.md)).

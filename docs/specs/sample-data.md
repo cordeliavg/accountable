@@ -2,7 +2,7 @@
 
 Part of the [Accountable spec](../spec.md). What the sample data holds, and the larger data set for speed tests.
 
-One sample data file, in English (`backend/accountable/seed/sample_data.py`). Every company and person is made up, with no real brands.
+One sample data file, in English (`backend/accountable/seed/sample_data.py`). Every company and person is made up, with no real brands. Its records have no person who added them, and show "Sample data" instead (R49). Putting it back keeps the people who use Accountable and their settings (R4).
 
 - **16 organizations**, across software, manufacturing, retail, healthcare, logistics, education, hospitality and professional services. One, "Casa Solana México", has an accent for the search.
 - **45 contacts**: about half leads, a quarter qualified and a quarter customers. A few have no organization.
@@ -16,8 +16,8 @@ One sample data file, in English (`backend/accountable/seed/sample_data.py`). Ev
 
 Dates are stored relative to the day of seeding, so the data looks current whenever it's loaded, and the late deals and overdue follow-ups stay late and overdue. Won and lost deals are placed "so many months ago, on such a day of the month", so no calendar month is skipped.
 
-`backend/accountable/seed/volume.py` fills a separate database with the R42 volumes, to test and try the app at that size. It refuses to write to the app's own database.
+`backend/accountable/seed/volume.py` fills a separate database with the R42 volumes, to test and try the app at that size. It writes only to a SQLite file of its own, and refuses the app's own database and any Postgres address.
 
 ## Known limits
 
-- Times in the sample data are in UTC; the app shows them in the computer's time zone.
+- Times in the sample data are in UTC; the app shows them in the browser's time zone.

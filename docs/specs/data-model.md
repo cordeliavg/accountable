@@ -2,11 +2,11 @@
 
 Part of the [Accountable spec](../spec.md). The tables, their columns and the rules for storing data.
 
-SQLite, in WAL mode with foreign keys on, through SQLAlchemy Core tables, with Alembic migrations in batch mode. Ids are integers. Times are stored in UTC and shown in the computer's time zone, and dates without a time are stored as ISO dates. "Today" is the computer's own date. Money is stored as whole cents in an integer, so totals have no rounding error.
+Postgres on Supabase for the app. SQLite, in WAL mode with foreign keys on, for the tests and `npm run dev:offline`. Both go through SQLAlchemy Core tables, with Alembic migrations in batch mode, which SQLite needs to change a table. The app uses no SQL that only one of them understands. Ids are integers, apart from people's, which are their Supabase user ids. Times are stored in UTC and shown in the browser's time zone, and dates without a time are stored as ISO dates. "Today" is the signed-in person's own date (R56). Money is stored as whole cents in an integer, so totals have no rounding error.
 
-**organizations:** `id`, `name` (required), `website`, `industry` (free text), `notes`, `created_at`, `updated_at`.
+**organizations:** `id`, `name` (required), `website`, `industry` (free text), `notes`, `created_at`, `updated_at`, `created_by`, `updated_by`.
 
-**contacts:** `id`, `name` (required), `email`, `phone`, `job_title`, `organization_id` (may be null), `status` (`lead`, `qualified` or `customer`; default `lead`), `created_at`, `updated_at`.
+**contacts:** `id`, `name` (required), `email`, `phone`, `job_title`, `organization_id` (may be null), `status` (`lead`, `qualified` or `customer`; default `lead`), `created_at`, `updated_at`, `created_by`, `updated_by`.
 
 **deals:**
 - `id`, `name` (required);
@@ -17,7 +17,7 @@ SQLite, in WAL mode with foreign keys on, through SQLAlchemy Core tables, with A
 - `probability` (0–100);
 - `close_date` (the expected date while open, the actual date once closed; required once closed);
 - `position` (a real number that orders cards within a column);
-- `created_at`, `updated_at`.
+- `created_at`, `updated_at`, `created_by`, `updated_by`.
 
 **activities:**
 - `id`;
@@ -27,13 +27,19 @@ SQLite, in WAL mode with foreign keys on, through SQLAlchemy Core tables, with A
 - `contact_id`, `deal_id` (at least one is set);
 - `occurred_at`;
 - `follow_up_date`, `follow_up_done` (for notes, calls and emails only);
-- `created_at`.
+- `created_at`, `updated_at`, `created_by`, `updated_by`.
 
-**settings:** `key`, `value`. This holds `dashboard_range` and `color_mode` (`light` or `dark`, and `light` when unset).
+`created_by` and `updated_by` hold a person's id from `users`, and are null for the sample data (R49).
+
+**users:** `id` (the person's Supabase user id, a UUID kept as text), `email`, `display_name` (may be null), `created_at`, `updated_at`. A row is added the first time a person's token reaches the backend, and updated when the token's email or display name differs from it (R48). Rows are never deleted, so the names on older records stay.
+
+**user_settings:** `user_id`, `key`, `value`, one row for each person and setting. This holds `dashboard_range` (`6m` when unset) and `theme` (`light`, `dark` or `system`; `system` when unset).
+
+**settings:** `key`, `value`, the shared `dashboard_range` and `color_mode` from before people had their own. Nothing reads or writes it any more. It stays until a later change removes it, so code from before this change still runs on the migrated database (R2).
 
 Organizations, contacts and deals also keep:
 - a `name_key`, the folded name (lower case, no accents), so names sort as people expect: "Álvaro", "beta", "Zulu";
-- a `search_text`, a folded copy of their own text fields, so searching needs no raw SQL. Searches that match a linked record's name join to that record, so a rename is found at once.
+- a `search_text`, a folded copy of their own text fields, so searching needs no raw SQL. The top-bar search matches on `name_key` (R52). Searches that match a linked record's name join to that record, so a rename is found at once.
 
 Rules:
 
@@ -42,4 +48,6 @@ Rules:
   - "Show deal activity" off hides the entries that also have a `deal_id`.
   - If the deal's main contact changes later, past activities stay with the person they happened with.
 - **Card order.** Dropping a card between two others gives it a `position` halfway between theirs. When the gap falls below 1e-6, the column is renumbered within the same transaction.
-- **One writer at a time.** Each request is one transaction, committed before the response is sent. A request that may write starts with `BEGIN IMMEDIATE`, so a second save waits for the first instead of failing; reads never wait.
+- **One writer at a time.** Each request is one transaction, committed before the response is sent. A request that may write first takes the database's write lock, so a second save, from the same person or another, waits for the first instead of failing or interleaving with it; reads never wait. On SQLite the lock is `BEGIN IMMEDIATE`. On Postgres it's an advisory lock held until the transaction ends, which every writing request takes, and which the migrations take too (R2).
+- **Who did it.** Every insert sets `created_by` and `updated_by` to the signed-in person, and every update sets `updated_by` and `updated_at`, rows changed by a rule included (R49).
+- **Closed to Supabase's own API.** On Postgres, the migrations turn on Row Level Security, with no policies, for every table they create. Supabase's Data API then gives the publishable key nothing. The backend connects as the tables' owner, which Row Level Security doesn't restrict.

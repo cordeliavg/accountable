@@ -13,7 +13,7 @@ The MVP's spec opened with eight concerns, and its plan listed risks. Code comme
 5. **The Won and Lost columns would grow without end.** They show the last 90 days, and every column draws 50 cards at a time (R44).
 6. **What the funnel counts.** The value of the deals created in the range that reached each stage, worked out from the stage-change entries (R37, Risk 1).
 7. **Language.** English only. Other languages wait for a later change; system entries are stored as data so they can be written in any language (R41).
-8. **Fonts with no internet.** The fonts are bundled through `@fontsource`. Nothing loads from the internet at run time.
+8. **Fonts with no internet.** The fonts are bundled through `@fontsource`, so no font loads from the internet. The app reaches the internet only for Supabase (R1).
 
 **Risks from the MVP build**
 
@@ -30,12 +30,12 @@ The MVP's spec opened with eight concerns, and its plan listed risks. Code comme
 | 11 | Totals change at once through an optimistic update, and a failed save restores the board (R28, R32). |
 | 12 | The seed empties and refills the tables in one transaction and never deletes the file. Scripts use no shell syntax, and paths are built with `pathlib`, for Windows (R4). |
 | 13 | A figure that can't be worked out is `null` and shows "–"; every month in a range is listed (R39). |
-| 14 | "Today" comes from `clock.py`, in the computer's time zone; tests fix it. |
+| 14 | "Today" comes from `clock.py`, in the signed-in person's time zone (R56); tests fix it. |
 | 15 | `search_text` holds only a record's own fields, and searches join linked records ([data model](data-model.md)). |
 | 16 | "Delete everything" on an organization keeps deals at other organizations, without their main contact (R34). |
 | 17 | A column is renumbered when the gap between two cards falls below 1e-6 ([data model](data-model.md)). |
 | 18 | The API sends and receives whole cents, and more than two decimal places are refused (R14). |
-| 19 | SQLite: Alembic in batch mode, WAL mode, one short transaction per request, `BEGIN IMMEDIATE` for writes ([data model](data-model.md)). |
-| 20 | Everything stays on this computer: 127.0.0.1 only, and the `Host` check (R1, [API](api.md)). |
-| 21 | Tests use their own servers and database, and `/api/test/reset` exists only in test mode (R5). |
+| 19 | Alembic in batch mode, one short transaction per request, and one writer at a time: WAL mode and `BEGIN IMMEDIATE` on SQLite, an advisory lock on Postgres ([data model](data-model.md)). |
+| 20 | `npm run dev` listens on 127.0.0.1 only, and the `Host` check accepts only this computer's names and the Render service's own (R1, R54, [API](api.md)). Every route but the health check needs a signed-in person (R47). |
+| 21 | Tests use their own servers and database, and `/api/test/reset` and the sign-in stand-in exist only in test mode, which refuses any database that isn't SQLite (R5, R55). |
 | 22 | The current month's dashed line is a second series that shares the previous month's point. |

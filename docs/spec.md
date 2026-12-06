@@ -18,7 +18,7 @@ A small business keeps track of its customers and sales in spreadsheets, inboxes
 
 ### What Accountable is
 
-Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it is a complete sales CRM for one salesperson, running on their own computer, like a private Salesforce that does the everyday CRM essentials really well. It is sharp, modern and professional, and a pleasure to use.
+Accountable is a business management system: a sales CRM that will grow into a full Business OS, including ERP. Today it is a complete sales CRM for a small sales team, who each sign in and share one set of data on the web, like a private Salesforce that does the everyday CRM essentials really well. It is sharp, modern and professional, and a pleasure to use.
 
 It has five sections:
 
@@ -28,6 +28,8 @@ It has five sections:
 - **Deals**: the potential sales, with each one's stage, value and close date. Each one's page shows its details and its timeline. A deal still open after its expected close date stands out.
 - **Pipeline**: the deals as cards on a board, one column per stage, Won and Lost included. Dragging a card changes its stage or its place in the column.
 
+A search box in the top bar finds any organization, contact or deal by name. A menu under the person's initials holds the theme and signing out.
+
 It works with four kinds of record:
 
 - **Organization**: a company we do business with. It has many contacts and many deals.
@@ -35,29 +37,33 @@ It works with four kinds of record:
 - **Deal**: a potential sale, at one of six stages (New, Qualified, Proposal, Negotiation, Won or Lost), with a value in US dollars, a probability of close and an expected or actual close date.
 - **Activity**: something that happened, or needs to happen, with a contact or a deal: a note, a call or an email, with an optional follow-up date. Stage changes and status changes appear on timelines as activities too.
 
+Every record and activity keeps who added it and who last changed it.
+
 ### Who uses it
 
-One salesperson, every day, on their own computer. The rest of the sales team joins later. No other systems are involved.
+A small sales team, every day, each person signed in with their own email and password. Everyone can see and change everything. Two other systems are involved: Supabase, which holds the data and the sign-ins, and Render, which runs the app.
 
 ### Ground rules
 
-- It runs locally on Mac, Linux and Windows: `npm install` once, then `npm run dev`. It needs no internet connection to use.
+- It runs on the web, on Render's free plan, with its data in Postgres on Supabase. For development it also runs on Mac, Linux and Windows: `npm install` once, then `npm run dev`, against the same Supabase project. It needs an internet connection, for Supabase; `npm run dev:offline` and the tests run without one.
 - Every change is kept, through a refresh and a restart.
 - It is in English, with US-style dates and numbers, and every amount in US dollars.
-- It has a light mode, the default, and a dark mode, chosen with a toggle on every page (R45). It is designed for a laptop or desktop screen.
+- It has a light mode, a dark mode and a System choice that follows the device, chosen in the user menu and remembered for each person (R45). It is designed for a laptop or desktop screen.
 - The look follows Accountable's brand guidelines, which take priority over any general design guidance.
 - It comes with realistic sample data, so every screen looks alive the first time it starts, and one command puts the sample data back.
 - The kind of business and its scale are left open on purpose. The sample data covers a mix of industries and deal sizes, and the app stays quick with thousands of records (R42).
 
 ### Not in the product yet
 
-Sign-in, user accounts, several people sharing the same data and a record of who did what; making it available beyond the computer it runs on; following the computer's own light or dark setting; a phone layout; AI features; email, calendar or phone integrations; currencies other than US dollars; Spanish or any other language (interface, dates and numbers, and sample data); reports beyond the dashboard; tags and custom fields; changing the pipeline stages; importing and exporting data.
+Roles and permissions (everyone can do everything); a sign-up page, a password reset, and signing in with Google or a magic link; adding or removing people from inside Accountable (that's done in Supabase's dashboard); a full history of every change to a record, beyond who added it and who last changed it; live updates when someone else changes something; moving the data from an older local database to Supabase; a phone layout; AI features; email, calendar or phone integrations; currencies other than US dollars; Spanish or any other language (interface, dates and numbers, and sample data); reports beyond the dashboard; tags and custom fields; changing the pipeline stages; importing and exporting data.
 
 ## Index
 
 | Area file | What it holds | Requirements |
 |---|---|---|
-| [Platform](specs/platform.md) | Starting the app, saving, putting the sample data back, the tests' own database, speed | R1–R6, R42 |
+| [Platform](specs/platform.md) | Starting the app, its settings, saving, putting the sample data back, running on Render, working without Supabase, whose "today" it is, the tests' own database, speed | R1–R6, R42, R53–R56 |
+| [People and sign-in](specs/accounts.md) | Signing in and out, the backend's token check, people and their names, who added and last changed each record, the user menu, each person's settings, and those screens | R46–R51 |
+| [Search](specs/search.md) | The search box in the top bar and its results | R52 |
 | [Organizations, contacts and deals](specs/records.md) | Their tables, fields and validation, record pages and timelines, and those screens | R7–R19 |
 | [Activities and follow-ups](specs/activities.md) | Notes, calls and emails, follow-ups | R20–R22 |
 | [Stages and pipeline](specs/pipeline.md) | Stages and probabilities, the changes a move makes by itself, the pipeline board and its screen | R23–R32, R43, R44 |

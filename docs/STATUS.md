@@ -340,6 +340,15 @@ Checked here: the workflow parses (PyYAML) with its seven steps in order. Not ch
 
 Checked with a script against the old spec: every line is in the new files except the intro I rewrote, the numbered section headings, and nine cross-references ("section 3" and the like) that are now links. R1–R45 each appear once, in the file the index gives, and every link resolves.
 
+## 2026-12-04: Spec for multi-user written
+
+The spec now describes Accountable as it will be once `multi-user` merges (`docs/changes/multi-user/intent.md`). No code yet, and no plan.
+- New area files: `docs/specs/accounts.md` (R46–R51: sign-in, the token check, people, who added and last changed, the user menu, each person's settings) and `docs/specs/search.md` (R52, the top-bar search).
+- `platform.md` gains R53 (the three settings in `.env`), R54 (Render), R55 (`npm run dev:offline` and the sign-in stand-in the tests share) and R56 ("today" is the person's, from the browser's time zone, since Render's clock is UTC). R1–R5 and R42 changed to match.
+- R45 is now Light, Dark or System in the user menu, saved for each person. The overview, data model, API, design, libraries, sample data, testing, and concerns and risks follow.
+
+Facts checked in the docs before writing: Supabase tokens can be checked against `<SUPABASE_URL>/auth/v1/.well-known/jwks.json` only with asymmetric signing keys, and the direct database connection is IPv6-only on the free plan, so `DATABASE_URL` is the session pooler. Render's free plan spins down after 15 minutes without a visit and takes about a minute to wake, has no pre-deploy command, so migrations run at start, and sets `RENDER` and `RENDER_EXTERNAL_HOSTNAME`. Checked with a script: R1–R56 each defined once, in the file the index gives, every cited id defined, and every link resolves.
+
 ## Ideas for later
 
 - Import organizations, contacts and deals from an Excel or CSV file laid out in set columns (a template to download), so a team moving off spreadsheets doesn't retype its records. Import is out of the MVP (`docs/changes/mvp/intent.md`, spec R6).

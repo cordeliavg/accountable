@@ -1,26 +1,67 @@
 # Platform
 
-Part of the [Accountable spec](../spec.md). How the app starts, keeps its data and puts the sample data back, and how fast it must be.
+Part of the [Accountable spec](../spec.md). How the app starts, where it runs, where its settings and data are kept, how the sample data is put back, whose "today" it uses, and how fast it must be.
 
 ## Requirements
 
 ### General
 
-- **R1** `npm run dev` starts the API and the web app together on Mac, Linux and Windows. The web app runs at http://localhost:5173 and the API on port 8000. `ACCOUNTABLE_WEB_PORT` and `ACCOUNTABLE_API_PORT` change the ports. The first time, `npm install` is needed; `uv run` installs the Python packages by itself on first use. Those steps need the internet, and the app never does after that.
+- **R1** `npm run dev` starts the API and the web app together on Mac, Linux and Windows, working on the Supabase project named in `.env` (R53). The web app runs at http://localhost:5173 and the API on port 8000. `ACCOUNTABLE_WEB_PORT` and `ACCOUNTABLE_API_PORT` change the ports. The first time, `npm install` is needed; `uv run` installs the Python packages by itself on first use. The app needs an internet connection, to reach Supabase.
   - Both servers listen on 127.0.0.1 only. The app opens only at `localhost` or `127.0.0.1`; any other name for the computer gets "Accountable only answers on this computer. Open it at http://localhost:5173." with the web app's own port.
-- **R2** On first start, with no database file, the backend creates the database and loads the sample data. An existing database is left as it is.
-- **R3** Every change is saved to the database as soon as it's made. There is no Save step beyond each form's own button. Every change is still there after a refresh and after a restart. Two saves made at the same moment both succeed: the second waits for the first.
-- **R4** `npm run seed` asks the user to type `yes`, then replaces all data with the sample data. It works while the app is running, and never deletes the database file.
-- **R5** Each test run uses a database of its own and never touches the user's data.
+  - `npm run dev` and Render use the same Supabase project, so what's done on this computer is done to the team's data.
+- **R2** When the backend starts, it runs any migrations not yet run. When the migrations create the tables from nothing, it then loads the sample data. A database that already has its tables is otherwise left as it is.
+  - Migrations take a lock first, so two servers starting at once, such as `npm run dev` and Render, run them one after the other.
+  - Each migration works with the code from before it as well as the code after it, since a branch run with `npm run dev` migrates the database that Render's older code is still using.
+- **R3** Every change is saved to the database as soon as it's made. There is no Save step beyond each form's own button. Every change is still there after a refresh and after a restart. Two saves made at the same moment, by one person or two, both succeed: the second waits for the first.
+- **R4** `npm run seed` replaces every organization, contact, deal and activity with the sample data, for everyone using that database. People and their settings are kept.
+  - Before it changes anything, it names the database it will replace and asks for a confirmation. On Supabase, the user types the project's ref, the first part of `SUPABASE_URL`'s address (`abcdefghij` in `https://abcdefghij.supabase.co`). On a SQLite file, they type `yes`. Anything else changes nothing.
+  - The `--yes` flag, which skips the question for the tests, works only on SQLite.
+  - It works while the app is running, and never deletes a SQLite database file.
+- **R5** Each test run uses SQLite databases of its own and the stand-in for Supabase Auth (R55). It sets its own settings over any in `.env`, never reaches Supabase or the internet, and never touches the team's data. `npm run check` passes the same with or without the settings in `.env`, and CI needs no secrets.
 - **R6** Out of scope: everything listed under "Not in the product yet" in [the overview](../spec.md#overview).
+
+### Settings
+
+- **R53** The app's settings come from the environment, or for `npm run dev`, `npm start` and `npm run seed`, from `.env` in the project folder:
+  - `DATABASE_URL`: the database. For Supabase, its session pooler connection string, `postgresql://postgres.<ref>:<password>@aws-<region>.pooler.supabase.com:5432/postgres`. Supabase's direct connection needs IPv6 on its free plan, and the session pooler doesn't. A `sqlite:///…` address names a SQLite file, as the tests and `npm run dev:offline` use.
+  - `SUPABASE_URL`: the project's address, `https://<ref>.supabase.co`.
+  - `SUPABASE_PUBLISHABLE_KEY`: the project's publishable key (`sb_publishable_…`).
+
+  Only `SUPABASE_URL` and the publishable key reach the browser. `.env.example` lists the three settings with placeholders, and `.env` stays out of git. Without all three, `npm run dev`, `npm start` and `npm run seed` stop before doing anything and name what's missing, such as "Accountable needs DATABASE_URL in .env. See .env.example."
+
+### Running on Render
+
+- **R54** Accountable runs on Render's free plan as one web service, described in `render.yaml` at the project's root.
+  - The build installs the Python and Node packages and builds the frontend.
+  - The service starts with one command, which runs the migrations (R2) and then serves both the API under `/api` and the built frontend from the one FastAPI server, on Render's `PORT`. Any other path that isn't a built file gets the frontend's `index.html`, so a page's address works when it's opened directly.
+  - It answers at its `onrender.com` address, over HTTPS. The page check in R1 and the API's `Host` check ([API](api.md)) also accept that address, which Render gives the service as `RENDER_EXTERNAL_HOSTNAME`.
+  - The three settings (R53) are entered in Render's dashboard. `render.yaml` names them with `sync: false` and holds no values. Its health check is `/api/health`.
+  - `npm run build` and then `npm start` run the app on this computer the way Render runs it: one server at http://localhost:8000 (or `PORT`), signed in against the Supabase project in `.env`. It listens on 127.0.0.1, and on 0.0.0.0 only on Render, where `RENDER` is set.
+
+### Working without Supabase
+
+- **R55** `npm run dev:offline` runs the app on this computer with no Supabase and no internet, for ui-check and for trying things out. It has:
+  - its own SQLite database, with fresh sample data each time it starts;
+  - a stand-in for Supabase Auth with three made-up people, Ana Ruiz, Luis Ortega and one with no display name. It prints their emails and passwords when it starts. The passwords were made up for this and belong to nobody;
+  - the web app at http://localhost:5190 and the API on port 8190, so it can run alongside `npm run dev` and the end-to-end tests.
+
+  The stand-in answers the same requests as Supabase Auth, at the backend's own address, and signs its tokens with a key it makes when it starts. The app signs in and checks tokens exactly as it does with Supabase. The end-to-end tests use the same stand-in. It exists only in test mode (`ACCOUNTABLE_TEST=1`), and the backend refuses to start in test mode with a `DATABASE_URL` that isn't SQLite, so the stand-in can never sign anyone in to the team's data.
+
+### Time
+
+- **R56** "Today", and the days and months the dashboard counts in, belong to the signed-in person: they're worked out in the time zone their browser sends with each request. A request with no time zone, or one the backend doesn't know, uses UTC. The server's own time zone is never used, since Render's is UTC.
 
 ### Speed
 
 - **R42** With 5,000 contacts, 5,000 deals and 20,000 activities:
   - each table opens, searches and sorts in under 1 second;
+  - the top-bar search answers in under 1 second;
   - the dashboard loads in under 1 second;
   - a drag on the board saves without visible lag.
 
 ## Known limits
 
 - Windows is supported by design but hasn't been tested on a Windows machine.
+- On Render's free plan, the service spins down after 15 minutes without a visit, and the first visit after that takes about a minute.
+- The speed figures in R42 are measured by the tests, on SQLite. On Supabase, each request also waits on the network between the server and the database, and nothing measures that.
+- `npm run dev` works on the team's data, so a mistake made while developing is a mistake in the shared data.

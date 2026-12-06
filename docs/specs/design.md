@@ -22,21 +22,19 @@ Part of the [Accountable spec](../spec.md). Formats, the color mode, the brand a
 
 ### Color mode
 
-- **R45** The app has a light mode and a dark mode. Light mode is the default.
-  - A toggle at the right end of the top bar switches between them on every page, at once and without a reload. It is an icon button: a moon in light mode, labelled "Switch to dark mode", and a sun in dark mode, labelled "Switch to light mode". The label is also its tooltip.
-  - Everything follows the mode: pages, panels, tables, forms, charts and their tooltips, the pipeline board, dialogs and toasts.
-  - The choice is saved in the database, in the settings table, like the dashboard range, so it is kept through a refresh and a restart. The browser also keeps a copy, read before the first paint, so a page opens in the saved mode with no flash of the other one. When the two differ, the database wins and the copy is updated.
-  - Until the saved mode has loaded, the toggle shows the browser's copy and can't be used, so a failed save always has a saved mode to go back to.
-  - Quick clicks are saved one at a time, in the order they were made, and the screen never shows an older choice while a later one is saving.
-  - If saving the choice fails, the app goes back to the saved mode and a message says "Couldn't save the color mode: …".
-  - `npm run seed` puts the mode back to light, as it does the dashboard range.
-  - The app doesn't follow the computer's own light or dark setting.
+- **R45** The app has a light mode and a dark mode, and a System choice that follows the device's own setting. A person who hasn't chosen has System (R51).
+  - The theme is chosen in the user menu (R50): Light, Dark or System. The choice changes every page at once, without a reload. With System, the app follows the device's light or dark setting, and changes with it while the app is open.
+  - Everything follows the mode: pages, panels, tables, forms, charts and their tooltips, the pipeline board, dialogs, toasts, the search results, the user menu and the sign-in screen.
+  - The choice is saved for each person, like the dashboard range (R51), so it is kept through a refresh, a restart and on another browser. The browser also keeps a copy, read before the first paint, so a page opens in the saved mode with no flash of the other one. When the two differ, the database wins and the copy is updated.
+  - Until the saved theme has loaded, the menu shows the browser's copy, and its theme choices can't be used, so a failed save always has a saved theme to go back to.
+  - Quick choices are saved one at a time, in the order they were made, and the screen never shows an older choice while a later one is saving.
+  - If saving the choice fails, the app goes back to the saved theme and a message says "Couldn't save the theme: …".
 
 ## Brand
 
 The look follows the brand skill. When anything below disagrees with the brand skill, the brand skill wins.
 
-**Fonts**, bundled with `@fontsource` so the app works offline (Concern 8):
+**Fonts**, bundled with `@fontsource`, so no font loads from the internet (Concern 8):
 - Instrument Sans for headings and body text.
 - Instrument Serif for the one accent line on the dashboard, a greeting that follows the time of day, such as "Good morning".
 - JetBrains Mono for amounts, percentages, counts and dates in tables, on cards and in the dashboard figures, with tabular figures so columns line up.
@@ -49,9 +47,9 @@ Text and brand colors:
 |---|---|---|---|---|---|
 | `--page` | `#F0F4F5` | `#04232E` | page background | | |
 | `--panel` | `#FFFFFF` | `#000000` | panels, cards, dialogs and toasts (rounded 12px, no outline, a soft shadow) | | |
-| `--ink` | `#073B4C` Midnight | `#CDD8DB` Sea Mist | text, the Won stage, the current menu pill | 12.08:1 on white | 14.44:1 on black, 11.24:1 on page |
+| `--ink` | `#073B4C` Midnight | `#CDD8DB` Sea Mist | text, the Won stage, the current menu pill, the initials button | 12.08:1 on white | 14.44:1 on black, 11.24:1 on page |
 | `--ink-muted` | `#4F6F7A` | `#8BA3AB` | secondary text | 5.40:1 on white, 4.88:1 on page | 7.92:1 on black, 6.17:1 on page, 5.12:1 on a pipeline column |
-| `--on-ink` | `#FFFFFF` | `#04232E` | text on an ink fill: the current menu pill, the Won funnel bar | 12.08:1 | 11.24:1 |
+| `--on-ink` | `#FFFFFF` | `#04232E` | text on an ink fill: the current menu pill, the initials button, the Won funnel bar | 12.08:1 | 11.24:1 |
 | `--on-color` | `#FFFFFF` | `#FFFFFF` | text on Cerulean Deep and Raspberry Deep, the thumb of a switch that is off | see those | see those |
 | `--on-bright` | `#073B4C` Midnight | `#073B4C` Midnight | text on Sea Green, Marigold and Coral fills: primary buttons, the chosen range, funnel bars. The brand gives these fills Midnight text in both modes, while `--ink` turns Sea Mist in dark mode. | 6.40:1 on Sea Green, 7.46:1 on Marigold, 5.13:1 on Coral | the same |
 | `--sea-green` | `#06D6A0` | `#06D6A0` | primary buttons (`--on-bright` text), the chosen range, chart series 1 | | |
@@ -109,12 +107,12 @@ The ratios are worked out with the WCAG formula (Concern 4). Every text and back
 - **Top bar:**
   - The Accountable wordmark on the left.
   - The five sections in the middle. The current one is a filled ink pill with `--on-ink` text (Midnight with white text, or Sea Mist with page-colored text in dark mode), with no underline.
-  - The color mode toggle on the right (R45).
+  - On the right, the search box (R52) and the initials button, which opens the user menu (R50).
 - Each page has its title on the left and its main action (an Add button) on the right, with panels below.
 
 ## Screens
 
-Each area file describes its own screen: [the dashboard](dashboard.md), [the tables and record pages](records.md), [the pipeline](pipeline.md) and [the delete dialog](deleting.md). These parts are shared by every screen:
+Each area file describes its own screen: [the dashboard](dashboard.md), [the tables and record pages](records.md), [the pipeline](pipeline.md), [the delete dialog](deleting.md), [the sign-in screen and the user menu](accounts.md) and [the search results](search.md). These parts are shared by every screen:
 
 - **Dialogs.** Forms and the delete dialog are centered modal dialogs.
   - They keep focus inside, Escape closes them, and focus returns to the button that opened them.
@@ -123,16 +121,16 @@ Each area file describes its own screen: [the dashboard](dashboard.md), [the tab
 ## Accessibility
 
 - WCAG 2.1 AA for text contrast in both modes, as the token tables show. A unit test checks it.
-- Every control works from the keyboard, focus is always visible, and every icon button has a label. The color mode toggle's label says what it will do.
+- Every control works from the keyboard, focus is always visible, and every icon button has a label. The initials button's label says it's the account menu and whose it is (R50).
 - Charts have a summary for screen readers, and the figures they show are also on the screen as text.
 
 ## Mockup
 
 The screens in this spec follow mockup **D, Combined** (`docs/mockups/d-combined/`), chosen by the owner on 2026-12-02: the structure and charts of B (Midnight) in the look and colors of A (Ledger). From B it takes the hero panel beside the revenue chart, the stacked pipeline bar, the stepped funnel, the grouped follow-ups and the cards with a probability bar; from A, the light page, the white panels, the pill menu and the soft grey columns. Mockups A, B and C stay in `docs/mockups/` for reference. Dark mode has no mockup: it keeps mockup D's layout with the brand skill's dark surfaces. `docs/screenshots/` has the app's own dashboard and pipeline at 1440px, in light mode.
 
-The app matches mockup D in layout, spacing, color and type, not number for number: its figures come from the sample data.
+The app matches mockup D in layout, spacing, color and type, not number for number: its figures come from the sample data. The sign-in screen, the user menu and the search results have no mockup. They follow the brand skill and their descriptions in their area files.
 
 ## Known limits
 
-- The browser's copy of the color mode belongs to the address the app is opened at. The first visit at a new port, or at `127.0.0.1` instead of `localhost`, can show light mode for a moment before the saved mode loads.
-- `npm run seed` puts the saved mode back to light but can't reach the browser's copy, so if it was dark, the next page opens dark for a moment and then turns light.
+- The browser's copy of the theme belongs to the address the app is opened at. The first visit at a new port, or at `127.0.0.1` instead of `localhost`, can show the device's mode for a moment before the saved theme loads.
+- On a browser several people share, the sign-in screen and the first moment after signing in use the theme of the last person who signed in there.

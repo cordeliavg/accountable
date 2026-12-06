@@ -6,10 +6,10 @@ Part of the [Accountable spec](../spec.md). The landing page: its range, its fig
 
 ### Dashboard
 
-- **R36** The dashboard has a range picker: Last 3 months, Last 6 months, Last 12 months, or This year. The default is Last 6 months, and the choice is remembered. If saving the choice fails, the picker goes back to the saved range and a message says "Couldn't save the range: …".
+- **R36** The dashboard has a range picker: Last 3 months, Last 6 months, Last 12 months, or This year. The default is Last 6 months, and the choice is remembered for each person (R51). If saving the choice fails, the picker goes back to the saved range and a message says "Couldn't save the range: …".
   - "Last N months" means the N calendar months ending with this month.
   - "This year" runs from January to this month.
-  - Months and days are the computer's own, not UTC.
+  - Months and days are the signed-in person's own (R56), not UTC.
 - **R37** These figures follow the range:
   - revenue won and deals won (by close date), each with its change from the previous period of the same length;
   - win rate (Won ÷ (Won + Lost) for deals closed in the range), with its change;
@@ -38,6 +38,6 @@ Part of the [Accountable spec](../spec.md). The landing page: its range, its fig
     - Deals won and lost: grouped bars by month, Sea Green and Raspberry, with a legend and the won count above each bar.
   - **Row 3, two panels:**
     - Follow-ups, in two groups, Overdue and Coming up. Each follow-up has a checkbox, its text, the record it belongs to and a badge: Raspberry Deep "Overdue Nov 27" or a soft Cerulean "Due Dec 3".
-    - Recent activity: each entry has an icon, or a stage-color dot for stage changes, then its text, a muted line naming its deal and contact, and when it happened. System entries are in muted text.
+    - Recent activity: each entry has an icon, or a stage-color dot for stage changes, then its text, a muted line naming its deal and contact, and when it happened and who added it (R49). System entries are in muted text.
   - Every chart has a legend or direct labels, labels on its axes and a tooltip that gives the exact value. Every panel has an empty state for a database with nothing in it.
   - Charts take their colors from the tokens, so their grid lines, axes, labels and tooltips follow the mode. The series keep their brand colors in both modes.

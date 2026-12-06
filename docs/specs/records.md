@@ -44,7 +44,7 @@ Part of the [Accountable spec](../spec.md). Their tables, their fields and valid
   - its details, its organization and its main contact;
   - its stage, probability and close date;
   - its timeline and a "Log activity" button.
-- **R19** Timelines are newest first. They show notes, calls, emails, stage changes ("Moved from Proposal to Negotiation", "Created in Won") and status changes ("Became a customer: [deal] won", "Status changed from Lead to Qualified"), each with its date and time. Changing a contact's status in their edit form adds a status-change entry.
+- **R19** Timelines are newest first. They show notes, calls, emails, stage changes ("Moved from Proposal to Negotiation", "Created in Won") and status changes ("Became a customer: [deal] won", "Status changed from Lead to Qualified"), each with its date and time and who added it (R49). Changing a contact's status in their edit form adds a status-change entry.
 
 ## Screens
 
@@ -54,6 +54,6 @@ Part of the [Accountable spec](../spec.md). Their tables, their fields and valid
   - Edit and Delete appear as icon buttons with labels for screen readers.
   - Status and stage appear as soft-colored pills with text.
 - **Record pages.** Two columns:
-  - On the left, a panel with the details and an Edit button, then the linked-records panels.
+  - On the left, a panel with the details and an Edit button, ending with who added the record and who last changed it (R49), then the linked-records panels.
   - On the right, the timeline panel, with "Log activity" at its top.
-  - In the timeline, each entry has an icon for its kind, the text, the time, and Edit and Delete for notes, calls and emails. System entries are quieter: muted text and a small stage-color dot.
+  - In the timeline, each entry has an icon for its kind, the text, the time and who added it, and Edit and Delete for notes, calls and emails. System entries are quieter: muted text and a small stage-color dot.
