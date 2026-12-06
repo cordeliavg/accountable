@@ -349,6 +349,14 @@ The spec now describes Accountable as it will be once `multi-user` merges (`docs
 
 Facts checked in the docs before writing: Supabase tokens can be checked against `<SUPABASE_URL>/auth/v1/.well-known/jwks.json` only with asymmetric signing keys, and the direct database connection is IPv6-only on the free plan, so `DATABASE_URL` is the session pooler. Render's free plan spins down after 15 minutes without a visit and takes about a minute to wake, has no pre-deploy command, so migrations run at start, and sets `RENDER` and `RENDER_EXTERNAL_HOSTNAME`. Checked with a script: R1–R56 each defined once, in the file the index gives, every cited id defined, and every link resolves.
 
+## 2026-12-06: Plan for multi-user written
+
+`docs/changes/multi-user/plan.md`. No code yet.
+- Nine parts, each owning its own files, so each can go to a different agent: database and platform, sign-in and people, records and who changed them, settings and search (backend); sign-in screen, shell and user menu, records' "Added by", search box (frontend); end-to-end tests; harness and docs. Where a part needs a change in another part's file, the owner makes it, at a named phase. The parts meet through nine contracts fixed before phase 1.
+- Phases: sign-in and the database (with Render), then search, then the user menu, then the finish (docs, spec read-back, checks by hand against Supabase, ui-check, review).
+- New packages proposed with their case: `psycopg[binary]`, `PyJWT[crypto]`, `@supabase/supabase-js`. `.env` is loaded by Node's own `process.loadEnvFile`, so no dotenv package. `tzdata` for Windows is left to the owner.
+- Checked with a script: no file has two owners, every existing file the plan names is on disk, and every link resolves.
+
 ## Ideas for later
 
 - Import organizations, contacts and deals from an Excel or CSV file laid out in set columns (a template to download), so a team moving off spreadsheets doesn't retype its records. Import is out of the MVP (`docs/changes/mvp/intent.md`, spec R6).
