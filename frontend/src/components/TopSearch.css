@@ -39,7 +39,7 @@
   width: 400px;
   max-height: 480px;
   overflow-y: auto;
-  background: var(--panel);
+  background: var(--raised);
   border-radius: 12px;
   box-shadow: var(--shadow-dialog);
   padding: 8px;
@@ -62,7 +62,7 @@
 }
 .topsearch-option:hover,
 .topsearch-option.active {
-  background: var(--row-hover);
+  background: var(--raised-hover);
 }
 .topsearch-option.active {
   outline: 2px solid var(--cerulean-text);

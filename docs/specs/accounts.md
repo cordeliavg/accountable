@@ -65,7 +65,7 @@ Part of the [Accountable spec](../spec.md). Signing in and out, the people who u
 
   Enter in either field signs in. The screen follows the browser's copy of the theme, or the device's setting when there's no copy.
 - **Initials button.** A 32px circle filled with `--ink`, with the initials in `--on-ink`: Midnight with white text in light mode, Sea Mist with page-colored text in dark mode. Instrument Sans, 13px, semibold.
-- **User menu.** It opens under the initials button, lined up with its right edge: a panel 240px wide, in the panel color, rounded 12px, with no outline and the dialog shadow.
+- **User menu.** It opens under the initials button, lined up with its right edge: a panel 240px wide, in the `--raised` color, rounded 12px, with no outline and the dialog shadow. The item under the pointer or reached with the keyboard has the `--raised-hover` fill.
   - At the top, the name in ink and the email under it in muted text.
   - Then the muted label "Theme" and its three choices, each with an icon (a sun, a moon, a screen). The chosen one has a check in Sea Green Text.
   - Then "Sign out", with its icon.

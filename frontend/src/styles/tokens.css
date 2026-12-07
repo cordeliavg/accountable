@@ -48,6 +48,8 @@
   --switch-thumb-on: #ffffff;
   --overlay: rgba(7, 59, 76, 0.35);
   --tooltip: #ffffff;
+  --raised: #ffffff;
+  --raised-hover: #f7fafb;
   --toast-ink: hsl(0, 0%, 9%);
   --toast-line: hsl(0, 0%, 93%);
 
@@ -109,6 +111,8 @@
   --switch-thumb-on: #073b4c;
   --overlay: rgba(0, 0, 0, 0.6);
   --tooltip: #14313b;
+  --raised: #14313b;
+  --raised-hover: #193a45;
   --toast-ink: #cdd8db;
   --toast-line: #2f4c57;
 

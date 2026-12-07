@@ -108,6 +108,10 @@ const PAIRS: string[][] = [
   ["--note-ink", "--note"],
   ["--toast-ink", "--panel"],
   ["--ink", "--tooltip"],
+  // The search results and the user menu, and the row highlighted in them.
+  ...["--raised", "--raised-hover"].flatMap((bg) =>
+    ["--ink", "--ink-muted", "--cerulean-text", "--sea-green-text"].map((text) => [text, bg]),
+  ),
 ];
 
 /** [part, what it sits on]: controls whose state is shown by one color against another. */

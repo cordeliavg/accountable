@@ -82,6 +82,8 @@ Soft fills, lines and shadows:
 | `--grid` | `#E3EAEC` | `#1F3F4A` | chart grid and axis lines, row dividers, the probability bar's track | | |
 | `--chart-hover`, `--chart-hover-line` | Midnight at 5%, `#CCCCCC` | Sea Mist at 6%, `#1F3F4A` | the band behind the hovered month in the won and lost chart, and its outline (Recharts' own `#CCC` in light mode) | | |
 | `--tooltip` | `#FFFFFF` | `#14313B` | chart tooltips, a step lighter than the black panel in dark mode so they stand out | 12.08:1 ink | 9.42:1 ink |
+| `--raised` | `#FFFFFF` | `#14313B` | the search results and the user menu: they float over panels, so in dark mode they're a step lighter than the black panel, or they'd melt into it | 12.08:1 ink, 5.40:1 muted | 9.42:1 ink, 5.17:1 muted |
+| `--raised-hover` | `#F7FAFB` | `#193A45` | the row under the pointer or the keyboard in the search results and the user menu | 11.51:1 ink, 5.15:1 muted | 8.34:1 ink, 4.57:1 muted |
 | `--column` | `#E5ECEE` | `#0D3240` | pipeline columns | | 9.33:1 ink |
 | `--column-closed` | `#EAEFF0` | `#092B37` | the Won and Lost columns | | 10.22:1 ink |
 | `--column-button`, `--column-button-hover` | white at 55% and 60% | black at 40% and 50% | "Show 50 more", and "+ Add deal" under the pointer: a see-through step toward the panel color | 4.99:1 muted, 11.26:1 ink | 6.47:1 muted, 12.36:1 ink |

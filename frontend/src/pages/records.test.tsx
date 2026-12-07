@@ -49,6 +49,7 @@ describe("organization page (R16)", () => {
     // R49, at the foot of the details panel.
     const details = screen.getByRole("region", { name: "Details" });
     expect(within(details).getByText("Added by Ana Ruiz · Last changed by Luis Ortega")).toBeInTheDocument();
+    expect(within(details).getByText("Added").nextElementSibling).toHaveTextContent("Nov 1, 2026");
     const contacts = screen.getByRole("region", { name: "Contacts (1)" });
     expect(within(contacts).getByRole("link", { name: "Ana Lopez" })).toHaveAttribute("href", "/contacts/5");
     expect(within(contacts).getByText("CTO · ana@acme.example")).toBeInTheDocument();
@@ -188,6 +189,8 @@ describe("contact page (R17, R19)", () => {
     renderWithProviders(<ContactPage />, { path: "/contacts/:id", route: "/contacts/5" });
     expect(await screen.findByRole("heading", { level: 1, name: "Ana Lopez" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "ana@acme.example" })).toHaveAttribute("href", "mailto:ana@acme.example");
+    const details = screen.getByRole("region", { name: "Details" });
+    expect(within(details).getByText("Added").nextElementSibling).toHaveTextContent("Nov 1, 2026");
     expect(screen.getAllByRole("link", { name: "Acme" })[0]).toHaveAttribute("href", "/organizations/1");
     const deals = screen.getByRole("region", { name: "Deals (1)" });
     expect(within(deals).getByText("$58,123.45")).toBeInTheDocument();
@@ -302,6 +305,8 @@ describe("deal page (R18)", () => {
     expect(screen.getAllByText("Late").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "Ana Lopez" })).toHaveAttribute("href", "/contacts/5");
     expect(screen.getByText("Moved from New to Proposal")).toBeInTheDocument();
+    const details = screen.getByRole("region", { name: "Details" });
+    expect(within(details).getByText("Added").nextElementSibling).toHaveTextContent("Nov 1, 2026");
   });
 
   it("names a closed deal's date Closed, and says when it has no organization or contact", async () => {

@@ -92,6 +92,8 @@ export function DealPage() {
             <dd>
               <span className="mono">{formatDate(d.close_date)}</span> {d.late ? <LateBadge /> : null}
             </dd>
+            <dt>Added</dt>
+            <dd>{formatDate(d.created_at.slice(0, 10))}</dd>
           </dl>
           <AddedBy record={d} />
         </section>

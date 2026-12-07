@@ -54,6 +54,6 @@ Part of the [Accountable spec](../spec.md). Their tables, their fields and valid
   - Edit and Delete appear as icon buttons with labels for screen readers.
   - Status and stage appear as soft-colored pills with text.
 - **Record pages.** Two columns:
-  - On the left, a panel with the details and an Edit button, ending with who added the record and who last changed it (R49), then the linked-records panels.
+  - On the left, a panel with the details and an Edit button. On every kind of record the last detail is "Added", the date the record was added. The panel ends with who added the record and who last changed it (R49), then the linked-records panels.
   - On the right, the timeline panel, with "Log activity" at its top.
   - In the timeline, each entry has an icon for its kind, the text, the time and who added it, and Edit and Delete for notes, calls and emails. System entries are quieter: muted text and a small stage-color dot.

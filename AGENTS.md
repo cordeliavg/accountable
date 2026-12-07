@@ -26,21 +26,22 @@ Update `docs/STATUS.md` when you finish a piece of work
 
 - `npm run check` runs every check and fails if any of them fails: Prettier and ESLint (recommended TypeScript, React Hooks and accessibility rules) for the frontend, ruff format and ruff check for the backend, a cyclomatic complexity of at most 15 per function (ESLint `complexity`, ruff `C901`), tsc and ty, gitleaks over the git history and the working tree (the git-ignored `.env` is allowed), then `npm test` with at least 80% unit test coverage in pytest and Vitest.
 - Run `npm run check` before you say a piece of work is finished, and fix what it finds until it passes. Report the real output. Fix the code, not the rules: don't relax a rule, add an ignore comment or exclude a file to make a check pass. If a rule doesn't suit this project, ask the owner first.
-- `npm run check:quick` runs the same without the end-to-end tests, for quick turns while working. `npm run format` fixes the formatting (Prettier and ruff format).
+- `npm run check:quick` runs the same without the end-to-end tests, for quick turns while working.
+- Only one `npm test` or `npm run check` runs at a time, since two would overwrite each other's coverage and ports: one started while another is going waits for it (up to 8 minutes), then starts. `npm run format` fixes the formatting (Prettier and ruff format).
 - CI (`.github/workflows/ci.yml`, on every push to any branch) runs gitleaks, then `npm run check:quick`. It leaves out the end-to-end tests, so a green CI run says nothing about them: `npm run check` on this computer is their only run, and it must pass before each merge.
 - gitleaks is a separate program, not an npm package: install it once (`brew install gitleaks` on a Mac).
 
 ## Hooks
 
 - **Git pre-commit (lefthook, `lefthook.yml`):** formats the staged files with Prettier and ruff format and stages the result, then runs ESLint and ruff check on the staged files, tsc and ty, and gitleaks on the staged changes. No tests, so it stays quick. `npm install` installs it (the `prepare` script). Fix what it finds rather than skipping it with `--no-verify`.
-- **Claude Code (`.claude/settings.json`, scripts in `.claude/hooks/`):** when Claude finishes a turn, `check-on-stop.mjs` runs `npm run check:quick` and sends any failure back to fix. It blocks the stop once, then lets Claude stop, so it can't loop. `protect-env.mjs` blocks any edit to a `.env` file. `reviewer-read-only.mjs` runs only for the reviewer subagent, from its own file, and lets its Bash run only commands that read.
+- **Claude Code (`.claude/settings.json`, scripts in `.claude/hooks/`):** when Claude finishes a turn, `check-on-stop.mjs` runs `npm run check:quick` and sends any failure back to fix. It blocks the stop once, then lets Claude stop, so it can't loop. `protect-env.mjs` blocks any edit to a `.env` file. `reviewer-read-only.mjs` runs only for the reviewer subagent, from its own file, and lets its Bash run only commands that read. `ui-check-report-only.mjs` runs only for ui-check, from its own file, and lets its Write save only `.playwright-mcp/ui-check-report.md`.
 
 ## Subagents
 
 Project subagents live in `.claude/agents/`. Claude Code loads them when a session starts, so restart it after adding or changing one.
 
 - **reviewer** (Sonnet): reviews a branch, a commit or a range against `docs/REVIEW.md` and reports its findings by severity: Important, Minor, Nits. It has Read and Bash, and its hook allows only commands that read (git diff, log, show, grep and the like). It never changes anything. Use it at Deploy.
-- **ui-check** (Sonnet): opens the running app offline (start `npm run dev:offline` first, never `npm run dev`) with the Playwright MCP server, signs in as one of the offline stand-in's made-up people, screenshots each page in light and dark mode, checks it against the brand skill and `docs/spec.md`, and reports what's broken, off-brand or off-spec. Its screenshots go only in `.playwright-mcp/`, which git ignores. It doesn't change code or data.
+- **ui-check** (Sonnet): opens the running app offline (start `npm run dev:offline` first, never `npm run dev`) with the Playwright MCP server, signs in as one of the offline stand-in's made-up people, screenshots each page in light and dark mode, checks it against the brand skill and `docs/spec.md`, and reports what's broken, off-brand or off-spec. Its screenshots go only in `.playwright-mcp/`, which git ignores, and it saves its report there as `ui-check-report.md`, so a later session can read the last one. It doesn't change code or data. The Playwright MCP server runs with `--isolated` (`.mcp.json`): each session starts a fresh browser profile, with no saved sign-ins or form history.
 
 ## Testing
 

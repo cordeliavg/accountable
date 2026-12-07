@@ -14,6 +14,8 @@ test.beforeEach(async ({ request }) => resetData(request));
 const PAGE_DARK = "rgb(4, 35, 46)";
 const PAGE_LIGHT = "rgb(240, 244, 245)";
 const BLACK = "rgb(0, 0, 0)";
+// --raised in dark mode (#14313B): the menu floats over panels, so it's a step lighter than black.
+const RAISED_DARK = "rgb(20, 49, 59)";
 const SECTIONS = ["Dashboard", "Organizations", "Contacts", "Deals", "Pipeline"];
 
 const background = (page: Page, selector: string) =>
@@ -75,7 +77,7 @@ test("in dark mode every section, a dialog, a toast and the menu are dark", asyn
     await expectMode(page, "dark");
   }
   const menu = await openMenu(page);
-  await expect.poll(() => menu.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(BLACK);
+  await expect.poll(() => menu.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(RAISED_DARK);
   await page.keyboard.press("Escape");
 
   await page.goto("/organizations?q=halden");

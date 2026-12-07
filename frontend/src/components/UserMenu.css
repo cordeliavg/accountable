@@ -6,9 +6,7 @@
   border-radius: 50%;
   background: var(--ink);
   color: var(--on-ink);
-  font:
-    600 13px/1 "Instrument Sans",
-    sans-serif;
+  font: 600 13px/1 var(--font-sans);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -19,7 +17,7 @@
 }
 .usermenu {
   width: 240px;
-  background: var(--panel);
+  background: var(--raised);
   border-radius: 12px;
   box-shadow: var(--shadow-dialog);
   padding: 8px;
@@ -61,7 +59,7 @@
   height: 16px;
 }
 .usermenu-item[data-highlighted] {
-  background: var(--row-hover);
+  background: var(--raised-hover);
 }
 .usermenu-item[data-disabled] {
   color: var(--ink-muted);

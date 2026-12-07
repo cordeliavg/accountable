@@ -12,6 +12,7 @@ import { ContactForm } from "../components/forms/ContactForm";
 import { DealForm } from "../components/forms/DealForm";
 import { useContact } from "../api/hooks";
 import { AddedBy } from "../components/AddedBy";
+import { formatDate } from "../lib/format";
 import { PageState, RecordHead } from "./RecordShell";
 
 export function ContactPage() {
@@ -79,6 +80,8 @@ export function ContactPage() {
               <dd>
                 <StatusPill status={c.status} />
               </dd>
+              <dt>Added</dt>
+              <dd>{formatDate(c.created_at.slice(0, 10))}</dd>
             </dl>
             <AddedBy record={c} />
           </section>
