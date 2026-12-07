@@ -7,7 +7,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from conftest import sqlite_url
-from sqlalchemy import column, insert, inspect, select, table
+from sqlalchemy import column, insert, inspect, select, table, text
 
 from accountable.db import activities, contacts, make_engine, organizations
 from accountable.migrate import MIGRATIONS, upgrade
@@ -78,3 +78,18 @@ def test_0002_can_be_undone(old_database):
     assert "created_by" not in {c["name"] for c in inspect(old_database).get_columns("organizations")}
     with old_database.connect() as conn:
         assert conn.execute(select(column("name")).select_from(table("organizations"))).scalars().all() == ["Old org"]
+
+
+def test_a_database_a_newer_branch_migrated_is_left_as_it_is(tmp_path, caplog):
+    """R2: `npm run dev` on a later branch migrates the shared database past this code, which
+    must still start on it, as Render's older code does."""
+    engine = make_engine(sqlite_url(tmp_path / "newer.db"))
+    upgrade(engine)
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE alembic_version SET version_num = '9999'"))
+    with caplog.at_level("WARNING", logger="accountable"):
+        assert upgrade(engine) is False
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "9999"
+    assert "9999" in caplog.text
+    engine.dispose()

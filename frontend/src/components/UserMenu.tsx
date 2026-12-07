@@ -21,15 +21,20 @@ const CHOICES: { theme: Theme; label: string; icon: string }[] = [
 export function UserMenu() {
   const { person, signOut } = useSession();
   // Until the saved theme loads, the menu shows the browser's copy and its choices wait, so a
-  // failed save always has a saved theme to go back to.
-  const saved = useSettings().data?.theme;
+  // failed save always has a saved theme to go back to. If it couldn't load, opening the menu
+  // tries again.
+  const settings = useSettings();
+  const saved = settings.data?.theme;
   const save = useSaveTheme();
+  const retryIfFailed = (open: boolean) => {
+    if (open && settings.isError) void settings.refetch();
+  };
   if (!person) return null;
   const name = shownName(person);
   const label = `Account: ${name}`;
 
   return (
-    <DropdownMenu.Root>
+    <DropdownMenu.Root onOpenChange={retryIfFailed}>
       <DropdownMenu.Trigger asChild>
         <button type="button" className="initials" aria-label={label} title={label}>
           {initials(person)}
@@ -42,6 +47,7 @@ export function UserMenu() {
             {person.displayName ? <span className="usermenu-email">{person.email}</span> : null}
           </div>
           <DropdownMenu.Label className="usermenu-label">Theme</DropdownMenu.Label>
+          {settings.isError ? <p className="usermenu-note">Couldn't load your theme. Try again in a moment.</p> : null}
           <DropdownMenu.RadioGroup
             value={saved ?? storedTheme()}
             onValueChange={(value) => save.mutate(value as Theme)}

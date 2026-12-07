@@ -101,17 +101,30 @@ describe("the theme in the user menu (R45)", () => {
   });
 });
 
-/** The settings endpoint, with each save held back until the test lets it through, in the order sent. */
+const serverError = () =>
+  new Response(JSON.stringify({ error: { code: "server_error", message: "The database is busy", fields: {} } }), {
+    status: 500,
+  });
+
+/**
+ * The settings endpoint, with each save held back until the test lets it through, in the order
+ * sent: `held[i]()` lets it succeed, `held[i]("fail")` makes it fail. `goDown()` makes every
+ * later read of the settings fail too, as when the server is down.
+ */
 function heldSaves() {
   const { calls, fetchMock } = settingsApi("light");
   const answer = fetchMock.getMockImplementation()!;
-  const held: (() => void)[] = [];
-  fetchMock.mockImplementation((input, init) =>
-    init?.method === "PUT"
-      ? new Promise<Response>((resolve) => held.push(() => resolve(answer(input, init))))
-      : answer(input, init),
-  );
-  return { calls, held };
+  const held: ((outcome?: "fail") => void)[] = [];
+  let down = false;
+  fetchMock.mockImplementation((input, init) => {
+    if (init?.method === "PUT") {
+      return new Promise<Response>((resolve) =>
+        held.push((outcome) => resolve(outcome === "fail" ? serverError() : answer(input, init))),
+      );
+    }
+    return down && String(input).includes("/api/settings") ? Promise.resolve(serverError()) : answer(input, init);
+  });
+  return { calls, held, goDown: () => (down = true) };
 }
 
 describe("quick theme choices (R45)", () => {
@@ -141,5 +154,47 @@ describe("quick theme choices (R45)", () => {
     await waitFor(() => expect(queryClient.isMutating()).toBe(1));
     await waitFor(() => expect(queryClient.isFetching()).toBe(0));
     expect(await ticked()).toBe("System");
+  });
+
+  it("keep a later choice that is still saving when an earlier one fails", async () => {
+    const { held } = heldSaves();
+    const { queryClient } = renderTopBar();
+    await userEvent.click(await readyChoice("Dark"));
+    await userEvent.click(await readyChoice("System"));
+    await waitFor(() => expect(held).toHaveLength(1));
+    held[0]("fail");
+    await waitFor(() => expect(held).toHaveLength(2));
+    expect(await ticked()).toBe("System");
+    held[1]();
+    await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+    expect(await ticked()).toBe("System");
+  });
+
+  it("go back to the theme that was saved when they all fail, never to one that wasn't", async () => {
+    const { held, goDown } = heldSaves();
+    const { queryClient } = renderTopBar();
+    await userEvent.click(await readyChoice("Dark"));
+    await userEvent.click(await readyChoice("System"));
+    goDown();
+    await waitFor(() => expect(held).toHaveLength(1));
+    held[0]("fail");
+    await waitFor(() => expect(held).toHaveLength(2));
+    held[1]("fail");
+    await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+    expect(queryClient.getQueryData(["settings"])).toEqual({ dashboard_range: "6m", theme: "light" });
+  });
+
+  it("go back to an earlier choice that was saved when a later one fails", async () => {
+    const { held, goDown } = heldSaves();
+    const { queryClient } = renderTopBar();
+    await userEvent.click(await readyChoice("Dark"));
+    await userEvent.click(await readyChoice("System"));
+    goDown();
+    await waitFor(() => expect(held).toHaveLength(1));
+    held[0]();
+    await waitFor(() => expect(held).toHaveLength(2));
+    held[1]("fail");
+    await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+    expect(queryClient.getQueryData(["settings"])).toEqual({ dashboard_range: "6m", theme: "dark" });
   });
 });

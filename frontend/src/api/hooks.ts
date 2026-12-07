@@ -244,32 +244,47 @@ export function useDeleteRecord(kind: RecordKind, id: number) {
 const SAVE_SETTINGS = ["save-settings"];
 
 /**
+ * The settings the server last confirmed, for each query client: what a failed save goes back
+ * to. Every settings save shares it, since they queue behind one another.
+ */
+const confirmedSettings = new WeakMap<QueryClient, Settings>();
+
+/**
  * Saves one of the person's settings (R51), showing it at once. The cached settings are merged,
- * not replaced, so saving the range keeps the theme and the other way round. A failure puts it back.
- * Saves go out one at a time, in order, and the settings are read again only after the last
- * one, so a quick second click is never overtaken by the first one's answer.
+ * not replaced, so saving the range keeps the theme and the other way round. Saves go out one
+ * at a time, in order, and the settings are read again only after the last one, so a quick
+ * second click is never overtaken by the first one's answer.
+ *
+ * A failure goes back to what the server last confirmed, but only once no later save is
+ * waiting: until then the later choice stays on screen. A queued save's `onMutate` runs at the
+ * click, before the saves ahead of it have answered, so the cache then isn't a saved value.
  */
 function useSaveSetting<K extends keyof Settings>(key: K, failure: string) {
   const queryClient = useQueryClient();
+  // This save still counts itself in these checks, so 1 means it's the only one.
+  const isOnlySave = () => queryClient.isMutating({ mutationKey: SAVE_SETTINGS }) === 1;
   return useMutation({
     mutationKey: SAVE_SETTINGS,
     scope: { id: "settings" },
     mutationFn: (value: Settings[K]) => api<Settings>("/api/settings", { method: "PUT", body: { [key]: value } }),
     onMutate: async (value) => {
+      const cached = queryClient.getQueryData<Settings>(["settings"]);
+      if (isOnlySave()) {
+        // With nothing loaded, as after a sign-out, there's nothing confirmed to go back to.
+        if (cached) confirmedSettings.set(queryClient, cached);
+        else confirmedSettings.delete(queryClient);
+      }
       await queryClient.cancelQueries({ queryKey: ["settings"] });
-      const previous = queryClient.getQueryData<Settings>(["settings"]);
-      queryClient.setQueryData(["settings"], { ...previous, [key]: value });
-      return { previous };
+      queryClient.setQueryData(["settings"], { ...queryClient.getQueryData<Settings>(["settings"]), [key]: value });
     },
-    onError: (error, _value, context) => {
-      if (context?.previous) queryClient.setQueryData(["settings"], context.previous);
+    onSuccess: (saved) => confirmedSettings.set(queryClient, saved),
+    onError: (error) => {
+      const confirmed = confirmedSettings.get(queryClient);
+      if (confirmed && isOnlySave()) queryClient.setQueryData(["settings"], confirmed);
       toast.error(`${failure}: ${errorMessage(error)}`);
     },
     onSettled: () => {
-      // This save still counts itself here, so 1 means no later save is waiting.
-      if (queryClient.isMutating({ mutationKey: SAVE_SETTINGS }) === 1) {
-        return queryClient.invalidateQueries({ queryKey: ["settings"] });
-      }
+      if (isOnlySave()) return queryClient.invalidateQueries({ queryKey: ["settings"] });
     },
   });
 }

@@ -26,9 +26,9 @@ Part of the [Accountable spec](../spec.md). Formats, the theme, the brand and it
   - The theme is chosen in the user menu (R50): Light, Dark or System. The choice changes every page at once, without a reload. With System, the app follows the device's light or dark setting, and changes with it while the app is open.
   - Everything follows the mode: pages, panels, tables, forms, charts and their tooltips, the pipeline board, dialogs, toasts, the search results, the user menu and the sign-in screen.
   - The choice is saved for each person, like the dashboard range (R51), so it is kept through a refresh, a restart and on another browser. The browser also keeps a copy, read before the first paint, so a page opens in the saved mode with no flash of the other one. When the two differ, the database wins and the copy is updated.
-  - Until the saved theme has loaded, the menu shows the browser's copy, and its theme choices can't be used, so a failed save always has a saved theme to go back to.
+  - Until the saved theme has loaded, the menu shows the browser's copy, and its theme choices can't be used, so a failed save always has a saved theme to go back to. If it couldn't load, the menu says "Couldn't load your theme. Try again in a moment." under "Theme", and opening the menu again tries to load it again.
   - Quick choices are saved one at a time, in the order they were made, and the screen never shows an older choice while a later one is saving.
-  - If saving the choice fails, the app goes back to the saved theme and a message says "Couldn't save the theme: …".
+  - If saving the choice fails, the app goes back to the saved theme and a message says "Couldn't save the theme: …". While a later choice is still saving, that choice stays on screen; once none is waiting, the app goes back to the last theme the server confirmed, never to one that wasn't saved.
 
 ## Brand
 

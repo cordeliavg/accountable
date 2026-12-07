@@ -46,6 +46,16 @@ describe("the session (R46)", () => {
     expect(auth.renew).toHaveBeenCalledTimes(1);
   });
 
+  it("a renewal that can't reach the sign-in service keeps the person signed in", async () => {
+    mockApi(healthy, ({ url }) => (url.pathname === "/api/deals" ? { status: 401 } : undefined));
+    const auth = fakeAuth();
+    auth.answers.renew = "unreachable";
+    renderApp(auth);
+    await vi.waitFor(() => expect(auth.renew).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole("heading", { level: 1, name: "Deals" })).toBeInTheDocument();
+    expect(screen.queryByText("Your session has ended. Sign in again.")).not.toBeInTheDocument();
+  });
+
   it("a renewed session is used for the next request", async () => {
     const auth = fakeAuth();
     auth.answers.renew = sessionFor(ANA, "renewed-token");

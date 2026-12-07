@@ -11,7 +11,7 @@
     "dev:api": "uv run --directory backend python -m accountable.serve",
     "dev:web": "npm run dev -w frontend",
     "build": "node scripts/with-env.mjs --require-settings npm run build -w frontend",
-    "start": "node scripts/with-env.mjs --require-settings uv run --directory backend python -m accountable.serve",
+    "start": "node scripts/check-build.mjs && node scripts/with-env.mjs --require-settings uv run --directory backend python -m accountable.serve",
     "test": "node scripts/test.mjs",
     "check": "node scripts/check.mjs",
     "check:quick": "node scripts/check.mjs --quick",

@@ -6,7 +6,7 @@ Part of the [Accountable spec](../spec.md). The landing page: its range, its fig
 
 ### Dashboard
 
-- **R36** The dashboard has a range picker: Last 3 months, Last 6 months, Last 12 months, or This year. The default is Last 6 months, and the choice is remembered for each person (R51). If saving the choice fails, the picker goes back to the saved range and a message says "Couldn't save the range: …".
+- **R36** The dashboard has a range picker: Last 3 months, Last 6 months, Last 12 months, or This year. The default is Last 6 months, and the choice is remembered for each person (R51). If saving the choice fails, the picker goes back to the saved range and a message says "Couldn't save the range: …". As with the theme, a later choice still saving stays on screen, and the picker never goes back to a range that wasn't saved.
   - "Last N months" means the N calendar months ending with this month.
   - "This year" runs from January to this month.
   - Months and days are the signed-in person's own (R56), not UTC.

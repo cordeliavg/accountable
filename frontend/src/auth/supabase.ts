@@ -17,7 +17,10 @@ export interface AuthClient {
   /** The session kept in this browser, renewed first if it has expired. */
   current(): Promise<AuthSession | null>;
   signIn(email: string, password: string): Promise<{ session: AuthSession | null; error: SignInError | null }>;
-  /** A fresh session from the refresh token, or null when it can't be renewed. */
+  /**
+   * A fresh session from the refresh token, or null when Supabase refuses to renew it. Rejects
+   * when Supabase can't be reached: the session hasn't ended, it just couldn't be renewed yet.
+   */
   renew(): Promise<AuthSession | null>;
   signOut(): Promise<void>;
   /** Calls `listener` when the session is renewed or ends; returns a function that stops it. */
@@ -70,6 +73,7 @@ export function supabaseAuthClient(url: string, publishableKey: string): AuthCli
     },
     async renew() {
       const { data, error } = await auth.refreshSession();
+      if (error && isUnreachable(error)) throw new Error("Couldn't reach the sign-in service");
       return error ? null : toAuthSession(data.session);
     },
     async signOut() {

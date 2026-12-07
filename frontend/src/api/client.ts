@@ -25,7 +25,7 @@ export const NETWORK_MESSAGE = "Can't reach the Accountable server. Check your i
 /** How the client gets and renews the person's token; SessionProvider connects it. */
 export type SessionHooks = {
   token(): string | undefined;
-  /** A renewed token, or undefined when the session can't be renewed. */
+  /** A renewed token, or undefined when the session can't be renewed. Rejects when the sign-in service can't be reached. */
   renew(): Promise<string | undefined>;
   /** The session has ended for good. */
   expire(): void;
@@ -103,11 +103,20 @@ function errorFrom(status: number, data: unknown): ApiError {
   );
 }
 
+/** A dropped connection while renewing isn't the end of the session, so it's reported as one. */
+async function renewOrUnreachable(): Promise<string | undefined> {
+  try {
+    return await session.renew();
+  } catch {
+    throw new ApiError(0, "network", NETWORK_MESSAGE);
+  }
+}
+
 /** Sends the request, and on a 401 renews the session once and sends it again. */
 async function sendSignedIn(path: string, options: { method?: Method; body?: unknown }): Promise<Response> {
   const response = await send(path, options, session.token());
   if (response.status !== 401) return response;
-  const renewed = await session.renew();
+  const renewed = await renewOrUnreachable();
   if (!renewed) return response;
   const retried = await send(path, options, renewed);
   if (retried.status === 401) session.expire();

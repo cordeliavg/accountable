@@ -88,6 +88,36 @@ describe("the user menu (R50)", () => {
     );
   });
 
+  it("says when the saved theme couldn't load, and tries again each time it opens", async () => {
+    let loads = 0;
+    mockApi(({ url }) => {
+      if (url.pathname !== "/api/settings") return undefined;
+      loads += 1;
+      return loads === 1
+        ? { status: 500, body: { error: { code: "server_error", message: "Down", fields: {} } } }
+        : { body: { dashboard_range: "6m", theme: "dark" } };
+    });
+    renderWithProviders(<UserMenu />);
+    await waitFor(() => expect(loads).toBe(1));
+    const menu = await openMenu();
+    const dark = within(menu).getByRole("menuitemradio", { name: "Dark" });
+    await waitFor(() => expect(dark).not.toHaveAttribute("data-disabled"));
+    expect(dark).toHaveAttribute("aria-checked", "true");
+    expect(loads).toBe(2);
+  });
+
+  it("keeps the themes unavailable, and says why, while the saved theme can't load", async () => {
+    mockApi(({ url }) =>
+      url.pathname === "/api/settings"
+        ? { status: 500, body: { error: { code: "server_error", message: "Down", fields: {} } } }
+        : undefined,
+    );
+    renderWithProviders(<UserMenu />);
+    const menu = await openMenu();
+    expect(await within(menu).findByText("Couldn't load your theme. Try again in a moment.")).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitemradio", { name: "Dark" })).toHaveAttribute("data-disabled");
+  });
+
   it("signs out", async () => {
     settingsApi();
     const auth = fakeAuth(sessionFor(ANA));

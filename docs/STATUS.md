@@ -399,6 +399,54 @@ The second run of `docs/IMPROVE.md`. Each finding was confirmed before it was co
   - Step 2 says to put a correction where the mistake is made, since only the reviewer reads `REVIEW.md`, and that a flaky test is fixed at its cause.
   - Step 3 records a cause only once it's proven.
 
+## 2026-12-07: Independent review's fixes (`docs/INDEPENDENT_REVIEW.md`)
+
+All six findings are fixed. Each fix that could be tested had a test that failed first, then passed with it.
+- **1 (Important): older code now starts on a database a newer branch migrated (R2).**
+  - Before, `upgrade()` stopped with "Can't locate revision identified by '0003'", so Render's code would have failed at its next wake-up once a branch's `npm run dev` ran a new migration.
+  - `migrate.py` now leaves a database at a migration it doesn't have as it is, logs a warning, and starts. `npm run seed` does the same.
+  - Test: `test_a_database_a_newer_branch_migrated_is_left_as_it_is`. `platform.md` R2 says so.
+- **2: overlapping settings saves where one fails.**
+  - `useSaveSetting` now goes back, on a failure, to the settings the server last confirmed, and only once no later save is waiting.
+  - Three tests in `TopBar.test.tsx`. The first two failed before the fix: they showed Light while System was saving, and Dark (never saved) after both saves failed.
+  - A save started with nothing loaded, as after a sign-out, forgets the confirmed settings, so they can't come from the person before.
+  - `design.md` and `dashboard.md` R36 say so.
+- **3: a dropped connection no longer ends the session.**
+  - `renew()` now rejects when Supabase can't be reached, as opposed to refusing. The API client reports that as the "Can't reach…" error and keeps the person signed in.
+  - Tests in `supabase.test.ts`, `client.test.ts` and `SessionProvider.test.tsx`. `accounts.md` R47 says so.
+- **4:** `accounts.md` now says, in R48 and under Known limits, that a removed person's open session lasts until its token expires.
+- **5:** `accounts.md`'s stale `--row-hover` line for the user menu is gone. `--raised-hover` is the one the code and `design.md` use.
+- **6: the user menu now handles settings that failed to load.**
+  - It says "Couldn't load your theme. Try again in a moment.", and opening it loads them again (`UserMenu.tsx`).
+  - Two tests in `UserMenu.test.tsx`, and `design.md` says so.
+
+## 2026-12-07: First check by hand against Supabase
+
+The owner ran `npm start` and signed in with their own Supabase account. The pages showed the team's data from Supabase. This is the owner's report; Claude didn't watch the run.
+- **What it shows:** with the current backend, the real project's Auth and asymmetric signing keys work end to end: the token check, the JWKS fetch, and reading Postgres through `DATABASE_URL`. Sign-in R46 and R47 work against Supabase.
+- **The build:** at first `frontend/dist` was from 2026-12-06 at 21:37, older than the ui-check fixes and the independent review's fixes, since `npm start` doesn't build. It was rebuilt at 15:15 on 2026-12-07, after the last frontend change at 15:09, which counts for success criterion 6, if the owner signed in again after the rebuild.
+- The initials button shows the owner's initials (owner's report), so the name or email from their Supabase account reaches the page (R48, R50).
+- **Still to do, by hand:**
+  - two people signed in, seeing each other's names;
+  - each person's theme and range staying their own;
+  - Row Level Security on and sign-ups off;
+  - two saves at once;
+  - search on Postgres;
+  - the seed's confirmation;
+  - "today" on Render;
+  - a deploy to Render.
+
+## 2026-12-07: `npm start` checks the build first
+
+`npm start` served whatever `frontend/dist` held, however old, and the first check by hand above ran on an old build without anyone noticing. `scripts/check-build.mjs` now runs before it:
+- With no build, it stops with "The frontend isn't built. Run npm run build first." Before, the server started with no frontend.
+- With a build older than any file in `frontend/src`, `index.html` or `vite.config.ts`, it warns and lets the start go on.
+- It's in `npm start` only, not in `npm run dev`, which serves the frontend from its code.
+- On Render, the build step runs just before the start, so it stays quiet there.
+- Tests: `backend/tests/test_check_build.py`, with three cases on a temporary folder: missing, older and current.
+- Run on the real folder, it stayed quiet, correctly: the build from 15:15 is newer than the last change at 15:09.
+- Not run: the full `npm start` with the check in front. Starting the server was refused by the session's permissions.
+
 ## Ideas for later
 
 - Import organizations, contacts and deals from an Excel or CSV file laid out in set columns (a template to download), so a team moving off spreadsheets doesn't retype its records. Import is out of the MVP (`docs/changes/mvp/intent.md`, spec R6).

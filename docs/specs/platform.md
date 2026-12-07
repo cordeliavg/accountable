@@ -12,6 +12,7 @@ Part of the [Accountable spec](../spec.md). How the app starts, where it runs, w
 - **R2** When the backend starts, it runs any migrations not yet run. When the migrations create the tables from nothing, it then loads the sample data. A database that already has its tables is otherwise left as it is.
   - Migrations take a lock first, so two servers starting at once, such as `npm run dev` and Render, run them one after the other.
   - Each migration works with the code from before it as well as the code after it, since a branch run with `npm run dev` migrates the database that Render's older code is still using.
+  - So a database already at a migration the code doesn't have, from a newer branch, is left as it is: the server logs a warning and starts, and so does `npm run seed`.
 - **R3** Every change is saved to the database as soon as it's made. There is no Save step beyond each form's own button. Every change is still there after a refresh and after a restart. Two saves made at the same moment, by one person or two, both succeed: the second waits for the first.
 - **R4** `npm run seed` replaces every organization, contact, deal and activity with the sample data, for everyone using that database. People and their settings are kept.
   - Before it changes anything, it names the database it will replace and asks for a confirmation. On Supabase, the user types the project's ref, the first part of `SUPABASE_URL`'s address (`abcdefghij` in `https://abcdefghij.supabase.co`). On a SQLite file, they type `yes`. Anything else changes nothing.
@@ -37,6 +38,7 @@ Part of the [Accountable spec](../spec.md). How the app starts, where it runs, w
   - It answers at its `onrender.com` address, over HTTPS. The page check in R1 and the API's `Host` check ([API](api.md)) also accept that address, which Render gives the service as `RENDER_EXTERNAL_HOSTNAME`.
   - The three settings (R53) are entered in Render's dashboard. `render.yaml` names them with `sync: false` and holds no values. Its health check is `/api/health`.
   - `npm run build` and then `npm start` run the app on this computer the way Render runs it: one server at http://localhost:8000 (or `PORT`), signed in against the Supabase project in `.env`. It listens on 127.0.0.1, and on 0.0.0.0 only on Render, where `RENDER` is set.
+  - `npm start` doesn't build the frontend. It first checks `frontend/dist`: with no build it stops with "The frontend isn't built. Run npm run build first.", and with a build older than the frontend's code it warns "The built frontend is older than its code. Run npm run build to see your latest changes." and starts anyway.
 
 ### Working without Supabase
 

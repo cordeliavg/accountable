@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, api, connectSession, errorMessage, queryString, type SessionHooks } from "./client";
+import { ApiError, api, connectSession, errorMessage, NETWORK_MESSAGE, queryString, type SessionHooks } from "./client";
 
 function respond(status: number, body: unknown) {
   vi.stubGlobal(
@@ -119,6 +119,15 @@ describe("api client", () => {
       expect(error.status).toBe(401);
       expect(session.renew).toHaveBeenCalledTimes(1);
       expect(session.expire).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the session when the renewal can't reach the sign-in service, and says so", async () => {
+      const session = hooks({ renew: vi.fn(() => Promise.reject(new Error("unreachable"))) });
+      const fetchMock = answers(401);
+      const error = await failure(api("/api/deals"));
+      expect([error.status, error.code, error.message]).toEqual([0, "network", NETWORK_MESSAGE]);
+      expect(session.expire).not.toHaveBeenCalled();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
     it("gives up without sending again when the session can't be renewed", async () => {

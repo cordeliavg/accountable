@@ -65,6 +65,10 @@ describe("the Supabase sign-in client (R46)", () => {
     expect((await client.renew())?.accessToken).toBe("access");
     auth.refreshSession.mockResolvedValueOnce({ data: { session: null }, error: new AuthApiError("No", 400, "x") });
     expect(await client.renew()).toBeNull();
+    auth.refreshSession.mockResolvedValueOnce({ data: { session: null }, error: new AuthRetryableFetchError("x", 0) });
+    await expect(client.renew()).rejects.toThrow("Couldn't reach the sign-in service");
+    auth.refreshSession.mockResolvedValueOnce({ data: { session: null }, error: new AuthApiError("Down", 503, "x") });
+    await expect(client.renew()).rejects.toThrow("Couldn't reach the sign-in service");
     auth.getSession.mockResolvedValueOnce({ data: { session: null } });
     expect(await client.current()).toBeNull();
     await client.signOut();

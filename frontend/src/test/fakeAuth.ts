@@ -12,7 +12,11 @@ export function sessionFor(person: Person, accessToken = `token-for-${person.id}
 export type FakeAuth = AuthClient & {
   /** Tells the app the session changed, as supabase-js does. */
   emit(event: SessionEvent, session: AuthSession | null): void;
-  answers: { signIn: { session: AuthSession | null; error: SignInError | null }; renew: AuthSession | null };
+  /** `renew: "unreachable"` makes renewing fail as when Supabase can't be reached. */
+  answers: {
+    signIn: { session: AuthSession | null; error: SignInError | null };
+    renew: AuthSession | null | "unreachable";
+  };
 };
 
 export function fakeAuth(signedIn: AuthSession | null = sessionFor(ANA)): FakeAuth {
@@ -21,7 +25,10 @@ export function fakeAuth(signedIn: AuthSession | null = sessionFor(ANA)): FakeAu
     answers: { signIn: { session: sessionFor(ANA), error: null }, renew: null },
     current: vi.fn(async () => signedIn),
     signIn: vi.fn(async () => fake.answers.signIn),
-    renew: vi.fn(async () => fake.answers.renew),
+    renew: vi.fn(async () => {
+      if (fake.answers.renew === "unreachable") throw new Error("Couldn't reach the sign-in service");
+      return fake.answers.renew;
+    }),
     signOut: vi.fn(async () => {}),
     onChange: vi.fn((listener) => {
       listeners.add(listener);

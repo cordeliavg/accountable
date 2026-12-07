@@ -15,7 +15,7 @@ Part of the [Accountable spec](../spec.md). Signing in and out, the people who u
   - Signing out (R50) ends the session in Supabase and in the browser, drops every record the page was holding, and shows the sign-in screen.
 - **R47** The backend checks the person on every request.
   - Every `/api` route except `/api/health` needs `Authorization: Bearer <token>`, with an access token that Supabase Auth issued for this project: signed with one of the project's public keys, from `<SUPABASE_URL>/auth/v1/.well-known/jwks.json`, not expired, issued by `<SUPABASE_URL>/auth/v1` and with the `authenticated` role. The backend keeps the public keys for up to 10 minutes, so most requests don't wait on Supabase.
-  - Any other request gets a 401 with the code `not_signed_in` and no data. The frontend then tries once to renew the session, and shows the sign-in screen if that fails.
+  - Any other request gets a 401 with the code `not_signed_in` and no data. The frontend then tries once to renew the session, and shows the sign-in screen if Supabase refuses. If Supabase can't be reached to renew it, the session hasn't ended: the person stays signed in, the request fails with "Can't reach the Accountable server. Check your internet connection and try again.", and the next request tries again.
   - The person is the token's subject (`sub`). Who added or changed a record, and whose settings are read and saved, always come from the token, never from the request's body, address or other headers. A field in a request body that names a person is ignored.
   - `/api/health` answers `{"ok": true}` and nothing else, signed in or not, so Render can check the service.
 
@@ -25,7 +25,7 @@ Part of the [Accountable spec](../spec.md). Signing in and out, the people who u
   - A person is shown by the `display_name` in their Supabase user metadata, or by their email when there's none.
   - Their initials are the first letters of the first and last words of the display name, in capitals: "Ana Ruiz" gives "AR", "Ana María de la Cruz" gives "AC", "Ana" gives "A". Accents are kept: "Álvaro Peña" gives "ÁP". Without a display name, the initial is the first letter of the email.
   - A change to a person's display name or email shows everywhere once they next use the app.
-  - A person removed in Supabase can't sign in any more, and the records they added keep their name.
+  - A person removed in Supabase can't sign in any more, and the records they added keep their name. A session they already had open lasts until its token expires (see Known limits).
 
 ### Who added and who last changed
 
@@ -69,7 +69,7 @@ Part of the [Accountable spec](../spec.md). Signing in and out, the people who u
   - At the top, the name in ink and the email under it in muted text.
   - Then the muted label "Theme" and its three choices, each with an icon (a sun, a moon, a screen). The chosen one has a check in Sea Green Text.
   - Then "Sign out", with its icon.
-  - The groups are set apart by space, not by lines. The row under the pointer or the keyboard has the `--row-hover` fill.
+  - The groups are set apart by space, not by lines.
 - **Who added it.** On a record page, the "Added by … · Last changed by …" line sits at the foot of the details panel, in muted text. On timelines and in recent activity, the name follows the time in the same muted line.
 
 ## Known limits
@@ -78,3 +78,4 @@ Part of the [Accountable spec](../spec.md). Signing in and out, the people who u
 - When two people edit the same record, the later save wins, with no warning.
 - A form left open when the session can't be renewed loses what was typed in it.
 - People are added, renamed and removed only in Supabase's dashboard. Accountable has no page that lists them.
+- A person removed in Supabase keeps any session already open until its access token expires (an hour, unless the project sets another length), since the backend checks tokens with the project's public keys and doesn't ask Supabase about each one. They can't sign in again or renew it.
