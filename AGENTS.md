@@ -51,3 +51,5 @@ Project subagents live in `.claude/agents/`. Claude Code loads them when a sessi
 - No test reaches Supabase or the internet, whatever `.env` holds: the tests set every setting themselves, and test mode (`ACCOUNTABLE_TEST=1`) refuses any database that isn't SQLite.
 - One part at a time: `npm run test:backend`, `npm run test:frontend`, `npm run test:e2e`. `npm run typecheck` checks the TypeScript.
 - Don't leave `.only` in a test: Vitest and Playwright are set to fail on it.
+- Every optimistic save gets a Vitest test for each case in `docs/REVIEW.md`'s Bugs pass, including two overlapping saves where the first fails: the screen must keep the later value, never go back to an older one. Reviews caught a save that broke one of these in the MVP, dark mode and multi-user, so the build has to test it, not leave it to the review.
+- Test what the app does, not a file's source text: run it, render it or call it. A test that reads source text can pass while the behavior is broken (`colorMode.test.ts` in dark mode; `test_the_dev_command_starts_the_api_on_this_computer_only` still reads `vite.config.ts`).

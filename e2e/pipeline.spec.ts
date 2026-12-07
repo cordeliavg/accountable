@@ -1,6 +1,6 @@
 /** Success criterion 4: the pipeline board. */
 import { test, expect, resetData } from "./fixtures";
-import { card, cardNames, column, drag } from "./drag";
+import { card, cardNames, column, drag, pickUp } from "./drag";
 import { dialog, table, toast } from "./helpers";
 
 test.beforeAll(async ({ request }) => resetData(request));
@@ -63,15 +63,14 @@ test("dragging with the keyboard, and Escape cancels", async ({ page }) => {
   const before = await cardNames(negotiation);
 
   // Escape puts the card back and saves nothing.
-  await card(page, before[0]).focus();
-  await page.keyboard.press("Space");
+  await pickUp(page, card(page, before[0]));
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Escape");
+  await expect(page.locator(".card.lifted")).toHaveCount(0);
   await expect.poll(() => cardNames(negotiation)).toEqual(before);
 
   // Space, an arrow key and Space moves the card down one place.
-  await card(page, before[0]).focus();
-  await page.keyboard.press("Space");
+  await pickUp(page, card(page, before[0]));
   await page.keyboard.press("ArrowDown");
   // The card below slides up to make room; then the drop lands in the new place.
   await expect(card(page, before[1])).toHaveAttribute("style", /translate3d\(0px, -\d/);

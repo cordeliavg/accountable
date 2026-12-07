@@ -35,6 +35,19 @@ export async function drag(page: Page, source: Locator, target: Locator, where: 
   await expect(page.locator(".card.lifted")).toHaveCount(0);
 }
 
+/**
+ * Picks `source` up with Space, ready for the arrow keys. dnd-kit's keyboard sensor starts
+ * listening for keys in a setTimeout after the drag starts, and the lifted copy is drawn
+ * before that, so a key pressed as soon as it shows can be lost (6 of 30 runs). A timer
+ * set after the lifted copy shows runs after dnd-kit's, so wait for one.
+ */
+export async function pickUp(page: Page, source: Locator) {
+  await source.focus();
+  await page.keyboard.press("Space");
+  await expect(page.locator(".card.lifted")).toBeVisible();
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)));
+}
+
 export async function cardNames(list: Locator): Promise<string[]> {
   return list.locator(".card:not(.lifted) .dn").allInnerTexts();
 }
