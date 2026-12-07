@@ -94,7 +94,7 @@ def funnel(conn: Connection, start: date, end: date) -> list[dict[str, Any]]:
     A deal counts at every open stage up to the furthest it reached, so the funnel
     always narrows. Won counts only deals that are won now.
     """
-    # created_at is stored in UTC, and the range is in the computer's own days.
+    # created_at is stored in UTC, and the range is in the person's own days (R56).
     created = conn.execute(
         select(deals.c.id, deals.c.stage, deals.c.value_cents).where(
             deals.c.created_at >= clock.start_of_day_utc(start),

@@ -10,7 +10,9 @@ test.use({ viewport: { width: 1440, height: 1500 } });
 const money = (text: string) => Number(text.replace(/[^0-9.]/g, ""));
 const dollars = (n: number) => "$" + n.toLocaleString("en-US");
 
-test("dragging to another column changes the stage, probability and totals before the save returns", async ({ page }) => {
+test("dragging to another column changes the stage, probability and totals before the save returns", async ({
+  page,
+}) => {
   await page.goto("/pipeline");
   await expect(card(page, "Fleet tracking pilot")).toBeVisible();
   const expectedBefore = money(await page.getByTestId("open-expected").innerText());
@@ -128,7 +130,7 @@ test("late cards stand out, a click opens the deal, and View all in Deals is fil
   await page.goto("/pipeline");
   await column(page, "Won").getByRole("link", { name: "View all in Deals" }).click();
   await expect(page).toHaveURL(/\/deals\?stage=won/);
-  await expect(page.getByRole("combobox")).toHaveValue("won");
+  await expect(page.getByRole("combobox", { name: "Stage" })).toHaveValue("won");
   await expect(table(page, "Deals").locator("tbody tr").first()).toBeVisible();
   const stages = await table(page, "Deals").locator("tbody tr td:nth-child(4)").allInnerTexts();
   expect(new Set(stages)).toEqual(new Set(["Won"]));

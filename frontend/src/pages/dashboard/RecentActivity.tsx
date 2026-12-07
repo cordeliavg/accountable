@@ -1,9 +1,11 @@
+import { addedByName } from "../../components/AddedBy";
 import { EntryIcon } from "../../components/Timeline";
 import type { TimelineEntry } from "../../api/types";
 import { formatDateTime, formatWhen } from "../../lib/format";
 import { entryText, isSystemEntry } from "../../lib/sentences";
 
-/** The last 10 timeline entries of any kind (R38). System entries are in muted text. */
+/** The last 10 timeline entries of any kind (R38), each with who added it after its time (R49).
+ * System entries are in muted text. */
 export function RecentActivity({ entries }: { entries: TimelineEntry[] }) {
   return (
     <section className="panel" aria-labelledby="act-title">
@@ -24,9 +26,12 @@ export function RecentActivity({ entries }: { entries: TimelineEntry[] }) {
                   <b>{entryText(e, { withSubject: true })}</b>
                   {about ? <span>{about}</span> : null}
                 </div>
-                <time className="when" dateTime={e.occurred_at} title={formatDateTime(e.occurred_at)}>
-                  {formatWhen(e.occurred_at)}
-                </time>
+                <span className="when">
+                  <time dateTime={e.occurred_at} title={formatDateTime(e.occurred_at)}>
+                    {formatWhen(e.occurred_at)}
+                  </time>{" "}
+                  · {addedByName(e)}
+                </span>
               </li>
             );
           })}

@@ -106,3 +106,26 @@ def test_reading_does_not_wait_for_a_save(engine):
 
     assert errors == []
     assert seen == ["Acme"]
+
+
+def test_two_people_saving_at_once_both_succeed(db_path):
+    """R3: Ana and Luis, each on their own server as with npm run dev and Render, move deals
+    in the same column at the same moment; both moves are saved."""
+    from conftest import settings_for, signed_in_client
+
+    from accountable.auth.standin import ANA, LUIS
+
+    settings = settings_for(db_path)
+    with signed_in_client(settings, ANA) as ana, signed_in_client(settings, LUIS) as luis:
+        org = ana.post("/api/organizations", json={"name": "Acme"}).json()["id"]
+        deal = {"organization_id": org, "stage": "new", "value_cents": 1}
+        first = ana.post("/api/deals", json={**deal, "name": "First"}).json()["id"]
+        second = ana.post("/api/deals", json={**deal, "name": "Second"}).json()["id"]
+        answers = []
+        errors = run(
+            lambda: answers.append(ana.post(f"/api/deals/{first}/move", json={"stage": "proposal"}).status_code),
+            lambda: answers.append(luis.post(f"/api/deals/{second}/move", json={"stage": "proposal"}).status_code),
+        )
+        assert errors == [] and answers == [200, 200]
+        stages = {d["name"]: d["stage"] for d in ana.get("/api/deals").json()["items"]}
+    assert stages == {"First": "proposal", "Second": "proposal"}

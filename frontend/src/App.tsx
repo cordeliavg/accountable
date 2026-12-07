@@ -1,7 +1,8 @@
-import { useEffect } from "react";
 import { Route, Routes } from "react-router";
 import { useSettings } from "./api/hooks";
-import { applyColorMode } from "./lib/colorMode";
+import { useSession } from "./auth/SessionProvider";
+import { SignInScreen } from "./auth/SignInScreen";
+import { useTheme } from "./lib/useTheme";
 import { TopBar } from "./components/TopBar";
 import { ServerStatus } from "./components/ServerStatus";
 import { Placeholder } from "./pages/Placeholder";
@@ -14,16 +15,25 @@ import { DealsPage } from "./pages/DealsPage";
 import { DealPage } from "./pages/DealPage";
 import { PipelinePage } from "./pages/PipelinePage";
 
-/** The saved color mode wins over the browser's copy once the settings load (R45). */
-function useColorMode() {
-  const mode = useSettings().data?.color_mode;
-  useEffect(() => {
-    if (mode) applyColorMode(mode);
-  }, [mode]);
+/**
+ * Signed out, every address shows the sign-in screen; after signing in, the same address
+ * shows its page, since it never changed (R46).
+ */
+export function App() {
+  const { status } = useSession();
+  if (status === "loading") return null;
+  if (status === "signed_out") return <SignedOut />;
+  return <SignedInApp />;
 }
 
-export function App() {
-  useColorMode();
+/** The sign-in screen follows the browser's copy of the theme, or the device's setting (R51). */
+function SignedOut() {
+  useTheme(undefined);
+  return <SignInScreen />;
+}
+
+function SignedInApp() {
+  useTheme(useSettings().data?.theme);
   return (
     <>
       <TopBar />

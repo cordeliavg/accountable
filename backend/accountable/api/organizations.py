@@ -7,7 +7,9 @@ from sqlalchemy import func, select
 
 from accountable import clock
 from accountable.api.common import Conn, Order, Page, PageSize, is_late, order_by, paged, ref, search_clause
+from accountable.auth.person import CurrentPerson
 from accountable.db import contacts, deals, organizations
+from accountable.people import people_for
 from accountable.records import create_organization, get_row, update_organization
 from accountable.rules.stages import OPEN_STAGES
 from accountable.rules.timeline import iso_date, iso_time
@@ -99,6 +101,7 @@ def organization_detail(conn, org_id: int) -> dict[str, Any]:
         "notes": org["notes"],
         "created_at": iso_time(org["created_at"]),
         "updated_at": iso_time(org["updated_at"]),
+        **people_for(conn, org),
         "contacts": [
             {"id": p.id, "name": p.name, "email": p.email, "job_title": p.job_title, "status": p.status} for p in people
         ],
@@ -119,9 +122,9 @@ def organization_detail(conn, org_id: int) -> dict[str, Any]:
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-def add_organization(body: OrganizationIn, conn: Conn):
+def add_organization(body: OrganizationIn, conn: Conn, person: CurrentPerson):
     check_required(body, ("name",), creating=True)
-    org_id = create_organization(conn, **body.model_dump(exclude={"id"}))
+    org_id = create_organization(conn, **body.model_dump(exclude={"id"}), by=person.id)
     return organization_detail(conn, org_id)
 
 
@@ -131,7 +134,7 @@ def read_organization(org_id: int, conn: Conn):
 
 
 @router.patch("/{org_id}")
-def edit_organization(org_id: int, body: OrganizationPatch, conn: Conn):
+def edit_organization(org_id: int, body: OrganizationPatch, conn: Conn, person: CurrentPerson):
     check_required(body, ("name",), creating=False)
-    update_organization(conn, org_id, body.model_dump(exclude_unset=True))
+    update_organization(conn, org_id, body.model_dump(exclude_unset=True), by=person.id)
     return organization_detail(conn, org_id)

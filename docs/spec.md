@@ -69,7 +69,7 @@ Roles and permissions (everyone can do everything); a sign-up page, a password r
 | [Stages and pipeline](specs/pipeline.md) | Stages and probabilities, the changes a move makes by itself, the pipeline board and its screen | R23–R32, R43, R44 |
 | [Deleting](specs/deleting.md) | The delete dialog, linked records and each choice | R33–R35 |
 | [Dashboard](specs/dashboard.md) | The range, the figures and charts, and the dashboard's screen | R36–R39 |
-| [Design](specs/design.md) | Formats, the color mode, the brand and design tokens, the shared layout, dialogs and toasts, accessibility, the mockup | R40, R41, R45 |
+| [Design](specs/design.md) | Formats, the theme, the brand and design tokens, the shared layout, dialogs and toasts, accessibility, the mockup | R40, R41, R45 |
 | [Data model](specs/data-model.md) | The tables and columns, and the rules for storing data | |
 | [API](specs/api.md) | The endpoints, errors, the host check and where the rules live | |
 | [Libraries](specs/libraries.md) | The libraries the frontend, backend and tests use | |

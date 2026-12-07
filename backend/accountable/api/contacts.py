@@ -7,7 +7,9 @@ from sqlalchemy import case, func, select
 
 from accountable import clock
 from accountable.api.common import Conn, Order, Page, PageSize, is_late, order_by, paged, ref, search_clause
+from accountable.auth.person import CurrentPerson
 from accountable.db import contacts, deals, organizations
+from accountable.people import people_for
 from accountable.records import create_contact, get_row, update_contact
 from accountable.rules.timeline import contact_timeline, iso_date, iso_time
 from accountable.schemas import ContactIn, ContactPatch, check_required
@@ -101,6 +103,7 @@ def contact_detail(conn, contact_id: int, deal_activity: bool = True) -> dict[st
         "organization": ref(org_row.id, org_row.name) if org_row else None,
         "created_at": iso_time(row["created_at"]),
         "updated_at": iso_time(row["updated_at"]),
+        **people_for(conn, row),
         "deals": [
             {
                 "id": d.id,
@@ -120,9 +123,9 @@ def contact_detail(conn, contact_id: int, deal_activity: bool = True) -> dict[st
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-def add_contact(body: ContactIn, conn: Conn):
+def add_contact(body: ContactIn, conn: Conn, person: CurrentPerson):
     check_required(body, ("name",), creating=True)
-    contact_id = create_contact(conn, **body.model_dump())
+    contact_id = create_contact(conn, **body.model_dump(), by=person.id)
     return contact_detail(conn, contact_id)
 
 
@@ -132,7 +135,7 @@ def read_contact(contact_id: int, conn: Conn, deal_activity: bool = True):
 
 
 @router.patch("/{contact_id}")
-def edit_contact(contact_id: int, body: ContactPatch, conn: Conn):
+def edit_contact(contact_id: int, body: ContactPatch, conn: Conn, person: CurrentPerson):
     check_required(body, ("name",), creating=False)
-    update_contact(conn, contact_id, body.model_dump(exclude_unset=True))
+    update_contact(conn, contact_id, body.model_dump(exclude_unset=True), by=person.id)
     return contact_detail(conn, contact_id)

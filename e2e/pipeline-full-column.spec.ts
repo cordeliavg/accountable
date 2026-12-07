@@ -3,11 +3,10 @@
  * "Show more" (Concern 5, amended). A card dropped just below the last one drawn
  * must stay on screen where it was dropped, not vanish behind "Show more".
  */
-import { test, expect, resetData } from "./fixtures";
+import { API, test, expect, resetData } from "./fixtures";
 import { card, cardNames, column, drag } from "./drag";
 import { CARDS_PER_STEP } from "../frontend/src/pages/pipeline/Board";
 
-const API = "http://127.0.0.1:8100";
 const EXTRA = 55;
 
 test.beforeAll(async ({ request }) => {
@@ -15,7 +14,12 @@ test.beforeAll(async ({ request }) => {
   const orgs = await (await request.get(`${API}/api/organizations?page_size=1`)).json();
   for (let i = 1; i <= EXTRA; i++) {
     const response = await request.post(`${API}/api/deals`, {
-      data: { name: `Bulk deal ${String(i).padStart(2, "0")}`, organization_id: orgs.items[0].id, value_cents: 100000, stage: "qualified" },
+      data: {
+        name: `Bulk deal ${String(i).padStart(2, "0")}`,
+        organization_id: orgs.items[0].id,
+        value_cents: 100000,
+        stage: "qualified",
+      },
     });
     expect(response.ok(), await response.text()).toBeTruthy();
   }
@@ -66,7 +70,9 @@ test("a card dropped below the last card drawn stays on screen, in that place", 
 
   // The server kept it in the same place: right after the card it was dropped below.
   await page.reload();
-  await column(page, "Qualified").getByRole("button", { name: /Show [0-9,]+ more/ }).click();
+  await column(page, "Qualified")
+    .getByRole("button", { name: /Show [0-9,]+ more/ })
+    .click();
   const after = await cardNames(column(page, "Qualified"));
   expect(after[after.indexOf(lastShown) + 1]).toBe("Fleet tracking pilot");
 });

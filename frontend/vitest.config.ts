@@ -3,6 +3,11 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+  // The tests give the app a fake sign-in client, so these are never used to reach anything.
+  define: {
+    __SUPABASE_URL__: JSON.stringify("http://localhost:54321"),
+    __SUPABASE_PUBLISHABLE_KEY__: JSON.stringify("sb_publishable_test"),
+  },
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],

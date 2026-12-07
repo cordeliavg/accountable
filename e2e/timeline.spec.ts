@@ -13,7 +13,9 @@ async function openDeal(page: import("@playwright/test").Page, name: string) {
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 }
 
-test("a note with a follow-up on a deal shows on the deal and on the contact, and the switch hides it", async ({ page }) => {
+test("a note with a follow-up on a deal shows on the deal and on the contact, and the switch hides it", async ({
+  page,
+}) => {
   await openDeal(page, "Loyalty program build");
   await page.getByRole("button", { name: "Log activity" }).click();
   const form = dialog(page, "Log activity");

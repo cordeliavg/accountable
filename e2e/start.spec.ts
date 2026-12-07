@@ -20,7 +20,9 @@ test("the app opens on the dashboard, with sample data in every section", async 
     await nav.getByRole("link", { name }).click();
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
     if (name === "Organizations" || name === "Contacts" || name === "Deals") {
-      await expect(page.getByRole("region", { name }).getByRole("table").locator("tbody tr")).toHaveCount(name === "Organizations" ? 16 : 25);
+      await expect(page.getByRole("region", { name }).getByRole("table").locator("tbody tr")).toHaveCount(
+        name === "Organizations" ? 16 : 25,
+      );
     }
     if (name === "Pipeline") {
       await expect(page.locator(".card").first()).toBeVisible();

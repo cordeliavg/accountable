@@ -24,6 +24,8 @@ export function deal(id: number, stage: StageKey, value: number, extra: Partial<
     position: id,
     created_at: "2026-11-01T10:00:00Z",
     updated_at: "2026-11-01T10:00:00Z",
+    created_by: null,
+    updated_by: null,
     ...extra,
   };
 }

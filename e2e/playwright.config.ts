@@ -3,12 +3,20 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-// The end-to-end tests start their own backend and frontend, on their own ports and
-// with their own database, so they never touch the user's running app or data.
+// The end-to-end tests start their own backend and frontend, on their own ports and with
+// their own database, signing in through the backend's stand-in for Supabase Auth (R55). Every
+// setting is set here, whatever the environment or .env holds, so they never touch the team's
+// data or Supabase (R5).
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const API_PORT = 8100;
 export const WEB_PORT = 5180;
 const DB_PATH = path.join(os.tmpdir(), "accountable-e2e", "accountable-e2e.db");
+const SETTINGS = {
+  DATABASE_URL: `sqlite:///${DB_PATH}`,
+  // The browser reaches the stand-in through the web server, as it reaches the API.
+  SUPABASE_URL: `http://127.0.0.1:${WEB_PORT}`,
+  SUPABASE_PUBLISHABLE_KEY: "sb_publishable_e2e",
+};
 
 export default defineConfig({
   testDir: ".",
@@ -21,7 +29,9 @@ export default defineConfig({
   timeout: 30_000,
   expect: { timeout: 5_000 },
   reporter: "list",
-  outputDir: path.join(ROOT, "test-results"),
+  // Outside the project: a failing test's call log can hold a stand-in token, and gitleaks
+  // scans the working tree. The path is printed with each failure.
+  outputDir: path.join(os.tmpdir(), "accountable-e2e", "results"),
   use: {
     baseURL: `http://127.0.0.1:${WEB_PORT}`,
     channel: "chrome",
@@ -37,8 +47,8 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 60_000,
       env: {
+        ...SETTINGS,
         ACCOUNTABLE_API_PORT: String(API_PORT),
-        ACCOUNTABLE_DB_PATH: DB_PATH,
         ACCOUNTABLE_TEST: "1",
         ACCOUNTABLE_LOG_LEVEL: "warning",
       },
@@ -54,6 +64,7 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 60_000,
       env: {
+        ...SETTINGS,
         ACCOUNTABLE_WEB_PORT: String(WEB_PORT),
         ACCOUNTABLE_API_PORT: String(API_PORT),
       },

@@ -4,11 +4,11 @@ from datetime import timedelta
 from typing import Any
 
 from fastapi import APIRouter
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, or_
 
 from accountable import clock
 from accountable.api.common import Conn
-from accountable.api.deals import DEAL_COLUMNS, DEAL_JOINS, deal_item
+from accountable.api.deals import deal_item, deal_query
 from accountable.db import deals
 from accountable.rules.stages import CLOSED_STAGES, OPEN_STAGES, STAGES
 
@@ -21,8 +21,7 @@ def read_pipeline(conn: Conn):
     today = clock.today()
     since = today - timedelta(days=CLOSED_WINDOW_DAYS)
     rows = conn.execute(
-        select(*DEAL_COLUMNS)
-        .select_from(DEAL_JOINS)
+        deal_query()
         .where(
             or_(
                 deals.c.stage.in_(OPEN_STAGES),

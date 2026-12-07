@@ -1,4 +1,10 @@
-/** A fetch wrapper that reads the API's error shape: {"error": {"code", "message", "fields"}}. */
+/**
+ * A fetch wrapper that reads the API's error shape: {"error": {"code", "message", "fields"}}.
+ *
+ * Every request carries the signed-in person's access token (R47) and the browser's time zone,
+ * so "today" is the person's own (R56). A 401 renews the session once and tries again; if that
+ * fails too, the session has ended and the sign-in screen opens.
+ */
 
 export class ApiError extends Error {
   status: number;
@@ -14,7 +20,35 @@ export class ApiError extends Error {
   }
 }
 
-const NETWORK_MESSAGE = "Can't reach the Accountable server. Check that npm run dev is still running.";
+export const NETWORK_MESSAGE = "Can't reach the Accountable server. Check your internet connection and try again.";
+
+/** How the client gets and renews the person's token; SessionProvider connects it. */
+export type SessionHooks = {
+  token(): string | undefined;
+  /** A renewed token, or undefined when the session can't be renewed. */
+  renew(): Promise<string | undefined>;
+  /** The session has ended for good. */
+  expire(): void;
+};
+
+const SIGNED_OUT: SessionHooks = { token: () => undefined, renew: async () => undefined, expire: () => {} };
+let session: SessionHooks = SIGNED_OUT;
+
+/** Connects the client to the session; returns a function that disconnects it. */
+export function connectSession(hooks: SessionHooks): () => void {
+  session = hooks;
+  return () => {
+    if (session === hooks) session = SIGNED_OUT;
+  };
+}
+
+export function browserTimeZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
@@ -29,12 +63,21 @@ export function queryString(params: Record<string, string | number | boolean | u
 
 type ErrorBody = { error?: { code?: string; message?: string; fields?: Record<string, string> } } | null;
 
-async function send(path: string, options: { method?: Method; body?: unknown }): Promise<Response> {
+function headersFor(token: string | undefined, hasBody: boolean): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (hasBody) headers["Content-Type"] = "application/json";
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const zone = browserTimeZone();
+  if (zone) headers["X-Time-Zone"] = zone;
+  return headers;
+}
+
+async function send(path: string, options: { method?: Method; body?: unknown }, token: string | undefined) {
   const hasBody = options.body !== undefined;
   try {
     return await fetch(path, {
       method: options.method ?? "GET",
-      headers: hasBody ? { "Content-Type": "application/json" } : undefined,
+      headers: headersFor(token, hasBody),
       body: hasBody ? JSON.stringify(options.body) : undefined,
     });
   } catch {
@@ -60,8 +103,19 @@ function errorFrom(status: number, data: unknown): ApiError {
   );
 }
 
+/** Sends the request, and on a 401 renews the session once and sends it again. */
+async function sendSignedIn(path: string, options: { method?: Method; body?: unknown }): Promise<Response> {
+  const response = await send(path, options, session.token());
+  if (response.status !== 401) return response;
+  const renewed = await session.renew();
+  if (!renewed) return response;
+  const retried = await send(path, options, renewed);
+  if (retried.status === 401) session.expire();
+  return retried;
+}
+
 export async function api<T>(path: string, options: { method?: Method; body?: unknown } = {}): Promise<T> {
-  const response = await send(path, options);
+  const response = await sendSignedIn(path, options);
   if (response.status === 204) return undefined as T;
   const data = await readJson(response);
   if (!response.ok) throw errorFrom(response.status, data);

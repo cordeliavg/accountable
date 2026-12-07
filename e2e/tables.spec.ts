@@ -39,7 +39,9 @@ test("organizations: add, search, sort, edit, and it lasts", async ({ page }) =>
   await toast(page, "Saved Zephyr Ópticas");
 
   await page.reload();
-  await expect(table(page, "Organizations").getByRole("row", { name: /Zephyr Ópticas/ })).toContainText("Optical retail");
+  await expect(table(page, "Organizations").getByRole("row", { name: /Zephyr Ópticas/ })).toContainText(
+    "Optical retail",
+  );
 });
 
 test("contacts: add, search through the organization, sort, edit, and it lasts", async ({ page }) => {
@@ -92,7 +94,9 @@ test("deals: add, search by organization and contact, sort, edit, and it lasts",
   await toast(page, "Added Aardvark rollout");
 
   await search(page, "Deals", "mexico");
-  await expectFirstColumn(page, "Deals", ["Aardvark rollout", "Booking site redesign", "Reservation system"], { sorted: true });
+  await expectFirstColumn(page, "Deals", ["Aardvark rollout", "Booking site redesign", "Reservation system"], {
+    sorted: true,
+  });
   await search(page, "Deals", "lucia");
   await expectFirstColumn(page, "Deals", ["Aardvark rollout", "Booking site redesign"], { sorted: true });
 

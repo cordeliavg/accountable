@@ -22,6 +22,10 @@ const entry = (id: number, extra: Partial<TimelineEntry> = {}): TimelineEntry =>
   contact: { id: 5, name: "Ana Lopez" },
   deal: null,
   occurred_at: "2026-11-01T10:00:00Z",
+  created_at: "2026-11-01T10:00:00Z",
+  updated_at: "2026-11-01T10:00:00Z",
+  created_by: null,
+  updated_by: null,
   follow_up_date: null,
   follow_up_done: false,
   ...extra,
@@ -54,6 +58,18 @@ describe("Timeline (R17-R19)", () => {
     expect(within(items[1]).queryByRole("link")).not.toBeInTheDocument();
     expect(within(items[2]).getByText("Status changed from Lead to Qualified")).toBeInTheDocument();
     expect(within(items[3]).getByRole("button", { name: "Delete email" })).toBeInTheDocument();
+  });
+
+  it("names who added each entry after its time, or Sample data (R49)", () => {
+    mockApi();
+    renderWithProviders(
+      <Timeline
+        entries={[entry(1, { created_by: { id: "ana-id", name: "Ana Ruiz" } }), entry(2, { created_by: null })]}
+      />,
+    );
+    const items = within(screen.getByRole("list", { name: "Timeline" })).getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent(/Nov 1, 2026, \d+:\d+ [AP]M · Ana Ruiz/);
+    expect(items[1]).toHaveTextContent(/· Sample data/);
   });
 
   it("leaves out the deal's name unless asked", () => {

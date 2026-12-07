@@ -244,8 +244,8 @@ export function useDeleteRecord(kind: RecordKind, id: number) {
 const SAVE_SETTINGS = ["save-settings"];
 
 /**
- * Saves one setting, showing it at once. The cached settings are merged, not replaced, so
- * saving the range keeps the color mode and the other way round. A failure puts it back.
+ * Saves one of the person's settings (R51), showing it at once. The cached settings are merged,
+ * not replaced, so saving the range keeps the theme and the other way round. A failure puts it back.
  * Saves go out one at a time, in order, and the settings are read again only after the last
  * one, so a quick second click is never overtaken by the first one's answer.
  */
@@ -275,6 +275,6 @@ function useSaveSetting<K extends keyof Settings>(key: K, failure: string) {
 }
 
 export const useSaveRange = () => useSaveSetting("dashboard_range", "Couldn't save the range");
-export const useSaveColorMode = () => useSaveSetting("color_mode", "Couldn't save the color mode");
+export const useSaveTheme = () => useSaveSetting("theme", "Couldn't save the theme");
 
 export type { DealRow };

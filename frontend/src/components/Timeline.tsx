@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
+import { addedByName } from "./AddedBy";
 import { Badge } from "./Badge";
 import { Dialog } from "./Dialog";
 import { Icon } from "./Icon";
@@ -69,7 +70,9 @@ export function Timeline({
                   {entryText(entry)}
                 </div>
                 <div className="when">
-                  <time dateTime={entry.occurred_at}>{formatDateTime(entry.occurred_at)}</time>
+                  <span>
+                    <time dateTime={entry.occurred_at}>{formatDateTime(entry.occurred_at)}</time> · {addedByName(entry)}
+                  </span>
                   {showDeal && entry.deal && !system ? (
                     <span>
                       on <Link to={`/deals/${entry.deal.id}`}>{entry.deal.name}</Link>

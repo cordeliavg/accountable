@@ -6,9 +6,12 @@
     "frontend"
   ],
   "scripts": {
-    "dev": "concurrently --kill-others --names api,web --prefix-colors cyan,green \"npm:dev:api\" \"npm:dev:web\"",
+    "dev": "node scripts/with-env.mjs --require-settings concurrently --kill-others --names api,web --prefix-colors cyan,green npm:dev:api npm:dev:web",
+    "dev:offline": "node scripts/dev-offline.mjs",
     "dev:api": "uv run --directory backend python -m accountable.serve",
     "dev:web": "npm run dev -w frontend",
+    "build": "node scripts/with-env.mjs --require-settings npm run build -w frontend",
+    "start": "node scripts/with-env.mjs --require-settings uv run --directory backend python -m accountable.serve",
     "test": "node scripts/test.mjs",
     "check": "node scripts/check.mjs",
     "check:quick": "node scripts/check.mjs --quick",
@@ -17,7 +20,7 @@
     "test:frontend": "npm run test -w frontend",
     "test:e2e": "playwright test -c e2e/playwright.config.ts",
     "typecheck": "npm run typecheck -w frontend",
-    "seed": "uv run --directory backend python -m accountable.seed",
+    "seed": "node scripts/with-env.mjs --require-settings uv run --directory backend python -m accountable.seed",
     "format:check:frontend": "prettier --check frontend",
     "format:check:backend": "uv run ruff format --check backend",
     "lint:frontend": "eslint frontend",

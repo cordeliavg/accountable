@@ -1,8 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { vi } from "vitest";
+import { SessionProvider } from "../auth/SessionProvider";
+import { setAuthClientForTests } from "../auth/supabase";
+import type { AuthSession } from "../auth/supabase";
+import { ANA, fakeAuth, sessionFor, type FakeAuth } from "./fakeAuth";
 
 export const STAGES = [
   { key: "new", name: "New", probability: 10, closed: false },
@@ -71,22 +75,56 @@ export function mockApi(...handlers: Handler[]) {
   return { calls, fetchMock };
 }
 
+/**
+ * The providers the app runs in: data, and a session with a fake sign-in client. `session` is
+ * who's signed in from the start (Ana by default, null for no one), or "kept" to read it from
+ * the fake, as the app reads the session the browser kept.
+ */
+export function Providers({
+  queryClient,
+  auth,
+  session = sessionFor(ANA),
+  children,
+}: {
+  queryClient: QueryClient;
+  auth: FakeAuth;
+  session?: AuthSession | null | "kept";
+  children: ReactNode;
+}) {
+  setAuthClientForTests(auth);
+  return (
+    <QueryClientProvider client={queryClient}>
+      <SessionProvider initial={session === "kept" ? undefined : session}>{children}</SessionProvider>
+    </QueryClientProvider>
+  );
+}
+
+export function newQueryClient() {
+  return new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+}
+
 export function renderWithProviders(
   ui: ReactElement,
-  { path = "/", route = "/" }: { path?: string; route?: string } = {},
+  {
+    path = "/",
+    route = "/",
+    auth = fakeAuth(),
+    session = sessionFor(ANA),
+  }: { path?: string; route?: string; auth?: FakeAuth; session?: AuthSession | null } = {},
 ) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const queryClient = newQueryClient();
   return {
     queryClient,
+    auth,
     ...render(
-      <QueryClientProvider client={queryClient}>
+      <Providers queryClient={queryClient} auth={auth} session={session}>
         <MemoryRouter initialEntries={[route]}>
           <Routes>
             <Route path={path} element={ui} />
             <Route path="*" element={<div data-testid="elsewhere" />} />
           </Routes>
         </MemoryRouter>
-      </QueryClientProvider>,
+      </Providers>,
     ),
   };
 }

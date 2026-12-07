@@ -17,6 +17,11 @@ A change that alters what the product does updates, in the same branch, every ar
 
 Update `docs/STATUS.md` when you finish a piece of work
 
+## Running
+
+- The settings live in `.env` (`DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`; see `.env.example`). `protect-env.mjs` keeps agents from editing it, and it must never be read out or committed.
+- `npm run dev` works on the team's real data in Supabase, as Render does. To try something out, use `npm run dev:offline` (http://localhost:5190, its own SQLite database with fresh sample data, and made-up people it prints when it starts). Don't run `npm run seed` or `npm start` against Supabase without the owner's say-so: both change the team's data.
+
 ## Checks
 
 - `npm run check` runs every check and fails if any of them fails: Prettier and ESLint (recommended TypeScript, React Hooks and accessibility rules) for the frontend, ruff format and ruff check for the backend, a cyclomatic complexity of at most 15 per function (ESLint `complexity`, ruff `C901`), tsc and ty, gitleaks over the git history and the working tree (the git-ignored `.env` is allowed), then `npm test` with at least 80% unit test coverage in pytest and Vitest.
@@ -35,12 +40,13 @@ Update `docs/STATUS.md` when you finish a piece of work
 Project subagents live in `.claude/agents/`. Claude Code loads them when a session starts, so restart it after adding or changing one.
 
 - **reviewer** (Sonnet): reviews a branch, a commit or a range against `docs/REVIEW.md` and reports its findings by severity: Important, Minor, Nits. It has Read and Bash, and its hook allows only commands that read (git diff, log, show, grep and the like). It never changes anything. Use it at Deploy.
-- **ui-check** (Sonnet): opens the running app (start `npm run dev` first) with the Playwright MCP server, screenshots each page in light and dark mode, checks it against the brand skill and `docs/spec.md`, and reports what's broken, off-brand or off-spec. Its screenshots go only in `.playwright-mcp/`, which git ignores. It doesn't change code or data.
+- **ui-check** (Sonnet): opens the running app offline (start `npm run dev:offline` first, never `npm run dev`) with the Playwright MCP server, signs in as one of the offline stand-in's made-up people, screenshots each page in light and dark mode, checks it against the brand skill and `docs/spec.md`, and reports what's broken, off-brand or off-spec. Its screenshots go only in `.playwright-mcp/`, which git ignores. It doesn't change code or data.
 
 ## Testing
 
 - `npm test` runs every test: pytest (backend), Vitest (frontend), then Playwright (end-to-end, in the installed Chrome). It runs all three even if one fails, prints a summary, and exits with 1 if any test failed.
 - Run `npm test` before you say a piece of work is finished, and fix failures until it passes. Report the real output.
-- It needs nothing else running: Playwright starts its own servers on ports 8100 and 5180 with their own database, so it works while `npm run dev` is open and never touches `data/accountable.db`.
+- It needs nothing else running: Playwright starts its own servers on ports 8100 and 5180 with their own SQLite database and the stand-in for Supabase Auth, so it works while `npm run dev` is open and never reaches Supabase.
+- No test reaches Supabase or the internet, whatever `.env` holds: the tests set every setting themselves, and test mode (`ACCOUNTABLE_TEST=1`) refuses any database that isn't SQLite.
 - One part at a time: `npm run test:backend`, `npm run test:frontend`, `npm run test:e2e`. `npm run typecheck` checks the TypeScript.
 - Don't leave `.only` in a test: Vitest and Playwright are set to fail on it.

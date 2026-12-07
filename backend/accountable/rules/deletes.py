@@ -16,7 +16,8 @@ Whatever the mode, these rules always hold:
 - an activity that still has its other link stays on that one (Concern 2);
 - an activity with no link left is deleted, and counted, so the dialog can say so;
 - a deal kept elsewhere whose main contact is deleted loses its main contact (Risk 16);
-- contacts and deals kept from a deleted organization get no organization (Concern 1).
+- contacts and deals kept from a deleted organization get no organization (Concern 1);
+- every row these rules change records the person whose delete it was as its last changer (R49).
 
 The caller runs `delete_record` inside one transaction, so a failure rolls it all back.
 """
@@ -29,7 +30,7 @@ from sqlalchemy.engine import Connection
 
 from accountable.db import activities, contacts, deals, organizations
 from accountable.errors import ValidationFailed
-from accountable.records import USER_ACTIVITY_KINDS, get_row
+from accountable.records import USER_ACTIVITY_KINDS, changed, get_row
 
 Kind = Literal["organization", "contact", "deal"]
 Mode = Literal["all", "only", "some"]
@@ -200,7 +201,9 @@ def preview(conn: Connection, kind: Kind, record_id: int, mode: Mode, delete_ids
     return _summary(kind, record_id, _plan(conn, kind, record_id, mode, delete_ids))
 
 
-def delete_record(conn: Connection, kind: Kind, record_id: int, mode: Mode, delete_ids=None) -> dict[str, Any]:
+def delete_record(
+    conn: Connection, kind: Kind, record_id: int, mode: Mode, delete_ids=None, *, by: str | None
+) -> dict[str, Any]:
     """Carries out the choice. Run it inside one transaction."""
     row = get_row(conn, TABLES[kind], record_id, LABELS[kind])
     plan = _plan(conn, kind, record_id, mode, delete_ids)
@@ -216,24 +219,26 @@ def delete_record(conn: Connection, kind: Kind, record_id: int, mode: Mode, dele
     )
     for activity_id, contact_id, deal_id in plan.unlinked_activities:
         conn.execute(
-            update(activities).where(activities.c.id == activity_id).values(contact_id=contact_id, deal_id=deal_id)
+            update(activities)
+            .where(activities.c.id == activity_id)
+            .values(contact_id=contact_id, deal_id=deal_id, **changed(by))
         )
     if plan.contacts:
         conn.execute(
             update(deals)
             .where(deals.c.main_contact_id.in_(plan.contacts), deals.c.id.not_in(plan.deals))
-            .values(main_contact_id=None)
+            .values(main_contact_id=None, **changed(by))
         )
     if plan.organizations:
         conn.execute(
             update(contacts)
             .where(contacts.c.organization_id.in_(plan.organizations), contacts.c.id.not_in(plan.contacts))
-            .values(organization_id=None)
+            .values(organization_id=None, **changed(by))
         )
         conn.execute(
             update(deals)
             .where(deals.c.organization_id.in_(plan.organizations), deals.c.id.not_in(plan.deals))
-            .values(organization_id=None)
+            .values(organization_id=None, **changed(by))
         )
     if plan.deals:
         conn.execute(delete(deals).where(deals.c.id.in_(plan.deals)))

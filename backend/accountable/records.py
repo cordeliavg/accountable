@@ -1,7 +1,8 @@
 """Creating and changing organizations, contacts and activities.
 
 Deals live in rules/stages.py, because every change to a deal's stage has rules.
-Each function takes a connection inside a transaction.
+Each function takes a connection inside a transaction, and `by`, the id of the person whose
+save it is, or None for the sample data. Every row it adds or changes records them (R49).
 """
 
 from datetime import date, datetime
@@ -19,6 +20,17 @@ ORG_FIELDS = ("name", "website", "industry", "notes")
 CONTACT_FIELDS = ("name", "email", "phone", "job_title", "organization_id", "status")
 ACTIVITY_FIELDS = ("kind", "description", "occurred_at", "follow_up_date", "follow_up_done")
 USER_ACTIVITY_KINDS = ("note", "call", "email")
+
+
+def added(by: str | None) -> dict[str, Any]:
+    """The columns a new row gets: when it was added, and by whom (R49)."""
+    now = clock.now()
+    return {"created_at": now, "updated_at": now, "created_by": by, "updated_by": by}
+
+
+def changed(by: str | None) -> dict[str, Any]:
+    """The columns a change sets: when, and by whom, including changes a rule makes (R49)."""
+    return {"updated_at": clock.now(), "updated_by": by}
 
 
 def get_row(conn: Connection, table, record_id: int, label: str):
@@ -56,18 +68,17 @@ def _org_derived(values: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def create_organization(conn: Connection, **fields: Any) -> int:
+def create_organization(conn: Connection, *, by: str | None, **fields: Any) -> int:
     values = {k: fields.get(k) for k in ORG_FIELDS}
-    now = clock.now()
-    values.update(_org_derived(values), created_at=now, updated_at=now)
+    values.update(_org_derived(values), **added(by))
     return insert_one(conn, organizations.insert().values(**values))
 
 
-def update_organization(conn: Connection, org_id: int, changes: dict[str, Any]) -> None:
+def update_organization(conn: Connection, org_id: int, changes: dict[str, Any], *, by: str | None) -> None:
     row = get_row(conn, organizations, org_id, "organization")
     values = {k: changes[k] for k in ORG_FIELDS if k in changes}
     merged = {**{k: row[k] for k in ORG_FIELDS}, **values}
-    values.update(_org_derived(merged), updated_at=clock.now())
+    values.update(_org_derived(merged), **changed(by))
     conn.execute(organizations.update().where(organizations.c.id == org_id).values(**values))
 
 
@@ -83,16 +94,15 @@ def _contact_derived(values: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def create_contact(conn: Connection, **fields: Any) -> int:
+def create_contact(conn: Connection, *, by: str | None, **fields: Any) -> int:
     values = {k: fields.get(k) for k in CONTACT_FIELDS}
     values["status"] = values["status"] or "lead"
     require_organization(conn, values["organization_id"])
-    now = clock.now()
-    values.update(_contact_derived(values), created_at=now, updated_at=now)
+    values.update(_contact_derived(values), **added(by))
     return insert_one(conn, contacts.insert().values(**values))
 
 
-def update_contact(conn: Connection, contact_id: int, changes: dict[str, Any]) -> None:
+def update_contact(conn: Connection, contact_id: int, changes: dict[str, Any], *, by: str | None) -> None:
     row = get_row(conn, contacts, contact_id, "contact")
     values = {k: changes[k] for k in CONTACT_FIELDS if k in changes}
     if "organization_id" in values:
@@ -100,10 +110,10 @@ def update_contact(conn: Connection, contact_id: int, changes: dict[str, Any]) -
     if "status" in values and values["status"] is None:
         values.pop("status")
     merged = {**{k: row[k] for k in CONTACT_FIELDS}, **values}
-    values.update(_contact_derived(merged), updated_at=clock.now())
+    values.update(_contact_derived(merged), **changed(by))
     conn.execute(contacts.update().where(contacts.c.id == contact_id).values(**values))
     if merged["status"] != row["status"]:
-        add_status_change(conn, contact_id, row["status"], merged["status"])
+        add_status_change(conn, contact_id, row["status"], merged["status"], by=by)
 
 
 def add_status_change(
@@ -113,15 +123,18 @@ def add_status_change(
     to_status: str,
     deal_id: int | None = None,
     deal_name: str | None = None,
+    *,
+    by: str | None,
 ) -> None:
-    """A status-change entry on the contact's timeline, stored as data (R41)."""
+    """A status-change entry on the contact's timeline, stored as data (R41), added by the
+    person whose save caused it (R49)."""
     details: dict[str, Any] = {"from": from_status, "to": to_status}
     if deal_id is not None:
         details.update(deal_id=deal_id, deal_name=deal_name)
-    now = clock.now()
+    stamp = added(by)
     conn.execute(
         activities.insert().values(
-            kind="status_change", details=details, contact_id=contact_id, occurred_at=now, created_at=now
+            kind="status_change", details=details, contact_id=contact_id, occurred_at=stamp["created_at"], **stamp
         )
     )
 
@@ -140,6 +153,7 @@ def create_activity(
     follow_up_date: date | None = None,
     follow_up_done: bool = False,
     also_on_contact: bool = True,
+    by: str | None,
 ) -> int:
     """Logs a note, call or email.
 
@@ -157,7 +171,7 @@ def create_activity(
             contact_id = deal.main_contact_id
     if contact_id is None and deal_id is None:
         raise ValidationFailed({"contact_id": "Choose a contact or a deal"})
-    now = clock.now()
+    stamp = added(by)
     return insert_one(
         conn,
         activities.insert().values(
@@ -165,10 +179,10 @@ def create_activity(
             description=description,
             contact_id=contact_id,
             deal_id=deal_id,
-            occurred_at=clock.to_utc(occurred_at) or now,
+            occurred_at=clock.to_utc(occurred_at) or stamp["created_at"],
             follow_up_date=follow_up_date,
             follow_up_done=follow_up_done,
-            created_at=now,
+            **stamp,
         ),
     )
 
@@ -180,7 +194,7 @@ def _user_activity(conn: Connection, activity_id: int):
     return row
 
 
-def update_activity(conn: Connection, activity_id: int, changes: dict[str, Any]) -> None:
+def update_activity(conn: Connection, activity_id: int, changes: dict[str, Any], *, by: str | None) -> None:
     _user_activity(conn, activity_id)
     values = {k: changes[k] for k in ACTIVITY_FIELDS if k in changes}
     if "kind" in values and values["kind"] not in USER_ACTIVITY_KINDS:
@@ -194,7 +208,7 @@ def update_activity(conn: Connection, activity_id: int, changes: dict[str, Any])
         else:
             values["occurred_at"] = clock.to_utc(values["occurred_at"])
     if values:
-        conn.execute(activities.update().where(activities.c.id == activity_id).values(**values))
+        conn.execute(activities.update().where(activities.c.id == activity_id).values(**values, **changed(by)))
 
 
 def delete_activity(conn: Connection, activity_id: int) -> None:

@@ -1,7 +1,8 @@
-"""Empties every table and loads the sample data, in one transaction.
+"""Empties the record tables and loads the sample data, in one transaction.
 
-It never deletes the database file, so it works while the app has it open, on every
-system (Risk 12). Used by first start, `npm run seed` and the tests.
+People and their settings are kept (R4, R51), and the sample rows have no person: they
+show "Sample data" (R49). It never deletes a SQLite database file, so it works while the
+app has it open, on every system (Risk 12). Used by first start, `npm run seed` and the tests.
 """
 
 from collections import Counter
@@ -11,7 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.engine import Connection
 
 from accountable import clock
-from accountable.db import activities, contacts, deals, insert_one, organizations, settings
+from accountable.db import activities, contacts, deals, insert_one, organizations
 from accountable.search import fold, search_text
 from accountable.seed.sample_data import (
     CLOSED_DEALS,
@@ -36,7 +37,7 @@ def _between(start: date, end: date, fraction: float) -> date:
 
 
 def load_sample_data(conn: Connection, today: date | None = None, now: datetime | None = None) -> dict[str, int]:
-    for table in (activities, deals, contacts, settings, organizations):
+    for table in (activities, deals, contacts, organizations):
         conn.execute(table.delete())
     _Loader(conn, today or clock.today(), now or clock.now()).load()
     return counts(conn)
@@ -147,6 +148,7 @@ class _Loader:
                     deal_id=deal_id,
                     occurred_at=at(when, 17 + k % 3, self.now),
                     created_at=at(when, 17 + k % 3, self.now),
+                    updated_at=at(when, 17 + k % 3, self.now),
                 )
             )
 
@@ -183,6 +185,7 @@ class _Loader:
                     contact_id=self.contact_ids[contact_key],
                     occurred_at=moment,
                     created_at=moment,
+                    updated_at=moment,
                 )
             )
 
@@ -199,6 +202,7 @@ class _Loader:
                 follow_up_date=follow_up,
                 follow_up_done=done,
                 created_at=occurred,
+                updated_at=occurred,
             )
         )
 

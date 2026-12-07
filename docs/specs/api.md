@@ -4,9 +4,9 @@ Part of the [Accountable spec](../spec.md). The endpoints, their errors, and whe
 
 The API is JSON under `/api`. During development the Vite server forwards `/api` to FastAPI; the built app serves the API and the frontend from one server (R54).
 
-Every route but `/api/health` needs a signed-in person (R47). Each request carries `Authorization: Bearer <token>`, and `X-Time-Zone` with the browser's time zone, such as `America/Mexico_City` (R56). A request with no valid token gets a 401 with the code `not_signed_in` and no data.
+Every route but `/api/health` needs a signed-in person (R47). Each request carries `Authorization: Bearer <token>`, and `X-Time-Zone` with the browser's time zone, such as `America/Mexico_City` (R56). A request with no valid token gets a 401 with the code `not_signed_in` and no data. If the project's public keys can't be fetched from Supabase, so no token can be checked, the answer is a 503 with the code `sign_in_unavailable` and the message "Couldn't check your sign-in with Supabase. Try again in a moment."
 
-Errors come back as `{"error": {"code", "message", "fields"}}`, and the frontend shows each message beside the field it names. Lists answer `{items, total, page, page_size}`, 25 per page by default and at most 100. Organizations, contacts, deals and activities come with `created_at`, `updated_at`, and `created_by` and `updated_by` as `{id, name}`, where `name` is the display name or the email, or `null` for the sample data (R49).
+Errors come back as `{"error": {"code", "message", "fields"}}`, and the frontend shows each message beside the field it names. Lists answer `{items, total, page, page_size}`, 25 per page by default and at most 100. An organization's or a contact's own answer, every deal (in its own answer, in lists and on the board) and every timeline entry and activity come with `created_at`, `updated_at`, and `created_by` and `updated_by` as `{id, name}`, where `name` is the display name or the email, or `null` for the sample data (R49). The rows of the organization and contact lists don't.
 
 | Method and path | Purpose |
 |---|---|
@@ -21,10 +21,10 @@ Errors come back as `{"error": {"code", "message", "fields"}}`, and the frontend
 | `GET /api/dashboard?range=3m\|6m\|12m\|ytd` | every dashboard figure in one call; a figure that can't be worked out is `null` |
 | `GET/PUT /api/settings` | the signed-in person's dashboard range and theme (R51). A PUT changes only the settings it is sent, refuses a body with neither, and answers with both. |
 | `GET /api/me` | the signed-in person: `id`, `email`, `display_name` |
-| `GET /api/search?q=` | the top-bar search (R52): `{organizations, contacts, deals}`, each `{items, total}`, with at most 5 items sorted by name |
+| `GET /api/search?q=` | the top-bar search (R52): `{organizations, contacts, deals}`, each `{items, total}`, with at most 5 items sorted by name. Organizations have `id`, `name`, `industry`; contacts `id`, `name`, `organization`; deals `id`, `name`, `stage`, `organization`. An empty `q` finds nothing. |
 | `GET /api/stages` | each stage's key, name, default probability and whether it's closed |
 | `GET /api/health` | a health check, open to anyone, answering only `{"ok": true}` |
-| `POST /api/test/reset` | puts the sample data back. It exists only when `ACCOUNTABLE_TEST=1`. |
+| `POST /api/test/reset` | puts the sample data back, and everyone's settings, so a test's theme or range never carries into the next test file. It exists only when `ACCOUNTABLE_TEST=1`. |
 | `/auth/v1/…` | the stand-in for Supabase Auth (R55), at the paths Supabase Auth uses. It exists only when `ACCOUNTABLE_TEST=1`. |
 
 The API answers only requests made to `127.0.0.1` or `localhost`, on any port, and on Render to the service's own `onrender.com` name (`RENDER_EXTERNAL_HOSTNAME`, R54). Any other name in the `Host` header gets a 400 with the code `invalid_host` and no data, so a page on another site can't reach the API by pointing its own domain at this computer (DNS rebinding). Vite's dev server refuses other names too.

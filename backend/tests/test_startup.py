@@ -11,18 +11,16 @@ from pathlib import Path
 import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
-from conftest import LOCAL
-from fastapi.testclient import TestClient
+from conftest import SUPABASE_URL, settings_for, signed_in_client, sqlite_url
 
-from accountable.config import HOST, ROOT, Settings
+from accountable.config import HOST, ROOT
 from accountable.db import make_engine, metadata
-from accountable.main import create_app
 
 BACKEND = Path(__file__).resolve().parents[1]
 
 
 def start(path):
-    return TestClient(create_app(Settings(db_path=path, api_port=0, test_mode=False)), base_url=LOCAL)
+    return signed_in_client(settings_for(path))
 
 
 def test_a_new_database_is_created_and_filled_on_first_start(tmp_path):
@@ -50,14 +48,14 @@ def test_a_change_is_still_there_after_a_restart(tmp_path):
     with start(path) as client:
         deal = client.get("/api/deals", params={"q": "fleet tracking"}).json()["items"][0]
         client.patch(f"/api/deals/{deal['id']}", json={"name": "Fleet tracking, renamed"})
-        client.put("/api/settings", json={"dashboard_range": "ytd", "color_mode": "dark"})
+        client.put("/api/settings", json={"dashboard_range": "ytd", "theme": "dark"})
     with start(path) as client:
         assert client.get(f"/api/deals/{deal['id']}").json()["name"] == "Fleet tracking, renamed"
-        assert client.get("/api/settings").json() == {"dashboard_range": "ytd", "color_mode": "dark"}
+        assert client.get("/api/settings").json() == {"dashboard_range": "ytd", "theme": "dark"}
 
 
 def test_the_migration_matches_the_tables_in_code(db_path):
-    engine = make_engine(db_path)
+    engine = make_engine(sqlite_url(db_path))
     with engine.connect() as conn:
         diff = compare_metadata(MigrationContext.configure(conn), metadata)
     engine.dispose()
@@ -93,7 +91,14 @@ def _free_port():
 
 def test_the_running_api_cant_be_reached_from_the_network(tmp_path):
     port = _free_port()
-    env = {**os.environ, "ACCOUNTABLE_API_PORT": str(port), "ACCOUNTABLE_DB_PATH": str(tmp_path / "a.db")}
+    env = {
+        **os.environ,
+        "ACCOUNTABLE_API_PORT": str(port),
+        "DATABASE_URL": sqlite_url(tmp_path / "a.db"),
+        "SUPABASE_URL": SUPABASE_URL,
+        "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_test",
+    }
+    env.pop("RENDER", None)
     server = subprocess.Popen(
         [sys.executable, "-m", "accountable.serve"],
         cwd=BACKEND,

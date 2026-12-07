@@ -1,23 +1,26 @@
 """The FastAPI app.
 
-On start it creates or migrates the database, and loads the sample data when the
-database is new (R2). Every error comes back as {"error": {"code", "message", "fields"}}.
+On start it migrates the database, and loads the sample data when the migrations created
+the tables from nothing (R2). It serves the API under /api and, once built, the frontend
+from the same server (R54). Every error comes back as {"error": {"code", "message", "fields"}}.
 """
 
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from accountable import clock
 from accountable.api import mount
 from accountable.config import Settings, get_settings
-from accountable.db import make_engine
-from accountable.errors import AppError
+from accountable.db import make_engine, write_transaction
+from accountable.errors import AppError, NotFound
 from accountable.migrate import upgrade
 from accountable.schemas import field_errors
 from accountable.seed.load import load_sample_data
@@ -42,22 +45,21 @@ def host_name(header: str) -> str:
 
 
 class LocalHostsOnly:
-    """Answers only requests made to this computer's own names (Risk 20).
+    """Answers only requests made to this computer's own names, or on Render to the service's
+    own onrender.com name (Risk 20, R54).
 
-    There's no sign-in, so a page on another site must not reach the data by pointing
-    its own domain at 127.0.0.1 (DNS rebinding). The browser sends the name it used in
-    the Host header, and Vite's proxy passes it on unchanged.
+    A page on another site must not reach the API by pointing its own domain at this
+    computer (DNS rebinding). The browser sends the name it used in the Host header, and
+    Vite's proxy passes it on unchanged.
     """
 
-    def __init__(self, app: ASGIApp, web_port: int = 5173) -> None:
+    def __init__(self, app: ASGIApp, web_port: int = 5173, render_host: str | None = None) -> None:
         self.app = app
+        self.hosts = LOCAL_HOSTS | ({render_host.lower()} if render_host else set())
         self.message = f"Accountable only answers on this computer. Open it at http://localhost:{web_port}."
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if (
-            scope["type"] in ("http", "websocket")
-            and host_name(Headers(scope=scope).get("host", "")) not in LOCAL_HOSTS
-        ):
+        if scope["type"] in ("http", "websocket") and host_name(Headers(scope=scope).get("host", "")) not in self.hosts:
             response = JSONResponse(
                 error_body("invalid_host", self.message),
                 status_code=400,
@@ -67,32 +69,69 @@ class LocalHostsOnly:
         await self.app(scope, receive, send)
 
 
+class RequestTimeZone:
+    """Works out "today" in the time zone the browser sends in X-Time-Zone (R56)."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        with clock.time_zone(Headers(scope=scope).get("x-time-zone")):
+            await self.app(scope, receive, send)
+
+
+# Paths the built frontend never answers, so an unknown one gets the API's 404.
+BACKEND_PREFIXES = ("api", "auth")
+
+
+def serve_frontend(app: FastAPI, dist: Path) -> None:
+    """Serves the built frontend: a file as itself, and any other path the app's index.html,
+    so a page's address works when it's opened directly (R54)."""
+    root = dist.resolve()
+    index = root / "index.html"
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def frontend(path: str):
+        if path.split("/", 1)[0] in BACKEND_PREFIXES:
+            raise NotFound("Not found")
+        file = (root / path).resolve()
+        if path and file.is_file() and file.is_relative_to(root):
+            return FileResponse(file)
+        # index.html names the current build's files, so it's never kept from an older one.
+        return FileResponse(index, headers={"Cache-Control": "no-cache"})
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        path = settings.db_path
-        is_new = not path.exists() or path.stat().st_size == 0
-        engine = make_engine(path)
-        upgrade(engine)
-        if is_new:
-            with engine.begin() as conn:
+        engine = make_engine(settings.database_url)
+        if upgrade(engine):
+            # No one's request asks for this, so the sample data counts from the computer's today.
+            with write_transaction(engine) as conn, clock.zone(clock.computer_zone()):
                 load_sample_data(conn)
-            log.info("Created %s with the sample data", path)
+            log.info("Created the tables, with the sample data")
         app.state.engine = engine
         yield
         engine.dispose()
 
     app = FastAPI(title="Accountable", lifespan=lifespan)
     app.state.settings = settings
-    app.add_middleware(LocalHostsOnly, web_port=settings.web_port)
+    app.add_middleware(RequestTimeZone)
+    app.add_middleware(LocalHostsOnly, web_port=settings.web_port, render_host=settings.render_host)
 
     @app.get("/api/health")
     def health() -> dict:
-        return {"status": "ok"}
+        """Open to anyone, so Render can check the service, and it says nothing else (R47)."""
+        return {"ok": True}
 
-    mount(app, settings.test_mode)
+    mount(app, settings)
+    if settings.frontend_dist is not None and (settings.frontend_dist / "index.html").is_file():
+        serve_frontend(app, settings.frontend_dist)
 
     @app.exception_handler(AppError)
     async def _app_error(_request: Request, exc: AppError):
@@ -119,6 +158,3 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     return app
-
-
-app = create_app()

@@ -14,25 +14,25 @@ def _column(conn, stage, count):
 
 def test_drop_between_two_cards(conn):
     a, b, c = _column(conn, "new", 3)
-    stages.move_deal(conn, c, "new", before_id=a, after_id=b)
+    stages.move_deal(conn, c, "new", before_id=a, after_id=b, by=None)
     assert column_ids(conn, "new") == [a, c, b]
 
 
 def test_drop_at_the_top(conn):
     a, b, c = _column(conn, "new", 3)
-    stages.move_deal(conn, c, "new", before_id=None, after_id=a)
+    stages.move_deal(conn, c, "new", before_id=None, after_id=a, by=None)
     assert column_ids(conn, "new") == [c, a, b]
 
 
 def test_drop_at_the_bottom(conn):
     a, b, c = _column(conn, "new", 3)
-    stages.move_deal(conn, a, "new", before_id=c, after_id=None)
+    stages.move_deal(conn, a, "new", before_id=c, after_id=None, by=None)
     assert column_ids(conn, "new") == [b, c, a]
 
 
 def test_drop_into_an_empty_column(conn):
     [a] = _column(conn, "new", 1)
-    stages.move_deal(conn, a, "proposal")
+    stages.move_deal(conn, a, "proposal", by=None)
     assert column_ids(conn, "proposal") == [a]
     assert column_ids(conn, "new") == []
 
@@ -40,7 +40,7 @@ def test_drop_into_an_empty_column(conn):
 def test_move_to_another_column_at_a_given_place(conn):
     x, y = _column(conn, "qualified", 2)
     [moving] = _column(conn, "new", 1)
-    stages.move_deal(conn, moving, "qualified", before_id=x, after_id=y)
+    stages.move_deal(conn, moving, "qualified", before_id=x, after_id=y, by=None)
     assert column_ids(conn, "qualified") == [x, moving, y]
     assert deal(conn, moving)["stage"] == "qualified"
 
@@ -57,7 +57,7 @@ def test_sixty_drops_into_one_spot_keep_their_order(conn, monkeypatch):
     # Each new card is dropped just below `a`, so the newest sits nearest the top.
     for i in range(60):
         new_id = make_deal(conn, name=f"drop {i}", organization_id=org, stage="new")
-        stages.move_deal(conn, new_id, "proposal", before_id=a, after_id=None)
+        stages.move_deal(conn, new_id, "proposal", before_id=a, after_id=None, by=None)
         expected_middle.insert(0, new_id)
     assert column_ids(conn, "proposal") == [a, *expected_middle, b]
     positions = [deal(conn, i)["position"] for i in column_ids(conn, "proposal")]
@@ -73,4 +73,4 @@ def test_a_card_must_drop_next_to_a_card_in_that_column(conn):
     a, _ = _column(conn, "new", 2)
     [other] = _column(conn, "lost", 1)
     with pytest.raises(ValidationFailed):
-        stages.move_deal(conn, a, "new", before_id=other)
+        stages.move_deal(conn, a, "new", before_id=other, by=None)

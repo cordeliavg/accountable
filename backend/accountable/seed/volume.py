@@ -3,9 +3,11 @@
 
     uv run --directory backend python -m accountable.seed.volume [path]
 
-The default path is data/volume.db. It refuses to write to the user's database.
+The default path is data/volume.db. It writes only to a SQLite file of its own: never to
+DATABASE_URL, and never to data/accountable.db, the database from before Supabase.
 """
 
+import os
 import random
 import sys
 from datetime import date, datetime, timedelta
@@ -15,8 +17,8 @@ from typing import Any
 from sqlalchemy.engine import Connection
 
 from accountable import clock
-from accountable.config import DEFAULT_DB_PATH, ROOT, get_settings
-from accountable.db import activities, contacts, deals, make_engine, organizations, settings
+from accountable.config import ROOT, is_sqlite, sqlite_path
+from accountable.db import activities, contacts, deals, make_engine, organizations
 from accountable.migrate import upgrade
 from accountable.search import fold, search_text
 
@@ -95,21 +97,32 @@ LAST = [
 ]
 
 
+# The single-user database from before Supabase, kept on disk as it was.
+OLD_LOCAL_DB = ROOT / "data" / "accountable.db"
+
+
 class RefusedPath(ValueError):
     pass
 
 
+def protected_paths() -> set[Path]:
+    protected = {OLD_LOCAL_DB.resolve()}
+    url = os.environ.get("DATABASE_URL", "")
+    if is_sqlite(url):
+        protected.add(sqlite_path(url).resolve())
+    return protected
+
+
 def check_path(path: Path) -> Path:
     resolved = path.resolve()
-    protected = {DEFAULT_DB_PATH.resolve(), get_settings().db_path.resolve()}
-    if resolved in protected:
+    if resolved in protected_paths():
         raise RefusedPath(f"Refusing to fill {resolved}: that's the app's own database. Choose another file.")
     return resolved
 
 
 def fill(conn: Connection, today: date, now: datetime, seed: int = 42) -> None:
     rng = random.Random(seed)
-    for table in (activities, deals, contacts, settings, organizations):
+    for table in (activities, deals, contacts, organizations):
         conn.execute(table.delete())
 
     org_rows = []
@@ -193,6 +206,7 @@ def fill(conn: Connection, today: date, now: datetime, seed: int = 42) -> None:
                 "follow_up_date": follow,
                 "follow_up_done": bool(follow and i % 20 == 0),
                 "created_at": occurred,
+                "updated_at": occurred,
             }
         )
     for row in deal_rows:
@@ -209,6 +223,7 @@ def fill(conn: Connection, today: date, now: datetime, seed: int = 42) -> None:
                     "follow_up_date": None,
                     "follow_up_done": False,
                     "created_at": moment,
+                    "updated_at": moment,
                 }
             )
     conn.execute(activities.insert(), activity_rows)
@@ -216,7 +231,7 @@ def fill(conn: Connection, today: date, now: datetime, seed: int = 42) -> None:
 
 def build(path: Path) -> Path:
     path = check_path(path)
-    engine = make_engine(path)
+    engine = make_engine(f"sqlite:///{path}")
     upgrade(engine)
     with engine.begin() as conn:
         fill(conn, clock.today(), clock.now())

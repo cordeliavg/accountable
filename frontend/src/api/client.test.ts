@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, api, errorMessage, queryString } from "./client";
+import { ApiError, api, connectSession, errorMessage, queryString, type SessionHooks } from "./client";
 
 function respond(status: number, body: unknown) {
   vi.stubGlobal(
@@ -68,9 +68,64 @@ describe("api client", () => {
     await api("/api/activities/1", { method: "PATCH", body: { follow_up_done: true } });
     expect(fetchMock).toHaveBeenCalledWith("/api/activities/1", {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: expect.objectContaining({ "Content-Type": "application/json" }),
       body: '{"follow_up_done":true}',
     });
     expect(queryString({ q: "méxico", page: 2, empty: "", none: undefined })).toBe("?q=m%C3%A9xico&page=2");
+  });
+
+  describe("signed in (R47, R56)", () => {
+    let disconnect: () => void = () => {};
+    afterEach(() => disconnect());
+
+    function hooks(overrides: Partial<SessionHooks> = {}) {
+      const session: SessionHooks = { token: () => "token-1", renew: vi.fn(async () => "token-2"), expire: vi.fn() };
+      Object.assign(session, overrides);
+      disconnect = connectSession(session);
+      return session;
+    }
+
+    function answers(...statuses: number[]) {
+      const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: statuses.shift() }));
+      vi.stubGlobal("fetch", fetchMock);
+      return fetchMock;
+    }
+
+    const sentHeaders = (fetchMock: ReturnType<typeof answers>, call: number) =>
+      (fetchMock.mock.calls[call] as unknown as [string, RequestInit])[1].headers as Record<string, string>;
+
+    it("sends the person's token and the browser's time zone", async () => {
+      hooks();
+      const fetchMock = answers(200);
+      await api("/api/deals");
+      const headers = sentHeaders(fetchMock, 0);
+      expect(headers.Authorization).toBe("Bearer token-1");
+      expect(headers["X-Time-Zone"]).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    });
+
+    it("renews the session once after a 401 and sends the request again", async () => {
+      const session = hooks();
+      const fetchMock = answers(401, 200);
+      await expect(api("/api/deals")).resolves.toEqual({ ok: true });
+      expect(session.renew).toHaveBeenCalledTimes(1);
+      expect(sentHeaders(fetchMock, 1).Authorization).toBe("Bearer token-2");
+      expect(session.expire).not.toHaveBeenCalled();
+    });
+
+    it("ends the session when the renewed token is refused too", async () => {
+      const session = hooks();
+      answers(401, 401);
+      const error = await failure(api("/api/deals"));
+      expect(error.status).toBe(401);
+      expect(session.renew).toHaveBeenCalledTimes(1);
+      expect(session.expire).toHaveBeenCalledTimes(1);
+    });
+
+    it("gives up without sending again when the session can't be renewed", async () => {
+      hooks({ renew: vi.fn(async () => undefined) });
+      const fetchMock = answers(401);
+      expect((await failure(api("/api/deals"))).status).toBe(401);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
   });
 });

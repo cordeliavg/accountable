@@ -1,7 +1,9 @@
 """Shared test setup.
 
-Every test gets a new database built through the Alembic migration (copied from one
-template, for speed), a fixed clock, and small builders for records.
+Every test gets a new SQLite database built through the Alembic migrations (copied from one
+template, for speed), a fixed clock, small builders for records, and an API client signed in
+as Ana through the sign-in stand-in. Settings are always set here, never read from the
+environment or .env, so no test reaches Supabase (R5).
 """
 
 import shutil
@@ -10,6 +12,7 @@ from datetime import date, datetime
 import pytest
 
 from accountable import clock, records
+from accountable.auth.standin import ANA
 from accountable.db import make_engine
 from accountable.migrate import upgrade
 from accountable.rules import stages
@@ -18,12 +21,35 @@ TODAY = date(2026, 12, 2)  # a Wednesday
 # Test clients call the API as the browser does, by this computer's own address.
 LOCAL = "http://127.0.0.1"
 NOW = datetime(2026, 12, 2, 15, 0, 0)  # UTC
+# A made-up Supabase project for the settings; nothing ever connects to it.
+SUPABASE_URL = "https://testproject.supabase.co"
+
+
+def sqlite_url(path) -> str:
+    return f"sqlite:///{path}"
+
+
+def settings_for(db_path, **changes):
+    """Settings for an app on this test's database, in test mode unless `changes` says otherwise."""
+    from dataclasses import replace
+
+    from accountable.config import Settings
+
+    settings = Settings(
+        database_url=sqlite_url(db_path),
+        supabase_url=SUPABASE_URL,
+        supabase_publishable_key="sb_publishable_test",
+        api_port=0,
+        test_mode=changes.pop("test_mode", True),
+        frontend_dist=None,
+    )
+    return replace(settings, **changes)
 
 
 @pytest.fixture(scope="session")
 def template_db(tmp_path_factory):
     path = tmp_path_factory.mktemp("template") / "template.db"
-    engine = make_engine(path)
+    engine = make_engine(sqlite_url(path))
     upgrade(engine)
     with engine.connect() as conn:
         conn.exec_driver_sql("PRAGMA wal_checkpoint(TRUNCATE)")
@@ -40,7 +66,7 @@ def db_path(template_db, tmp_path):
 
 @pytest.fixture
 def engine(db_path):
-    engine = make_engine(db_path)
+    engine = make_engine(sqlite_url(db_path))
     yield engine
     engine.dispose()
 
@@ -69,39 +95,49 @@ def fixed_clock(monkeypatch):
 # Builders
 
 
-def make_org(conn, name="Acme", **fields):
-    return records.create_organization(conn, name=name, **fields)
+def make_org(conn, name="Acme", by=None, **fields):
+    return records.create_organization(conn, name=name, by=by, **fields)
 
 
-def make_contact(conn, name="Ana Lopez", **fields):
-    return records.create_contact(conn, name=name, **fields)
+def make_contact(conn, name="Ana Lopez", by=None, **fields):
+    return records.create_contact(conn, name=name, by=by, **fields)
 
 
-def make_deal(conn, name="Deal", organization_id=None, value_cents=100_000, stage="new", **fields):
+def make_deal(conn, name="Deal", organization_id=None, value_cents=100_000, stage="new", by=None, **fields):
     if organization_id is None:
-        organization_id = make_org(conn, f"Org for {name}")
+        organization_id = make_org(conn, f"Org for {name}", by=by)
     return stages.create_deal(
-        conn, name=name, organization_id=organization_id, value_cents=value_cents, stage=stage, **fields
+        conn, name=name, organization_id=organization_id, value_cents=value_cents, stage=stage, by=by, **fields
     )
 
 
-def make_activity(conn, description="A note", kind="note", **fields):
-    return records.create_activity(conn, kind=kind, description=description, **fields)
+def make_activity(conn, description="A note", kind="note", by=None, **fields):
+    return records.create_activity(conn, kind=kind, description=description, by=by, **fields)
 
 
 # The API
 
 
-@pytest.fixture
-def client(db_path):
-    """A test client on this test's own database, with the test-only endpoints mounted."""
+def signed_in_client(settings, person=ANA):
+    """A test client for an app with these settings, signed in as `person` through the stand-in."""
     from fastapi.testclient import TestClient
 
-    from accountable.config import Settings
     from accountable.main import create_app
 
-    app = create_app(Settings(db_path=db_path, api_port=0, test_mode=True))
-    with TestClient(app, base_url=LOCAL) as test_client:
+    app = create_app(settings)
+    return TestClient(app, base_url=LOCAL, headers=headers_for(app, person))
+
+
+def headers_for(app, person) -> dict[str, str]:
+    """The Authorization header for `person`, from this app's stand-in."""
+    return {"Authorization": f"Bearer {app.state.standin.token_for(person)}"}
+
+
+@pytest.fixture
+def client(db_path):
+    """A test client on this test's own database, with the test-only endpoints mounted,
+    signed in as Ana. `headers_for(client.app, LUIS)` sends a request as someone else."""
+    with signed_in_client(settings_for(db_path)) as test_client:
         yield test_client
 
 

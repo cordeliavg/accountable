@@ -2,12 +2,16 @@ import type { StageKey, StatusKey } from "../lib/stages";
 
 export type { StageKey, StatusKey };
 export type Ref = { id: number; name: string };
+/** A person, shown by display name or else email (R48). */
+export type PersonRef = { id: string; name: string };
+/** Who added a record and who last changed it; null for the sample data (R49). */
+export type Who = { created_by: PersonRef | null; updated_by: PersonRef | null };
 export type RangeKey = "3m" | "6m" | "12m" | "ytd";
-export type ColorMode = "light" | "dark";
+export type Theme = "light" | "dark" | "system";
 
 export interface Settings {
   dashboard_range: RangeKey;
-  color_mode: ColorMode;
+  theme: Theme;
 }
 export type ActivityKind = "note" | "call" | "email";
 export type RecordKind = "organizations" | "contacts" | "deals";
@@ -49,7 +53,7 @@ export interface DealSummary {
   organization?: Ref | null;
 }
 
-export interface Organization {
+export interface Organization extends Who {
   id: number;
   name: string;
   website: string | null;
@@ -72,7 +76,7 @@ export interface ContactRow {
   created_at: string;
 }
 
-export interface TimelineEntry {
+export interface TimelineEntry extends Who {
   id: number;
   kind: ActivityKind | "stage_change" | "status_change";
   description: string | null;
@@ -82,13 +86,15 @@ export interface TimelineEntry {
   occurred_at: string;
   follow_up_date: string | null;
   follow_up_done: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface FollowUp extends TimelineEntry {
   overdue: boolean;
 }
 
-export interface Contact extends Omit<ContactRow, "created_at"> {
+export interface Contact extends Omit<ContactRow, "created_at">, Who {
   created_at: string;
   updated_at: string;
   deals: DealSummary[];
@@ -96,7 +102,7 @@ export interface Contact extends Omit<ContactRow, "created_at"> {
   timeline: TimelineEntry[];
 }
 
-export interface DealRow {
+export interface DealRow extends Who {
   id: number;
   name: string;
   organization: Ref | null;

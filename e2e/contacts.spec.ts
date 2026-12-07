@@ -53,7 +53,9 @@ test("a contact's page shows the organization, deals and timeline", async ({ pag
   await page.goto("/contacts?q=marcus");
   await table(page, "Contacts").getByRole("link", { name: "Marcus Lee" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Marcus Lee" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Details" }).getByRole("link", { name: "Halden Logistics" })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Details" }).getByRole("link", { name: "Halden Logistics" }),
+  ).toBeVisible();
   const deals = page.getByRole("region", { name: /Deals/ });
   await expect(deals.getByRole("link", { name: "Route planning, year 2" })).toBeVisible();
   await expect(deals.getByRole("listitem").first()).toContainText(/\$[\d,]+\.\d{2}/); // cents (R40)

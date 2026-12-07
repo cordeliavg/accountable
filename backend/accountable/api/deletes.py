@@ -5,6 +5,7 @@ from typing import Literal
 from fastapi import APIRouter
 
 from accountable.api.common import Conn
+from accountable.auth.person import CurrentPerson
 from accountable.rules import deletes
 from accountable.schemas import DeleteIn
 
@@ -19,7 +20,7 @@ def read_links(kind: KindPath, record_id: int, conn: Conn):
 
 
 @router.post("/{kind}/{record_id}/delete")
-def delete(kind: KindPath, record_id: int, body: DeleteIn, conn: Conn):
+def delete(kind: KindPath, record_id: int, body: DeleteIn, conn: Conn, person: CurrentPerson):
     if body.dry_run:
         return deletes.preview(conn, KINDS[kind], record_id, body.mode, body.delete_ids)
-    return deletes.delete_record(conn, KINDS[kind], record_id, body.mode, body.delete_ids)
+    return deletes.delete_record(conn, KINDS[kind], record_id, body.mode, body.delete_ids, by=person.id)

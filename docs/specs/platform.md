@@ -27,7 +27,7 @@ Part of the [Accountable spec](../spec.md). How the app starts, where it runs, w
   - `SUPABASE_URL`: the project's address, `https://<ref>.supabase.co`.
   - `SUPABASE_PUBLISHABLE_KEY`: the project's publishable key (`sb_publishable_…`).
 
-  Only `SUPABASE_URL` and the publishable key reach the browser. `.env.example` lists the three settings with placeholders, and `.env` stays out of git. Without all three, `npm run dev`, `npm start` and `npm run seed` stop before doing anything and name what's missing, such as "Accountable needs DATABASE_URL in .env. See .env.example."
+  Only `SUPABASE_URL` and the publishable key reach the browser. `.env.example` lists the three settings with placeholders, and `.env` stays out of git. Without all three, `npm run dev`, `npm run build`, `npm start` and `npm run seed` stop before doing anything and name what's missing, such as "Accountable needs DATABASE_URL in .env. See .env.example."
 
 ### Running on Render
 
@@ -49,7 +49,7 @@ Part of the [Accountable spec](../spec.md). How the app starts, where it runs, w
 
 ### Time
 
-- **R56** "Today", and the days and months the dashboard counts in, belong to the signed-in person: they're worked out in the time zone their browser sends with each request. A request with no time zone, or one the backend doesn't know, uses UTC. The server's own time zone is never used, since Render's is UTC.
+- **R56** "Today", and the days and months the dashboard counts in, belong to the signed-in person: they're worked out in the time zone their browser sends with each request. A request with no time zone, or one the backend doesn't know, uses UTC. Work that no person's request asks for, `npm run seed` and the sample data loaded on first start, counts from the computer's own today, which on Render is UTC.
 
 ### Speed
 

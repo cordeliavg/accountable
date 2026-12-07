@@ -3,10 +3,9 @@
 from datetime import timedelta
 
 import pytest
-from conftest import LOCAL, TODAY, error_of
+from conftest import LOCAL, TODAY, error_of, settings_for
 from fastapi.testclient import TestClient
 
-from accountable.config import Settings
 from accountable.main import create_app
 
 
@@ -35,7 +34,7 @@ def make_deal(client, name="Deal", organization_id=None, stage="new", value_cent
 
 
 def test_health(client):
-    assert client.get("/api/health").json() == {"status": "ok"}
+    assert client.get("/api/health").json() == {"ok": True}
 
 
 def test_unknown_records_and_paths_use_the_error_shape(client):
@@ -338,57 +337,7 @@ def test_delete_modes_through_the_api(client):
     assert result["activities_without_link"] == 1
 
 
-# Dashboard and settings
-
-
-def test_the_range_setting_is_remembered(client):
-    assert client.get("/api/settings").json()["dashboard_range"] == "6m"
-    assert client.get("/api/dashboard").json()["range"] == "6m"
-    assert client.put("/api/settings", json={"dashboard_range": "12m"}).json()["dashboard_range"] == "12m"
-    assert client.get("/api/settings").json()["dashboard_range"] == "12m"
-    assert client.get("/api/dashboard").json()["range"] == "12m"
-    assert client.get("/api/dashboard", params={"range": "3m"}).json()["range"] == "3m"
-    err = error_of(client.put("/api/settings", json={"dashboard_range": "5y"}))
-    assert set(err["fields"]) == {"dashboard_range"}
-
-
-def test_the_color_mode_is_light_until_saved(client):
-    assert client.get("/api/settings").json() == {"dashboard_range": "6m", "color_mode": "light"}
-
-
-def test_the_color_mode_is_saved_and_read_back(client):
-    assert client.put("/api/settings", json={"color_mode": "dark"}).json() == {
-        "dashboard_range": "6m",
-        "color_mode": "dark",
-    }
-    assert client.get("/api/settings").json()["color_mode"] == "dark"
-    client.put("/api/settings", json={"color_mode": "light"})
-    assert client.get("/api/settings").json()["color_mode"] == "light"
-
-
-def test_a_put_changes_only_the_settings_it_is_sent(client):
-    client.put("/api/settings", json={"color_mode": "dark"})
-    client.put("/api/settings", json={"dashboard_range": "3m"})
-    assert client.get("/api/settings").json() == {"dashboard_range": "3m", "color_mode": "dark"}
-    client.put("/api/settings", json={"color_mode": "light"})
-    assert client.get("/api/settings").json() == {"dashboard_range": "3m", "color_mode": "light"}
-    client.put("/api/settings", json={"dashboard_range": "12m", "color_mode": "dark"})
-    assert client.get("/api/settings").json() == {"dashboard_range": "12m", "color_mode": "dark"}
-
-
-def test_an_unknown_color_mode_is_refused(client):
-    response = client.put("/api/settings", json={"color_mode": "blue"})
-    assert response.status_code == 422
-    assert error_of(response)["fields"] == {"color_mode": "Choose light or dark"}
-    assert client.get("/api/settings").json()["color_mode"] == "light"
-
-
-@pytest.mark.parametrize("body", [{}, {"dashboard_range": None, "color_mode": None}, {"color_mode": ""}])
-def test_a_put_with_no_setting_is_refused(client, body):
-    response = client.put("/api/settings", json=body)
-    assert response.status_code == 422
-    assert "dashboard_range or color_mode" in error_of(response)["message"]
-    assert client.get("/api/settings").json() == {"dashboard_range": "6m", "color_mode": "light"}
+# Dashboard (each person's settings are in test_settings.py)
 
 
 @pytest.mark.parametrize("range_key", ["3m", "6m", "12m", "ytd"])
@@ -418,10 +367,17 @@ def test_winning_a_deal_shows_on_the_dashboard(seeded_client):
 
 
 def test_reset_is_not_there_without_the_test_switch(db_path):
-    app = create_app(Settings(db_path=db_path, api_port=0, test_mode=False))
+    app = create_app(settings_for(db_path, test_mode=False))
     with TestClient(app, base_url=LOCAL) as plain:
         response = plain.post("/api/test/reset")
     assert response.status_code == 404
+
+
+def test_reset_also_puts_everyones_settings_back(seeded_client):
+    """A test's settings must not carry into the next test file; `npm run seed` keeps them (R4)."""
+    seeded_client.put("/api/settings", json={"dashboard_range": "ytd"})
+    seeded_client.post("/api/test/reset")
+    assert seeded_client.get("/api/settings").json()["dashboard_range"] == "6m"
 
 
 def test_reset_puts_the_sample_data_back(seeded_client):

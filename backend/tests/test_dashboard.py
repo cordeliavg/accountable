@@ -1,11 +1,11 @@
 """R36-R39, Concern 6, Risks 1 and 13: dashboard figures against hand-made data."""
 
-import time
 from datetime import date, datetime
 
 import pytest
 from conftest import TODAY, make_activity, make_contact, make_deal, make_org
 
+from accountable import clock
 from accountable.db import deals
 from accountable.rules import stages
 from accountable.rules.dashboard import dashboard, range_months
@@ -111,13 +111,13 @@ def _created(conn, deal_id, when):
 def test_funnel_counts_deals_that_skipped_a_stage(conn):
     org = make_org(conn)
     a = make_deal(conn, name="A", organization_id=org, stage="new", value_cents=100)
-    stages.move_deal(conn, a, "qualified")
-    stages.move_deal(conn, a, "proposal")
+    stages.move_deal(conn, a, "qualified", by=None)
+    stages.move_deal(conn, a, "proposal", by=None)
     b = make_deal(conn, name="B, created in Proposal", organization_id=org, stage="proposal", value_cents=200)
     c = make_deal(conn, name="C, New straight to Won", organization_id=org, stage="new", value_cents=300)
-    stages.move_deal(conn, c, "won")
+    stages.move_deal(conn, c, "won", by=None)
     d = make_deal(conn, name="D, lost from Qualified", organization_id=org, stage="qualified", value_cents=50)
-    stages.move_deal(conn, d, "lost")
+    stages.move_deal(conn, d, "lost", by=None)
     e = make_deal(conn, name="E, created before the range", organization_id=org, stage="won", value_cents=999)
     for deal_id in (a, b, c, d):
         _created(conn, deal_id, datetime(2026, 10, 5, 10))
@@ -140,19 +140,14 @@ def test_funnel_counts_deals_that_skipped_a_stage(conn):
 
 
 @pytest.fixture
-def mexico_city_time(monkeypatch):
-    """This computer's time zone set to UTC-6 (Mexico City has no daylight saving time)."""
-    if not hasattr(time, "tzset"):
-        pytest.skip("time.tzset isn't available on this system")
-    monkeypatch.setenv("TZ", "America/Mexico_City")
-    time.tzset()
-    yield
-    monkeypatch.undo()
-    time.tzset()
+def mexico_city_time():
+    """The person's browser in UTC-6 (Mexico City has no daylight saving time), as R56 sends it."""
+    with clock.time_zone("America/Mexico_City"):
+        yield
 
 
-def test_funnel_months_follow_the_local_day_not_utc(conn, mexico_city_time):
-    """created_at is stored in UTC; the range's months are this computer's (Risk 14)."""
+def test_funnel_months_follow_the_persons_day_not_utc(conn, mexico_city_time):
+    """created_at is stored in UTC; the range's months are the person's own (Risk 14, R56)."""
     org = make_org(conn)
     june = make_deal(conn, name="June 30, 9 PM local", organization_id=org, value_cents=100)
     _created(conn, june, datetime(2026, 7, 1, 3, 0))  # UTC: already July

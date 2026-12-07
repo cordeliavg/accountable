@@ -7,7 +7,9 @@ from sqlalchemy import case, select
 
 from accountable import clock
 from accountable.api.common import Conn, Order, Page, PageSize, is_late, order_by, paged, ref, search_clause
+from accountable.auth.person import CurrentPerson
 from accountable.db import contacts, deals, organizations
+from accountable.people import people_of, with_people
 from accountable.records import get_row
 from accountable.rules import stages
 from accountable.rules.timeline import deal_timeline, iso_date, iso_time
@@ -41,6 +43,11 @@ DEAL_JOINS = deals.outerjoin(org, org.c.id == deals.c.organization_id).outerjoin
 )
 
 
+def deal_query():
+    """Deals with their organization, main contact, and who added and last changed them."""
+    return with_people(select(*DEAL_COLUMNS).select_from(DEAL_JOINS), deals)
+
+
 def deal_item(row: Any, today=None) -> dict[str, Any]:
     return {
         "id": row.id,
@@ -55,6 +62,7 @@ def deal_item(row: Any, today=None) -> dict[str, Any]:
         "position": row.position,
         "created_at": iso_time(row.created_at),
         "updated_at": iso_time(row.updated_at),
+        **people_of(row),
     }
 
 
@@ -68,7 +76,7 @@ def list_deals(
     page: Page = 1,
     page_size: PageSize = 25,
 ):
-    query = select(*DEAL_COLUMNS).select_from(DEAL_JOINS)
+    query = deal_query()
     where = search_clause(q, [deals.c.search_text, org.c.name_key, person.c.name_key, STAGE_TEXT])
     if where is not None:
         query = query.where(where)
@@ -81,14 +89,14 @@ def list_deals(
 
 def deal_detail(conn, deal_id: int) -> dict[str, Any]:
     get_row(conn, deals, deal_id, "deal")
-    row = conn.execute(select(*DEAL_COLUMNS).select_from(DEAL_JOINS).where(deals.c.id == deal_id)).one()
+    row = conn.execute(deal_query().where(deals.c.id == deal_id)).one()
     return {**deal_item(row), "timeline": deal_timeline(conn, deal_id)}
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-def add_deal(body: DealIn, conn: Conn):
+def add_deal(body: DealIn, conn: Conn, person: CurrentPerson):
     check_required(body, ("name", "organization_id", "value_cents", "stage"), creating=True)
-    deal_id = stages.create_deal(conn, **body.model_dump())
+    deal_id = stages.create_deal(conn, **body.model_dump(), by=person.id)
     return deal_detail(conn, deal_id)
 
 
@@ -98,14 +106,14 @@ def read_deal(deal_id: int, conn: Conn):
 
 
 @router.patch("/{deal_id}")
-def edit_deal(deal_id: int, body: DealPatch, conn: Conn):
+def edit_deal(deal_id: int, body: DealPatch, conn: Conn, person: CurrentPerson):
     check_required(body, ("name", "organization_id", "value_cents", "stage"), creating=False)
-    stages.update_deal(conn, deal_id, body.model_dump(exclude_unset=True))
+    stages.update_deal(conn, deal_id, body.model_dump(exclude_unset=True), by=person.id)
     return deal_detail(conn, deal_id)
 
 
 @router.post("/{deal_id}/move")
-def move_deal(deal_id: int, body: MoveIn, conn: Conn):
-    stages.move_deal(conn, deal_id, body.stage, body.before_id, body.after_id)
-    row = conn.execute(select(*DEAL_COLUMNS).select_from(DEAL_JOINS).where(deals.c.id == deal_id)).one()
+def move_deal(deal_id: int, body: MoveIn, conn: Conn, person: CurrentPerson):
+    stages.move_deal(conn, deal_id, body.stage, body.before_id, body.after_id, by=person.id)
+    row = conn.execute(deal_query().where(deals.c.id == deal_id)).one()
     return deal_item(row)

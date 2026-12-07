@@ -4,6 +4,7 @@
   "Show deal activity" off hides the entries that also belong to a deal.
 - A deal's timeline shows every entry whose deal_id is that deal.
 - Newest first everywhere.
+- Each entry says who added it (R49).
 """
 
 from datetime import UTC, date, datetime
@@ -14,6 +15,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.sql import Select
 
 from accountable.db import activities, contacts, deals
+from accountable.people import people_of, with_people
 
 
 def iso_time(value: datetime | None) -> str | None:
@@ -30,20 +32,17 @@ def iso_date(value: date | None) -> str | None:
 def _base_query() -> Select:
     contact = contacts.alias("c")
     deal = deals.alias("d")
-    return (
-        select(
-            activities,
-            contact.c.name.label("contact_name"),
-            deal.c.name.label("deal_name"),
-            deal.c.stage.label("deal_stage"),
+    query = select(
+        activities,
+        contact.c.name.label("contact_name"),
+        deal.c.name.label("deal_name"),
+        deal.c.stage.label("deal_stage"),
+    ).select_from(
+        activities.outerjoin(contact, contact.c.id == activities.c.contact_id).outerjoin(
+            deal, deal.c.id == activities.c.deal_id
         )
-        .select_from(
-            activities.outerjoin(contact, contact.c.id == activities.c.contact_id).outerjoin(
-                deal, deal.c.id == activities.c.deal_id
-            )
-        )
-        .order_by(activities.c.occurred_at.desc(), activities.c.id.desc())
     )
+    return with_people(query, activities).order_by(activities.c.occurred_at.desc(), activities.c.id.desc())
 
 
 def serialize(row: Any) -> dict[str, Any]:
@@ -57,6 +56,9 @@ def serialize(row: Any) -> dict[str, Any]:
         "occurred_at": iso_time(row.occurred_at),
         "follow_up_date": iso_date(row.follow_up_date),
         "follow_up_done": bool(row.follow_up_done),
+        "created_at": iso_time(row.created_at),
+        "updated_at": iso_time(row.updated_at or row.created_at),
+        **people_of(row),
     }
 
 

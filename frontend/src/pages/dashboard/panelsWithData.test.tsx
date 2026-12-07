@@ -109,6 +109,10 @@ const activity = (id: number, extra: Partial<TimelineEntry>): TimelineEntry => (
   contact: null,
   deal: null,
   occurred_at: "2026-11-01T10:00:00Z",
+  created_at: "2026-11-01T10:00:00Z",
+  updated_at: "2026-11-01T10:00:00Z",
+  created_by: null,
+  updated_by: null,
   follow_up_date: null,
   follow_up_done: false,
   ...extra,
@@ -124,6 +128,7 @@ describe("recent activity (R38)", () => {
             description: "Pricing call",
             contact: { id: 5, name: "Ana Lopez" },
             deal: { id: 3, name: "Racking", stage: "proposal" },
+            created_by: { id: "ana-id", name: "Ana Ruiz" },
           }),
           activity(2, { description: "Loose note" }),
           activity(3, {
@@ -138,6 +143,9 @@ describe("recent activity (R38)", () => {
     const items = within(screen.getByRole("list", { name: "Recent activity" })).getAllByRole("listitem");
     expect(within(items[0]).getByText("Pricing call")).toBeInTheDocument();
     expect(within(items[0]).getByText("Racking · Ana Lopez")).toBeInTheDocument();
+    // R49: who added each entry, after its time.
+    expect(items[0].querySelector(".when")).toHaveTextContent(/· Ana Ruiz$/);
+    expect(items[1].querySelector(".when")).toHaveTextContent(/· Sample data$/);
     expect(items[1].querySelector(".lt span")).toBeNull();
     expect(within(items[2]).getByText("Racking moved from New to Proposal")).toBeInTheDocument();
     expect(items[2]).toHaveClass("sys");

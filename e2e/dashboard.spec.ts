@@ -98,7 +98,10 @@ test("a new follow-up appears on the dashboard, and Mark done removes it", async
   await toast(page, "Marked done");
   await expect(item).toBeHidden();
   await page.reload();
-  await page.getByRole("region", { name: "Follow-ups" }).getByRole("button", { name: /Show all/ }).click();
+  await page
+    .getByRole("region", { name: "Follow-ups" })
+    .getByRole("button", { name: /Show all/ })
+    .click();
   await expect(page.getByRole("region", { name: "Follow-ups" })).not.toContainText("Call Sam about the pilot sites");
 });
 

@@ -1,0 +1,72 @@
+/**
+ * The user menu under the person's initials (R50): who they are, the theme (R45), and signing
+ * out. Radix's dropdown menu gives it its keyboard: Enter, Space or the down arrow opens it,
+ * the arrows move, Enter or Space chooses, and Escape closes it with focus back on the button.
+ */
+import { DropdownMenu } from "radix-ui";
+import { useSaveTheme, useSettings } from "../api/hooks";
+import type { Theme } from "../api/types";
+import { initials, shownName } from "../auth/initials";
+import { useSession } from "../auth/SessionProvider";
+import { storedTheme } from "../lib/theme";
+import { Icon } from "./Icon";
+import "./UserMenu.css";
+
+const CHOICES: { theme: Theme; label: string; icon: string }[] = [
+  { theme: "light", label: "Light", icon: "sun" },
+  { theme: "dark", label: "Dark", icon: "moon" },
+  { theme: "system", label: "System", icon: "screen" },
+];
+
+export function UserMenu() {
+  const { person, signOut } = useSession();
+  // Until the saved theme loads, the menu shows the browser's copy and its choices wait, so a
+  // failed save always has a saved theme to go back to.
+  const saved = useSettings().data?.theme;
+  const save = useSaveTheme();
+  if (!person) return null;
+  const name = shownName(person);
+  const label = `Account: ${name}`;
+
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger asChild>
+        <button type="button" className="initials" aria-label={label} title={label}>
+          {initials(person)}
+        </button>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content className="usermenu" align="end" sideOffset={8}>
+          <div className="usermenu-who">
+            <span className="usermenu-name">{name}</span>
+            {person.displayName ? <span className="usermenu-email">{person.email}</span> : null}
+          </div>
+          <DropdownMenu.Label className="usermenu-label">Theme</DropdownMenu.Label>
+          <DropdownMenu.RadioGroup
+            value={saved ?? storedTheme()}
+            onValueChange={(value) => save.mutate(value as Theme)}
+          >
+            {CHOICES.map((choice) => (
+              <DropdownMenu.RadioItem
+                key={choice.theme}
+                value={choice.theme}
+                className="usermenu-item"
+                disabled={saved === undefined}
+              >
+                <Icon name={choice.icon} />
+                {choice.label}
+                <DropdownMenu.ItemIndicator className="usermenu-check">
+                  <Icon name="check" />
+                </DropdownMenu.ItemIndicator>
+              </DropdownMenu.RadioItem>
+            ))}
+          </DropdownMenu.RadioGroup>
+          <DropdownMenu.Item className="usermenu-item usermenu-signout" onSelect={() => void signOut()}>
+            <Icon name="signout" />
+            Sign out
+          </DropdownMenu.Item>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
+}

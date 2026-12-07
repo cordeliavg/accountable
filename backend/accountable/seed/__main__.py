@@ -1,36 +1,67 @@
-"""`npm run seed`: replaces all data with the sample data, after the user types yes (R4).
+"""`npm run seed`: replaces every organization, contact, deal and activity with the sample
+data, for everyone using that database, after a confirmation (R4).
 
-`--yes` skips the question, for tests.
+On Supabase the confirmation is the project's ref, typed out, since it replaces the team's
+data. On a SQLite file it's `yes`. `--yes` skips the question, for the tests, and works
+only on SQLite. People and their settings are kept.
 """
 
 import argparse
 import sys
 
-from accountable.config import get_settings
-from accountable.db import make_engine
+from accountable import clock
+from accountable.config import Settings, SettingsError, get_settings, sqlite_path
+from accountable.db import make_engine, write_transaction
 from accountable.migrate import upgrade
 from accountable.seed.load import load_sample_data
 
 
+def database_name(settings: Settings) -> str:
+    if settings.is_sqlite:
+        return str(sqlite_path(settings.database_url))
+    return f"the Supabase project {settings.project_ref}"
+
+
+def confirmation_word(settings: Settings) -> str:
+    return "yes" if settings.is_sqlite else settings.project_ref
+
+
+def confirmed(settings: Settings) -> bool:
+    word = confirmation_word(settings)
+    prompt = "Type yes to continue: " if word == "yes" else f"Type the project's ref, {word}, to continue: "
+    try:
+        answer = input(prompt)
+    except EOFError:
+        answer = ""
+    return answer.strip().lower() == word.lower()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="npm run seed", description="Reset the database to the sample data.")
-    parser.add_argument("--yes", action="store_true", help="don't ask first")
+    parser.add_argument("--yes", action="store_true", help="don't ask first (SQLite only)")
     args = parser.parse_args(argv)
 
-    db_path = get_settings().db_path
-    print(f"This replaces every organization, contact, deal and activity in {db_path} with the sample data.")
-    if not args.yes:
-        try:
-            answer = input("Type yes to continue: ")
-        except EOFError:
-            answer = ""
-        if answer.strip().lower() != "yes":
-            print("Nothing changed.")
-            return 0
+    try:
+        settings = get_settings()
+    except SettingsError as error:
+        print(error, file=sys.stderr)
+        return 1
+    if args.yes and not settings.is_sqlite:
+        print("--yes works only on a SQLite database. Run npm run seed and type the project's ref.", file=sys.stderr)
+        return 2
 
-    engine = make_engine(db_path)
+    print(
+        f"This replaces every organization, contact, deal and activity in {database_name(settings)} "
+        "with the sample data, for everyone using it. People and their settings are kept."
+    )
+    if not args.yes and not confirmed(settings):
+        print("Nothing changed.")
+        return 0
+
+    engine = make_engine(settings.database_url)
     upgrade(engine)
-    with engine.begin() as conn:
+    # The sample data's dates count from today, here the computer's own.
+    with write_transaction(engine) as conn, clock.zone(clock.computer_zone()):
         counts = load_sample_data(conn)
     engine.dispose()
     print(

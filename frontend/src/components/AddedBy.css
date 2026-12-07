@@ -1,0 +1,6 @@
+/* "Added by … · Last changed by …" at the foot of a record's details panel (accounts.md, Screens). */
+.addedby {
+  margin: 16px 0 0;
+  color: var(--ink-muted);
+  font-size: 13px;
+}

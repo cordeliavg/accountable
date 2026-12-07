@@ -10,6 +10,7 @@ import { DealForm } from "../components/forms/DealForm";
 import { useDeal } from "../api/hooks";
 import { formatDate } from "../lib/format";
 import { isClosed } from "../lib/stages";
+import { AddedBy } from "../components/AddedBy";
 import { PageState, RecordHead } from "./RecordShell";
 
 export function DealPage() {
@@ -92,6 +93,7 @@ export function DealPage() {
               <span className="mono">{formatDate(d.close_date)}</span> {d.late ? <LateBadge /> : null}
             </dd>
           </dl>
+          <AddedBy record={d} />
         </section>
         <section className="panel" aria-labelledby="deal-timeline">
           <div className="ph">

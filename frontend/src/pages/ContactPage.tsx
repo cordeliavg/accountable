@@ -11,6 +11,7 @@ import { ActivityForm } from "../components/forms/ActivityForm";
 import { ContactForm } from "../components/forms/ContactForm";
 import { DealForm } from "../components/forms/DealForm";
 import { useContact } from "../api/hooks";
+import { AddedBy } from "../components/AddedBy";
 import { PageState, RecordHead } from "./RecordShell";
 
 export function ContactPage() {
@@ -79,6 +80,7 @@ export function ContactPage() {
                 <StatusPill status={c.status} />
               </dd>
             </dl>
+            <AddedBy record={c} />
           </section>
           <section className="panel" aria-labelledby="contact-deals">
             <div className="ph">

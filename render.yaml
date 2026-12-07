@@ -1,0 +1,20 @@
+# Accountable on Render's free plan: one web service that serves the API and the built
+# frontend from the one FastAPI server (R54). The three settings are entered in Render's
+# dashboard and never written here. Migrations run when the service starts (R2), since the
+# free plan has no pre-deploy command.
+services:
+  - type: web
+    name: accountable
+    runtime: python
+    plan: free
+    # Render adds uv because uv.lock is at the root; Node and npm come with every runtime.
+    buildCommand: uv sync --frozen && npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

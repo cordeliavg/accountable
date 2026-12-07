@@ -10,7 +10,9 @@ test.beforeAll(async ({ request }) => resetData(request));
 async function openDelete(page: import("@playwright/test").Page, organization: string) {
   await page.goto("/organizations");
   await search(page, "Organizations", organization);
-  await table(page, "Organizations").getByRole("button", { name: `Delete ${organization}` }).click();
+  await table(page, "Organizations")
+    .getByRole("button", { name: `Delete ${organization}` })
+    .click();
   return dialog(page, `Delete ${organization}?`);
 }
 
@@ -29,7 +31,9 @@ test("Delete everything removes the organization, its contacts and its deals", a
   await expect(box.getByText("Marcus Lee")).toBeVisible();
   await expect(box.getByText("Cold chain sensors")).toBeVisible();
   await box.getByRole("radio", { name: /Delete everything/ }).click();
-  await expect(box.getByText(/activities will be deleted because they belong only to records being deleted/)).toBeVisible();
+  await expect(
+    box.getByText(/activities will be deleted because they belong only to records being deleted/),
+  ).toBeVisible();
   const confirm = box.getByRole("button", { name: /^Delete \d+ records$/ });
   await confirm.click();
   await toast(page, /Deleted Halden Logistics and \d+ linked records/);
@@ -87,7 +91,9 @@ test("Choose which to delete deletes only the ticked records", async ({ page }) 
   await page.goto("/contacts?q=tom+becker");
   await expect(table(page, "Contacts").getByRole("row", { name: /Tom Becker/ })).toContainText("No organization");
   await page.goto("/deals?q=machine+uptime");
-  await expect(table(page, "Deals").getByRole("row", { name: /Machine uptime dashboard/ })).toContainText("No organization");
+  await expect(table(page, "Deals").getByRole("row", { name: /Machine uptime dashboard/ })).toContainText(
+    "No organization",
+  );
 });
 
 test("deleting from a record page goes back to the table", async ({ page }) => {

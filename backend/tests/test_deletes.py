@@ -32,7 +32,7 @@ def world(conn):
     d1 = make_deal(conn, name="Acme rollout", organization_id=acme, stage="proposal", main_contact_id=ana)
     d2 = make_deal(conn, name="Acme support", organization_id=acme, stage="new", main_contact_id=ben)
     elsewhere = make_deal(conn, name="Bluefin pilot", organization_id=other, stage="new", main_contact_id=ana)
-    stages.move_deal(conn, d1, "negotiation")  # a stage-change entry on d1
+    stages.move_deal(conn, d1, "negotiation", by=None)  # a stage-change entry on d1
     a_contact_only = make_activity(conn, "Ana, contact only", contact_id=ana)
     a_on_d1 = make_activity(conn, "On Acme rollout, shown on Ana", deal_id=d1)
     a_d1_only = make_activity(conn, "On Acme rollout only", deal_id=d1, also_on_contact=False)
@@ -93,7 +93,7 @@ def test_a_record_with_no_links(conn):
     lonely = make_org(conn, "Lonely")
     info = deletes.links(conn, "organization", lonely)
     assert info["has_links"] is False
-    deletes.delete_record(conn, "organization", lonely, "all")
+    deletes.delete_record(conn, "organization", lonely, "all", by=None)
     assert not exists(conn, organizations, lonely)
 
 
@@ -101,7 +101,7 @@ def test_a_record_with_no_links(conn):
 
 
 def test_delete_everything_on_an_organization(conn, world):
-    result = deletes.delete_record(conn, "organization", world["acme"], "all")
+    result = deletes.delete_record(conn, "organization", world["acme"], "all", by=None)
     for table, key in [(organizations, "acme"), (contacts, "ana"), (contacts, "ben"), (deals, "d1"), (deals, "d2")]:
         assert not exists(conn, table, world[key]), key
     for key in ["a_contact_only", "a_on_d1", "a_d1_only"]:
@@ -118,7 +118,7 @@ def test_delete_everything_on_an_organization(conn, world):
 
 
 def test_delete_only_the_organization(conn, world):
-    result = deletes.delete_record(conn, "organization", world["acme"], "only")
+    result = deletes.delete_record(conn, "organization", world["acme"], "only", by=None)
     assert not exists(conn, organizations, world["acme"])
     assert row(conn, contacts, world["ana"])["organization_id"] is None
     assert row(conn, deals, world["d1"])["organization_id"] is None
@@ -129,7 +129,7 @@ def test_delete_only_the_organization(conn, world):
 
 def test_delete_some_of_an_organization(conn, world):
     deletes.delete_record(
-        conn, "organization", world["acme"], "some", {"contacts": [world["ben"]], "deals": [world["d1"]]}
+        conn, "organization", world["acme"], "some", {"contacts": [world["ben"]], "deals": [world["d1"]]}, by=None
     )
     assert not exists(conn, contacts, world["ben"])
     assert not exists(conn, deals, world["d1"])
@@ -146,7 +146,7 @@ def test_delete_some_of_an_organization(conn, world):
 
 
 def test_delete_everything_on_a_contact(conn, world):
-    deletes.delete_record(conn, "contact", world["ana"], "all")
+    deletes.delete_record(conn, "contact", world["ana"], "all", by=None)
     assert not exists(conn, contacts, world["ana"])
     assert not exists(conn, deals, world["d1"])
     assert not exists(conn, deals, world["elsewhere"])
@@ -156,8 +156,8 @@ def test_delete_everything_on_a_contact(conn, world):
 
 
 def test_delete_only_the_contact(conn, world):
-    stages.move_deal(conn, world["d1"], "won")  # makes Ana a customer, with a status-change entry
-    deletes.delete_record(conn, "contact", world["ana"], "only")
+    stages.move_deal(conn, world["d1"], "won", by=None)  # makes Ana a customer, with a status-change entry
+    deletes.delete_record(conn, "contact", world["ana"], "only", by=None)
     assert not exists(conn, contacts, world["ana"])
     assert row(conn, deals, world["d1"])["main_contact_id"] is None
     assert row(conn, deals, world["elsewhere"])["main_contact_id"] is None
@@ -170,7 +170,12 @@ def test_delete_only_the_contact(conn, world):
 
 def test_delete_some_of_a_contact(conn, world):
     deletes.delete_record(
-        conn, "contact", world["ana"], "some", {"deals": [world["elsewhere"]], "activities": [world["a_on_d1"]]}
+        conn,
+        "contact",
+        world["ana"],
+        "some",
+        {"deals": [world["elsewhere"]], "activities": [world["a_on_d1"]]},
+        by=None,
     )
     assert not exists(conn, deals, world["elsewhere"])
     assert not exists(conn, activities, world["a_on_d1"])
@@ -183,7 +188,7 @@ def test_delete_some_of_a_contact(conn, world):
 
 
 def test_delete_everything_on_a_deal(conn, world):
-    deletes.delete_record(conn, "deal", world["d1"], "all")
+    deletes.delete_record(conn, "deal", world["d1"], "all", by=None)
     assert not exists(conn, deals, world["d1"])
     assert not exists(conn, activities, world["a_on_d1"])
     assert not exists(conn, activities, world["a_d1_only"])
@@ -192,7 +197,7 @@ def test_delete_everything_on_a_deal(conn, world):
 
 
 def test_delete_only_the_deal(conn, world):
-    result = deletes.delete_record(conn, "deal", world["d1"], "only")
+    result = deletes.delete_record(conn, "deal", world["d1"], "only", by=None)
     stays = row(conn, activities, world["a_on_d1"])
     assert (stays["contact_id"], stays["deal_id"]) == (world["ana"], None)
     assert not exists(conn, activities, world["a_d1_only"])
@@ -200,7 +205,7 @@ def test_delete_only_the_deal(conn, world):
 
 
 def test_delete_some_of_a_deal(conn, world):
-    deletes.delete_record(conn, "deal", world["d1"], "some", {"activities": [world["a_on_d1"]]})
+    deletes.delete_record(conn, "deal", world["d1"], "some", {"activities": [world["a_on_d1"]]}, by=None)
     assert not exists(conn, activities, world["a_on_d1"])
     assert not exists(conn, activities, world["a_d1_only"])  # no link left
 
@@ -210,13 +215,13 @@ def test_delete_some_of_a_deal(conn, world):
 
 def test_some_refuses_records_that_are_not_linked(conn, world):
     with pytest.raises(ValidationFailed):
-        deletes.delete_record(conn, "organization", world["acme"], "some", {"deals": [world["elsewhere"]]})
+        deletes.delete_record(conn, "organization", world["acme"], "some", {"deals": [world["elsewhere"]]}, by=None)
 
 
 def test_preview_matches_what_the_delete_does(conn, world):
     choice = {"contacts": [world["ben"]], "deals": [world["d1"]]}
     preview = deletes.preview(conn, "organization", world["acme"], "some", choice)
-    result = deletes.delete_record(conn, "organization", world["acme"], "some", choice)
+    result = deletes.delete_record(conn, "organization", world["acme"], "some", choice, by=None)
     assert {k: result[k] for k in preview} == preview
 
 
@@ -235,7 +240,7 @@ def test_a_failure_part_way_through_rolls_back_the_whole_delete(engine, monkeypa
 
     monkeypatch.setattr(Connection, "execute", failing_execute)
     with pytest.raises(RuntimeError), engine.begin() as conn:
-        deletes.delete_record(conn, "organization", acme, "all")
+        deletes.delete_record(conn, "organization", acme, "all", by=None)
     monkeypatch.undo()
 
     with engine.connect() as conn:

@@ -28,7 +28,9 @@ const ACME = {
   industry: "Logistics",
   notes: "Prefers email",
   created_at: "2026-11-01T10:00:00Z",
-  updated_at: "2026-11-01T10:00:00Z",
+  updated_at: "2026-11-20T10:00:00Z",
+  created_by: { id: "ana-id", name: "Ana Ruiz" },
+  updated_by: { id: "luis-id", name: "Luis Ortega" },
   contacts: [{ id: 5, name: "Ana Lopez", email: "ana@acme.example", job_title: "CTO", status: "customer" }],
   deals: [
     deal(3, "proposal", 5_812_345, { name: "Warehouse racking upgrade", late: true, close_date: "2026-11-20" }),
@@ -44,6 +46,9 @@ describe("organization page (R16)", () => {
     expect(screen.getByRole("link", { name: "Organizations" })).toHaveAttribute("href", "/organizations");
     expect(screen.getByRole("link", { name: "acme.example" })).toHaveAttribute("href", "https://acme.example");
     expect(screen.getByText("Prefers email")).toBeInTheDocument();
+    // R49, at the foot of the details panel.
+    const details = screen.getByRole("region", { name: "Details" });
+    expect(within(details).getByText("Added by Ana Ruiz · Last changed by Luis Ortega")).toBeInTheDocument();
     const contacts = screen.getByRole("region", { name: "Contacts (1)" });
     expect(within(contacts).getByRole("link", { name: "Ana Lopez" })).toHaveAttribute("href", "/contacts/5");
     expect(within(contacts).getByText("CTO · ana@acme.example")).toBeInTheDocument();
@@ -137,6 +142,10 @@ const entry = (id: number, extra: Partial<TimelineEntry>): TimelineEntry => ({
   contact: { id: 5, name: "Ana Lopez" },
   deal: null,
   occurred_at: "2026-11-01T10:00:00Z",
+  created_at: "2026-11-01T10:00:00Z",
+  updated_at: "2026-11-01T10:00:00Z",
+  created_by: null,
+  updated_by: null,
   follow_up_date: null,
   follow_up_done: false,
   ...extra,

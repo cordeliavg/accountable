@@ -1,7 +1,6 @@
 import { Link, NavLink } from "react-router";
-import { useSaveColorMode, useSettings } from "../api/hooks";
-import { storedColorMode } from "../lib/colorMode";
-import { Icon } from "./Icon";
+import { TopSearch } from "./TopSearch";
+import { UserMenu } from "./UserMenu";
 
 export const SECTIONS = [
   { to: "/", label: "Dashboard" },
@@ -11,6 +10,7 @@ export const SECTIONS = [
   { to: "/pipeline", label: "Pipeline" },
 ] as const;
 
+/** The shared top bar: the wordmark, the sections, the search (R52) and the user menu (R50). */
 export function TopBar() {
   return (
     <header className="topbar">
@@ -30,31 +30,10 @@ export function TopBar() {
           </NavLink>
         ))}
       </nav>
-      <ColorModeToggle />
+      <div className="topbar-end">
+        <TopSearch />
+        <UserMenu />
+      </div>
     </header>
-  );
-}
-
-/**
- * Switches between light and dark (R45). Its label says what it will do. Until the saved mode
- * loads it shows the browser's copy and waits, since a failed save would have nothing to go back to.
- */
-function ColorModeToggle() {
-  const saved = useSettings().data?.color_mode;
-  const mode = saved ?? storedColorMode();
-  const save = useSaveColorMode();
-  const next = mode === "dark" ? "light" : "dark";
-  const label = `Switch to ${next} mode`;
-  return (
-    <button
-      type="button"
-      className="modetoggle"
-      aria-label={label}
-      title={label}
-      disabled={saved === undefined}
-      onClick={() => save.mutate(next)}
-    >
-      <Icon name={mode === "dark" ? "sun" : "moon"} />
-    </button>
   );
 }

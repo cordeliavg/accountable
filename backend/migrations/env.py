@@ -13,7 +13,7 @@ def run_migrations() -> None:
     if connection is not None:
         _run(connection)
         return
-    engine = make_engine(get_settings().db_path)
+    engine = make_engine(get_settings().database_url)
     with engine.connect() as conn:
         _run(conn)
         conn.commit()

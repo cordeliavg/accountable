@@ -15,7 +15,7 @@ Stage = Literal["new", "qualified", "proposal", "negotiation", "won", "lost"]
 Status = Literal["lead", "qualified", "customer"]
 ActivityKind = Literal["note", "call", "email"]
 RangeKey = Literal["3m", "6m", "12m", "ytd"]
-ColorMode = Literal["light", "dark"]
+Theme = Literal["light", "dark", "system"]
 
 # The message for a missing or empty required field.
 REQUIRED = {
@@ -27,7 +27,7 @@ REQUIRED = {
     "description": "Enter a description",
     "mode": "Choose what to delete",
     "dashboard_range": "Choose a range",
-    "color_mode": "Choose light or dark",
+    "theme": "Choose light, dark or system",
 }
 
 # Friendlier messages for pydantic's error types, by field where it matters.
@@ -42,7 +42,7 @@ MESSAGES = {
     "follow_up_date": "Enter a date",
     "occurred_at": "Enter a date and time",
     "dashboard_range": "Choose 3 months, 6 months, 12 months or this year",
-    "color_mode": "Choose light or dark",
+    "theme": "Choose light, dark or system",
 }
 
 
@@ -183,15 +183,15 @@ class DeleteIn(Body):
 
 
 class SettingsIn(Body):
-    """A PUT changes only the settings it is sent (R36, R45)."""
+    """A PUT changes only the settings it is sent (R36, R45, R51)."""
 
     dashboard_range: RangeKey | None = None
-    color_mode: ColorMode | None = None
+    theme: Theme | None = None
 
     @model_validator(mode="after")
     def _at_least_one(self) -> "SettingsIn":
-        if self.dashboard_range is None and self.color_mode is None:
-            raise ValueError("Send a setting to save: dashboard_range or color_mode")
+        if self.dashboard_range is None and self.theme is None:
+            raise ValueError("Send a setting to save: dashboard_range or theme")
         return self
 
 

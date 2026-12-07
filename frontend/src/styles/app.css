@@ -102,32 +102,11 @@ a:hover {
   background: var(--ink);
   color: var(--on-ink);
 }
-.modetoggle {
+.topbar-end {
   margin-left: auto;
-  border: 0;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--panel);
-  color: var(--ink);
-  box-shadow: var(--shadow);
-  cursor: pointer;
-}
-.modetoggle:hover:enabled {
-  color: var(--cerulean-text);
-}
-.modetoggle:disabled {
-  cursor: default;
-}
-.modetoggle:focus-visible {
-  border-radius: 50%;
-  box-shadow: var(--shadow), var(--focus);
-}
-.modetoggle svg {
-  width: 18px;
-  height: 18px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
 
 /* Page */

@@ -1,6 +1,6 @@
 # Design
 
-Part of the [Accountable spec](../spec.md). Formats, the color mode, the brand and its design tokens, the layout shared by every page, and accessibility.
+Part of the [Accountable spec](../spec.md). Formats, the theme, the brand and its design tokens, the layout shared by every page, and accessibility.
 
 ## Requirements
 
@@ -116,7 +116,8 @@ Each area file describes its own screen: [the dashboard](dashboard.md), [the tab
 
 - **Dialogs.** Forms and the delete dialog are centered modal dialogs.
   - They keep focus inside, Escape closes them, and focus returns to the button that opened them.
-- **Messages.** Short toasts at the bottom right confirm saves and deletes and explain errors. They follow the color mode.
+- **Messages.** Short toasts at the bottom right confirm saves and deletes and explain errors. They follow the theme.
+- **Server unreachable.** When the app can't reach its server, a Raspberry banner at the top of the page says "Can't reach the Accountable server. Check your internet connection and try again." The same message comes with any save that couldn't be sent.
 
 ## Accessibility
 

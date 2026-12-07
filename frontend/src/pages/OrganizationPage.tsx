@@ -10,6 +10,7 @@ import { DealForm } from "../components/forms/DealForm";
 import { OrganizationForm } from "../components/forms/OrganizationForm";
 import { useOrganization } from "../api/hooks";
 import { formatDate } from "../lib/format";
+import { AddedBy } from "../components/AddedBy";
 import { PageState, RecordHead } from "./RecordShell";
 
 export function OrganizationPage() {
@@ -64,6 +65,7 @@ export function OrganizationPage() {
             <dt>Added</dt>
             <dd>{formatDate(o.created_at.slice(0, 10))}</dd>
           </dl>
+          <AddedBy record={o} />
         </section>
         <div className="stack16">
           <section className="panel" aria-labelledby="org-contacts">

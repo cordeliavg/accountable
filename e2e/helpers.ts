@@ -21,7 +21,12 @@ export async function search(page: Page, label: string, text: string) {
 }
 
 /** Waits until the first column shows exactly these values. */
-export async function expectFirstColumn(page: Page, label: string, expected: string[], options: { sorted?: boolean } = {}) {
+export async function expectFirstColumn(
+  page: Page,
+  label: string,
+  expected: string[],
+  options: { sorted?: boolean } = {},
+) {
   await expect
     .poll(async () => {
       const values = await firstColumn(page, label);

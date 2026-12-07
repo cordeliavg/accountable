@@ -9,13 +9,13 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
-from conftest import NOW, TODAY
+from conftest import NOW, SUPABASE_URL, TODAY, sqlite_url
 from sqlalchemy import func, select
 
-from accountable.api.settings import read_setting
-from accountable.db import activities, contacts, deals, make_engine, organizations, settings
+from accountable.db import activities, contacts, deals, make_engine, organizations, user_settings, users
 from accountable.rules.dashboard import range_months
 from accountable.seed import volume
+from accountable.seed.__main__ import main as seed_main
 from accountable.seed.load import load_sample_data
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -176,71 +176,121 @@ def test_seeding_twice_gives_the_same_counts(conn):
     assert first == second
 
 
-def _run_seed(db_path, answer, *args):
-    env = {**os.environ, "ACCOUNTABLE_DB_PATH": str(db_path)}
-    return subprocess.run(
-        [sys.executable, "-m", "accountable.seed", *args],
-        cwd=BACKEND,
-        env=env,
-        input=answer,
-        capture_output=True,
-        text=True,
-        timeout=60,
-        # The tests check the exit code themselves, with stderr in the message.
-        check=False,
-    )
+POSTGRES_URL = "postgresql://postgres.testproject:not-a-password@127.0.0.1:9/postgres"
 
 
-def test_the_command_does_nothing_unless_the_answer_is_yes(db_path, engine):
+@pytest.fixture
+def seed_env(monkeypatch):
+    """Runs `npm run seed` in this process with a database URL and a typed answer."""
+
+    def run(database_url, answer, *args):
+        monkeypatch.setenv("DATABASE_URL", database_url)
+        monkeypatch.setenv("SUPABASE_URL", SUPABASE_URL)
+        monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test")
+        monkeypatch.setattr("builtins.input", lambda _prompt: answer)
+        return seed_main(list(args))
+
+    return run
+
+
+def _add_mine(engine):
     with engine.begin() as conn:
         conn.execute(
             organizations.insert().values(
                 name="Mine", name_key="mine", search_text="mine", created_at=NOW, updated_at=NOW
             )
         )
-    for answer in ("no\n", "\n", "y\n", ""):
-        result = _run_seed(db_path, answer)
-        assert result.returncode == 0, result.stderr
-        assert "Nothing changed" in result.stdout
-    with engine.connect() as conn:
-        assert [r.name for r in conn.execute(select(organizations.c.name))] == ["Mine"]
 
-    result = _run_seed(db_path, "yes\n")
-    assert result.returncode == 0, result.stderr
-    assert "Done:" in result.stdout
+
+def _names(engine):
     with engine.connect() as conn:
-        names = [r.name for r in conn.execute(select(organizations.c.name))]
+        return [r.name for r in conn.execute(select(organizations.c.name))]
+
+
+def test_the_command_does_nothing_unless_the_answer_is_yes(db_path, engine, seed_env, capsys):
+    _add_mine(engine)
+    for answer in ("no", "", "y", "testproject"):
+        assert seed_env(sqlite_url(db_path), answer) == 0
+        assert "Nothing changed" in capsys.readouterr().out
+    assert _names(engine) == ["Mine"]
+
+    assert seed_env(sqlite_url(db_path), "yes") == 0
+    output = capsys.readouterr().out
+    assert str(db_path) in output and "Done:" in output
+    names = _names(engine)
     assert "Mine" not in names and "Halden Logistics" in names
 
 
+def test_on_supabase_it_asks_for_the_project_ref_not_yes(seed_env, capsys, monkeypatch):
+    """R4: no connection is made, since every wrong answer stops before one."""
+    prompts = []
+    monkeypatch.setattr("builtins.input", lambda prompt: prompts.append(prompt) or "yes")
+    monkeypatch.setenv("DATABASE_URL", POSTGRES_URL)
+    monkeypatch.setenv("SUPABASE_URL", SUPABASE_URL)
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test")
+    assert seed_main([]) == 0
+    output = capsys.readouterr().out
+    assert "the Supabase project testproject" in output and "Nothing changed" in output
+    assert prompts == ["Type the project's ref, testproject, to continue: "]
+
+
+def test_the_yes_flag_is_refused_on_supabase(seed_env, capsys):
+    assert seed_env(POSTGRES_URL, "", "--yes") == 2
+    assert "only on a SQLite database" in capsys.readouterr().err
+
+
+def test_the_command_names_a_missing_setting(monkeypatch, capsys):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    assert seed_main(["--yes"]) == 1
+    assert "Accountable needs DATABASE_URL in .env. See .env.example." in capsys.readouterr().err
+
+
 def test_the_command_with_yes_flag_skips_the_question(tmp_path):
+    """Run as `npm run seed` runs it, in a process of its own."""
     db_path = tmp_path / "fresh" / "new.db"
-    result = _run_seed(db_path, "", "--yes")
+    env = {
+        **os.environ,
+        "DATABASE_URL": sqlite_url(db_path),
+        "SUPABASE_URL": SUPABASE_URL,
+        "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_test",
+    }
+    result = subprocess.run(
+        [sys.executable, "-m", "accountable.seed", "--yes"],
+        cwd=BACKEND,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
     assert result.returncode == 0, result.stderr
-    engine = make_engine(db_path)
+    engine = make_engine(sqlite_url(db_path))
     with engine.connect() as conn:
         assert scalar(conn, select(func.count()).select_from(deals)) > 40
     engine.dispose()
 
 
-def test_it_works_while_another_connection_has_the_database_open(db_path, engine):
+def test_it_works_while_another_connection_has_the_database_open(db_path, engine, seed_env):
     with engine.begin() as conn:
         load_sample_data(conn, TODAY, NOW)
-    other = make_engine(db_path)
+    other = make_engine(sqlite_url(db_path))
     with other.connect() as reader:
         before = scalar(reader, select(func.count()).select_from(deals))
-        result = _run_seed(db_path, "yes\n")
-        assert result.returncode == 0, result.stderr
+        assert seed_env(sqlite_url(db_path), "yes") == 0
         assert db_path.exists()
     with other.connect() as reader:
         assert scalar(reader, select(func.count()).select_from(deals)) == before
     other.dispose()
 
 
-def test_volume_refuses_the_users_database():
+def test_volume_refuses_the_apps_own_databases(tmp_path, monkeypatch):
     with pytest.raises(volume.RefusedPath):
-        volume.check_path(volume.DEFAULT_DB_PATH)
-    assert volume.main([str(volume.DEFAULT_DB_PATH)]) == 2
+        volume.check_path(volume.OLD_LOCAL_DB)
+    assert volume.main([str(volume.OLD_LOCAL_DB)]) == 2
+    offline = tmp_path / "offline.db"
+    monkeypatch.setenv("DATABASE_URL", sqlite_url(offline))
+    with pytest.raises(volume.RefusedPath):
+        volume.check_path(offline)
 
 
 def test_every_description_reads_as_a_sentence(seeded):
@@ -248,9 +298,17 @@ def test_every_description_reads_as_a_sentence(seeded):
         assert r.description[0].isupper(), r.description
 
 
-def test_the_seed_puts_the_color_mode_back_to_light(conn):
-    """R45: `npm run seed` empties the settings table, so the mode reads as light again."""
-    conn.execute(settings.insert().values(key="color_mode", value="dark"))
+def test_the_seed_keeps_people_and_their_settings(conn):
+    """R4, R51: the records go back to the sample data; people and their choices stay."""
+    conn.execute(users.insert().values(id="u1", email="ana@example.com", created_at=NOW, updated_at=NOW))
+    conn.execute(user_settings.insert().values(user_id="u1", key="theme", value="dark"))
     load_sample_data(conn, TODAY, NOW)
-    assert scalar(conn, select(func.count()).select_from(settings)) == 0
-    assert read_setting(conn, "color_mode") == "light"
+    assert scalar(conn, select(func.count()).select_from(users)) == 1
+    assert conn.execute(select(user_settings.c.value)).scalar_one() == "dark"
+
+
+def test_sample_records_have_no_person(seeded):
+    """R49: the sample data shows "Sample data", not a person."""
+    for table in (organizations, contacts, deals, activities):
+        rows = seeded.execute(select(table.c.created_by, table.c.updated_by)).all()
+        assert rows and all(r.created_by is None and r.updated_by is None for r in rows)

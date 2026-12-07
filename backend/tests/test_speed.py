@@ -5,13 +5,10 @@ import statistics
 import time
 
 import pytest
-from conftest import LOCAL
-from fastapi.testclient import TestClient
+from conftest import settings_for, signed_in_client, sqlite_url
 
 from accountable import clock
-from accountable.config import Settings
 from accountable.db import make_engine
-from accountable.main import create_app
 from accountable.migrate import upgrade
 from accountable.seed import volume
 
@@ -23,12 +20,12 @@ pytestmark = pytest.mark.no_cover
 @pytest.fixture(scope="module")
 def big_client(tmp_path_factory):
     path = tmp_path_factory.mktemp("volume") / "volume.db"
-    engine = make_engine(path)
+    engine = make_engine(sqlite_url(path))
     upgrade(engine)
     with engine.begin() as conn:
         volume.fill(conn, clock.today(), clock.now())
     engine.dispose()
-    with TestClient(create_app(Settings(db_path=path, api_port=0, test_mode=False)), base_url=LOCAL) as client:
+    with signed_in_client(settings_for(path)) as client:
         yield client
 
 

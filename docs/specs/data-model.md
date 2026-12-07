@@ -29,7 +29,7 @@ Postgres on Supabase for the app. SQLite, in WAL mode with foreign keys on, for 
 - `follow_up_date`, `follow_up_done` (for notes, calls and emails only);
 - `created_at`, `updated_at`, `created_by`, `updated_by`.
 
-`created_by` and `updated_by` hold a person's id from `users`, and are null for the sample data (R49).
+`created_by` and `updated_by` hold a person's id from `users`, and are null for the sample data (R49). They have no foreign key: SQLite can add one to an existing table only by rebuilding it, and `users` rows are never deleted. Every new column may be null, so code from before migration 0002 still inserts rows (R2); an activity's `updated_at` is filled from its `created_at` for the rows that were already there.
 
 **users:** `id` (the person's Supabase user id, a UUID kept as text), `email`, `display_name` (may be null), `created_at`, `updated_at`. A row is added the first time a person's token reaches the backend, and updated when the token's email or display name differs from it (R48). Rows are never deleted, so the names on older records stay.
 

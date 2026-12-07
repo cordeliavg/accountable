@@ -56,7 +56,7 @@ def test_changing_the_main_contact_leaves_past_activities_where_they_were(conn):
     org, marcus, deal_id = _setup(conn)
     priya = make_contact(conn, "Priya Raman", organization_id=org)
     make_activity(conn, "Met Marcus", deal_id=deal_id)
-    stages.update_deal(conn, deal_id, {"main_contact_id": priya})
+    stages.update_deal(conn, deal_id, {"main_contact_id": priya}, by=None)
     make_activity(conn, "Met Priya", deal_id=deal_id)
     assert [e["description"] for e in timeline.contact_timeline(conn, marcus)] == ["Met Marcus"]
     assert [e["description"] for e in timeline.contact_timeline(conn, priya)] == ["Met Priya"]
@@ -64,7 +64,7 @@ def test_changing_the_main_contact_leaves_past_activities_where_they_were(conn):
 
 def test_stage_changes_are_on_the_deal_timeline_as_data(conn):
     _, _, deal_id = _setup(conn)
-    stages.move_deal(conn, deal_id, "negotiation")
+    stages.move_deal(conn, deal_id, "negotiation", by=None)
     [entry] = timeline.deal_timeline(conn, deal_id)
     assert entry["kind"] == "stage_change"
     assert entry["details"] == {"from": "proposal", "to": "negotiation"}
@@ -75,7 +75,7 @@ def test_recent_activity_is_the_last_ten_of_any_kind(conn):
     _, marcus, deal_id = _setup(conn)
     for i in range(12):
         make_activity(conn, f"Note {i}", contact_id=marcus, occurred_at=datetime(2026, 11, 1 + i, 9))
-    stages.move_deal(conn, deal_id, "won")  # a stage change and a status change, now
+    stages.move_deal(conn, deal_id, "won", by=None)  # a stage change and a status change, now
     recent = timeline.recent_activity(conn)
     assert len(recent) == 10
     assert {recent[0]["kind"], recent[1]["kind"]} == {"stage_change", "status_change"}

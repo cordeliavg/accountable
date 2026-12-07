@@ -17,6 +17,7 @@ import "./styles/tokens.css";
 import "./styles/app.css";
 
 import { App } from "./App";
+import { SessionProvider } from "./auth/SessionProvider";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
@@ -25,9 +26,11 @@ const queryClient = new QueryClient({
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
+      <SessionProvider>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </SessionProvider>
       <Toaster position="bottom-right" />
     </QueryClientProvider>
   </StrictMode>,
