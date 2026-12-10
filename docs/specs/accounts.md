@@ -42,6 +42,7 @@ Part of the [Accountable spec](../spec.md). Signing in and out, the people who u
 - **R50** The right end of the top bar has a round button showing the person's initials. Its label, which is also its tooltip, is "Account: Ana Ruiz", or the email when there's no display name. It opens the user menu, which holds:
   - the person's name and email, or the email alone when there's no display name;
   - "Theme", with three choices, Light, Dark and System, and the current one ticked (R45);
+  - "Company settings", which opens the company's settings page (R76);
   - "Sign out".
 
   Choosing a theme applies it at once and closes the menu. The menu works from the keyboard: Enter, Space or the down arrow opens it, the arrow keys move through it, Enter or Space chooses, and Escape closes it, with focus going back to the button.

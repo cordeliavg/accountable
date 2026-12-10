@@ -21,6 +21,22 @@ Postgres on Supabase for the app. SQLite, in WAL mode with foreign keys on, for 
 
 **products:** `id`, `name` (required, at most 200 characters), `name_key` (the name with its case folded in any language, for uniqueness, with a unique index, R68), `search_name` (the name folded like the other records' `name_key`, ignoring case and accents, for the top bar's search, R52), `description`, `unit_price_cents` (a big integer, 0 to 10^14), `active` (true until archived), `created_at`, `updated_at`, `created_by`, `updated_by` (both pointing at `users`). Its ids are never reused on SQLite either (`AUTOINCREMENT`), so an old address can't open a different product.
 
+**company_settings:** one row (`id` 1), with `company_name`, `address`, `email`, `phone`, `tax_label`, `tax_rate` (thousandths of a percent, 0 to 100,000, so 8.875% is 8875), `payment_terms_days`, `quote_prefix`, `invoice_prefix`, `invoice_design` (`classic`, `banner` or `ledger`), `accent_color` (`#` and six capital hex digits), `created_at`, `updated_at`, `updated_by` (pointing at `users`). The migration adds the row with the defaults (R79).
+
+**company_logo:** at most one row (`id` 1): `image` (the file's bytes), `media_type`, `width`, `height`, `created_at`, `updated_at`. In the database, because Render's disk keeps nothing (R85).
+
+**number_counters:** `id`, `kind` (`quote` or `invoice`, unique), `last_number`, `created_at`, `updated_at`. A number is taken by adding one to its kind's count inside the document's own save, under the write lock (R80).
+
+**quotes:**
+- `id`, `number` (such as `QT-0004`), `deal_id` (required, pointing at `deals`), `status` (`draft`, `sent`, `accepted` or `declined`), `quote_date`, `valid_until`, `subtotal_cents` (a big integer);
+- `company_name`, `company_address`, `company_email`, `company_phone`, `tax_label`, `tax_rate` and `prepared_for_organization`, `prepared_for_contact`, `prepared_for_email`: fixed when the quote is sent, or declined as a draft, and blank on a draft, which follows the settings and the deal (R89, R90);
+- `sent_on`, `decided_on`;
+- `created_at`, `updated_at`, `created_by`, `updated_by` (pointing at `users`).
+
+A unique index on `deal_id` where `status` is `accepted` keeps a deal to one accepted quote (R94). Its ids are never reused on SQLite either (`AUTOINCREMENT`).
+
+**quote_lines:** `id`, `quote_id` (deleted with its quote), `position`, `product_id` (pointing at `products`), `name`, `description`, `quantity`, `unit_price_cents` (a big integer), `created_at`, `updated_at`, with an index on `quote_id, position`. A line keeps the product's name as it was when it was added (R88).
+
 **activities:**
 - `id`;
 - `kind` (`note`, `call`, `email`, `stage_change` or `status_change`);

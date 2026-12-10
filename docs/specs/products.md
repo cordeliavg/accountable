@@ -1,6 +1,6 @@
 # Products
 
-Part of the [Accountable spec](../spec.md). The price list: what the business sells, its table, its form, archiving and its page. Quotes and invoices will take their lines from it.
+Part of the [Accountable spec](../spec.md). The price list: what the business sells, its table, its form, archiving and its page. Quotes take their lines from it (R88), and invoices will.
 
 The code comes from the course's own line of the app (`week2day4-end`, where these requirements were G1 to G12), brought in as it is and joined to this app where they meet (see [API](api.md), "Where the books code meets this app"). Its comments still cite the course's numbers:
 
@@ -21,7 +21,7 @@ The code comes from the course's own line of the app (`week2day4-end`, where the
 
 - **R67** Products is the price list: what the business sells, each with a name, an optional description, a unit price, and whether it's active or archived.
   - It's under **Sales** in the top bar (R74), at `/products`, and each product's page is at `/products/{id}`.
-  - Deals don't name products. Quotes and invoices will, each line copying a product's name and price as they are when it's added.
+  - Deals don't name products. Quotes do (R88), and invoices will, each line copying a product's name and price as they are when it's added.
   - Each product keeps who added it and who last changed it, like every record (R49). Archiving and restoring count as changes.
 - **R68** A product's name is required and unique, ignoring case in any language, the same on SQLite and Postgres.
   - Spaces at either end are dropped first. So "Pro license" can't be added beside "PRO LICENSE", and "Émile" clashes with "émile", but not with "Emile".

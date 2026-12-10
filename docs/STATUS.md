@@ -507,6 +507,25 @@ Products is built from the course's code, as `plan.md` describes, with its diffe
   - The Copilot's own test and Deploy.
 - **Next, after the merge:** quotes (with the company settings), on the same bridge.
 
+## 2026-12-10: Quotes, intent and spec (`docs/changes/quotes/`)
+
+The second books change, from `products`, on the same bridge.
+
+- `docs/changes/quotes/intent.md`: company settings (without the opening balance, which comes with the bookkeeping) and quotes.
+- The owner's decisions:
+  - No delete may remove a deal that has quotes, from the deal, its organization or its main contact.
+  - The opening balance comes in `invoices`.
+  - The top bar's search doesn't find quotes.
+- The spec:
+  - `docs/specs/company.md` (R75–R85) and `docs/specs/quotes.md` (R86–R101), each with a table of the course's numbers.
+  - Also changed: `spec.md`, the user menu (R50), the top bar's Sales (R74), the delete rules (R34), the deal and organization pages (R16, R18), the API, the data model, the sample data, the libraries (`reportlab`, `pillow`, `cmdk`) and the tests.
+- Where it differs from the course on purpose:
+  - The company route is `/api/company`, since `/api/settings` is each person's here.
+  - Accepting sets the deal's value to the cent, since a deal's value has cents here.
+  - `npm run seed` leaves the company settings as they are, since it can run on the team's database.
+  - The "Last changed by" line has no date, as R49's lines don't.
+- Next: `plan.md`.
+
 ## Ideas for later
 
 - Import organizations, contacts and deals from an Excel or CSV file laid out in set columns (a template to download), so a team moving off spreadsheets doesn't retype its records. Import is out of the MVP (`docs/changes/mvp/intent.md`, spec R6).

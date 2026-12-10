@@ -34,7 +34,7 @@ Part of the [Accountable spec](../spec.md). Their tables, their fields and valid
 
 ### Record pages
 
-- **R16** An organization's page shows its details, its contacts and its deals. The page also has Add contact and Add deal buttons, which create the record already linked to this organization.
+- **R16** An organization's page shows its details, its contacts, its deals and the quotes on its deals (R101). The page also has Add contact and Add deal buttons, which create the record already linked to this organization.
 - **R17** A contact's page shows:
   - their details, their organization (as a link) and their deals;
   - their timeline, with a "Show deal activity" switch, on by default;
@@ -42,6 +42,7 @@ Part of the [Accountable spec](../spec.md). Their tables, their fields and valid
   - an "Add deal" button, which opens the deal form with this contact as main contact and their organization chosen. For a contact with no organization, the form asks for one and keeps the contact.
 - **R18** A deal's page shows:
   - its details, its organization and its main contact;
+  - its quotes, with New quote while it's open (R101);
   - its stage, probability and close date;
   - its timeline and a "Log activity" button.
 - **R19** Timelines are newest first. They show notes, calls, emails, stage changes ("Moved from Proposal to Negotiation", "Created in Won") and status changes ("Became a customer: [deal] won", "Status changed from Lead to Qualified"), each with its date and time and who added it (R49). Changing a contact's status in their edit form adds a status-change entry.

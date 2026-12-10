@@ -24,6 +24,8 @@ Part of the [Accountable spec](../spec.md). The delete dialog, the linked record
   | Deal | its activities | activities follow Concern 2 |
 
   "Delete everything" on an organization also deletes the activities of the contacts and deals it deletes. Deals at other organizations whose main contact it deletes are kept, with no main contact, and the dialog lists them as losing their main contact.
+
+  No delete may remove a deal that has quotes, whichever record it starts from: a deal with quotes can't be deleted, and on an organization or a contact the choices that would delete one are refused, with the reason in the dialog (R97).
 - **R35** After a delete, the user goes back to the table, and a message says what was deleted, such as "Deleted Acme and 4 linked records".
 
 ## Screen
