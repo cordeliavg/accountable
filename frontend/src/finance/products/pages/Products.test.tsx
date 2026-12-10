@@ -273,6 +273,24 @@ describe("adding and editing from the products table", () => {
     expect((form.getByLabelText("Name") as HTMLInputElement).value).toBe("");
   });
 
+  it("puts focus back on the button that opened the form when it closes (design.md, Dialogs)", async () => {
+    await showProducts();
+    const add = screen.getByRole("button", { name: "Add product" });
+    await user().click(add);
+    await screen.findByRole("dialog", { name: "Add product" });
+    await user().keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(add);
+
+    const edit = screen.getByRole("button", { name: "Edit Front desk kiosk" });
+    await user().click(edit);
+    await user().click(
+      within(await screen.findByRole("dialog", { name: "Edit product" })).getByRole("button", { name: "Cancel" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(edit);
+  });
+
   it("Edit opens the product's form, with its price to the cent", async () => {
     await showProducts();
     await user().click(await screen.findByRole("button", { name: "Edit Front desk kiosk" }));

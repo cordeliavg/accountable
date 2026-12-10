@@ -208,7 +208,7 @@ function SearchBox({ noun, search, latest, onChange, ref }: SearchBoxProps) {
         onChange={(event) => onChange(event.target.value)}
         placeholder={`Search ${noun === "activity" ? "activities" : `${noun}s`}`}
         aria-label={`Search ${noun}s`}
-        className="input bg-panel pl-9"
+        className="input bg-panel pl-9 shadow-(--shadow)"
       />
     </div>
   );
@@ -473,7 +473,11 @@ function TableRow<T extends RowData>({ row, cells, href, name, buttons, onLeaveW
   }, [onLeaveWithFocus]);
 
   return (
-    <tr ref={element} onClick={() => navigate(href)} className="group h-11 cursor-pointer hover:bg-page">
+    <tr
+      ref={element}
+      onClick={() => navigate(href)}
+      className="group h-[52px] cursor-pointer shadow-[inset_0_1px_0_var(--grid)] hover:bg-row-hover"
+    >
       {row
         .getAllCells()
         .filter((cell) => !cells.get(cell.column.id)!.hidden)
@@ -481,15 +485,12 @@ function TableRow<T extends RowData>({ row, cells, href, name, buttons, onLeaveW
           const column = cells.get(cell.column.id)!;
           const shown = column.cell ? column.cell(row.original) : (column.value(row.original) ?? "");
           return (
-            <td
-              key={cell.id}
-              className={`truncate px-2.5 first:rounded-l-[10px] last:rounded-r-[10px] ${column.numeric ? "num text-right text-[13px]" : ""}`}
-            >
+            <td key={cell.id} className={`truncate px-2.5 ${column.numeric ? "num text-right text-[13px]" : ""}`}>
               {index === 0 ? (
                 <Link
                   to={href}
                   onClick={(event) => event.stopPropagation()}
-                  className="block truncate rounded font-medium"
+                  className="block truncate rounded font-semibold"
                 >
                   {shown}
                 </Link>
@@ -560,7 +561,7 @@ function HeadingRow<T extends RowData>({ headers, cells, buttonsWidth, onSort }:
                 key={header.id}
                 scope="col"
                 aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}
-                className={`h-9 px-2.5 text-[13px] font-semibold ${column.numeric ? "text-right" : "text-left"} ${column.width ?? ""}`}
+                className={`h-9 px-2.5 text-[12px] font-semibold text-muted ${column.numeric ? "text-right" : "text-left"} ${column.width ?? ""}`}
               >
                 <button
                   type="button"

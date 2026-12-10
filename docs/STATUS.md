@@ -487,9 +487,24 @@ Products is built from the course's code, as `plan.md` describes, with its diffe
   - The course's own tests pass: 26 backend tests (41 runs), 58 Vitest and 6 end-to-end. Its tests changed only where this app differs on purpose, as the Build notes list.
   - New tests cover the bridge, the search, the migration, the seed, speed with 2,000 products, the Sales menu, the API bridge and the token mapping.
   - `npm run check` passes: 539 pytest (95.19% coverage), 430 Vitest and 75 Playwright tests.
-- **Still to do before the merge:**
-  - Deploy: the reviewer and ui-check.
-  - On Supabase, by hand (Risk 7): add a product, a taken name and an archive.
+- **Deploy: review and ui-check.**
+  - The reviewer found nothing Important. Its three Minor findings were fixed:
+    - The Sales menu was 240px, not 200px: `.usermenu` won. Measured, then fixed.
+    - The Sales button, and the open section in its menu, now say they're the current page.
+    - R72 now mentions the test-only route.
+  - ui-check's findings, each confirmed before it was fixed:
+    - The product form gave focus back to `body`, not to the button that opened it. Fixed in the course's `FormDialog`, with a test that failed before the fix.
+    - The Show archived checkbox, when ticked, was a hand-drawn Sea Green square. It's the browser's own now, in Sea Green Text, like this app's checkboxes.
+    - The Products table didn't look like the other tables. Its headings, row lines, row height, bold names, row hover and search box are now this app's.
+    - Its "Broken" finding was disproved by measuring: beside the Copilot, the tables scroll sideways (`main` has `overflow-x: auto`).
+- **Harness (`docs/IMPROVE.md`):**
+  - Two mistakes seen for the second time got corrections in AGENTS.md:
+    - A fact the spec takes from elsewhere is read from its source. The course's G-to-R mapping had first been written from memory, with mistakes.
+    - One test file is run with the project's own settings, nothing set by hand.
+  - Six mistakes seen for the first time went to "Seen once", and a rule to measure layout claims before counting them.
+- **Still to do before the merge to `main`:**
+  - On Supabase, by hand (Risk 7): add a product, a taken name and an archive. The reviewer adds the seed's 12 products, whose `search_name` comes from a column default.
+  - The Copilot's own test and Deploy.
 - **Next, after the merge:** quotes (with the company settings), on the same bridge.
 
 ## Ideas for later

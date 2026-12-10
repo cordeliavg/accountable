@@ -118,7 +118,7 @@ The ratios are worked out with the WCAG formula (Concern 4). Every text and back
 ### The top bar's groups
 
 - **R74** The top bar's sections are grouped, so it fits at 1,280px as the app grows. The CRM's five (Dashboard, Organizations, Contacts, Deals, Pipeline) are links as before. After them, **Sales** opens a menu of its sections: Products now, and Quotes and Invoices once they come. **Purchases**, for Bills, appears once Bills is built. A group shows only the sections built so far.
-  - The group's button looks like a section link, with a small chevron. While one of its sections is open, it's the filled ink pill, like the current section. Its menu floats in `--raised`, like the user menu, and works from the keyboard: arrow keys, Enter and Escape, with focus back on the button.
+  - The group's button looks like a section link, with a small chevron. While one of its sections is open, it's the filled ink pill, like the current section, and its menu marks that section with a check; both tell screen readers it's the current page. Its menu floats in `--raised`, like the user menu, and works from the keyboard: arrow keys, Enter and Escape, with focus back on the button.
 
 ## Screens
 

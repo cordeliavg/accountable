@@ -10,10 +10,10 @@ Run this at Deploy, after the review fixes and before the merge.
 5. Record in `docs/STATUS.md` what this round changed in the harness.
 6. Improve this file, so that the next round makes a better change. Keep this as the last step.
 
+A claim about layout, from the reviewer or ui-check, is confirmed by measuring it in the running app (a bounding box, a computed style, a scroll width) before it's counted or fixed: in `products`, one such claim held and one didn't.
+
 ## Seen once
 
-- A figure written into the spec before it was worked out: a contrast ratio estimated as 7.48:1 was 7.50:1 (`dark-mode`).
-- One Playwright file run as `npx playwright test <file>`, without `-c e2e/playwright.config.ts`, so it looked for a downloaded browser instead of the installed Chrome (`dark-mode`).
 - A cause written down as a guess, and wrong: `dark-mode` said the keyboard drag test "checks the slide before it has started". In `multi-user`, logs showed that dnd-kit hadn't yet started listening for keys (`multi-user`).
 - The Mac's TCP connections in TIME_WAIT stopped expiring after 194 days up, so local connections stalled and the end-to-end tests timed out at random. A restart cleared it: about 12,700 stuck connections on the test ports before, none after (`multi-user`).
 - The end-to-end reset built the sample data on UTC's today while the pages used the browser's (`multi-user`).
@@ -21,3 +21,9 @@ Run this at Deploy, after the review fixes and before the merge.
 - A detail added to one kind of record and not the others: only the organization page showed "Added" (`multi-user`).
 - A box sized for `type="text"` clipped its placeholder once it became `type="search"`, which keeps room for a clear button (`multi-user`).
 - A line in `docs/STATUS.md` made untrue by the change: the idea for a calendar by responsible person still said user accounts "aren't in the product yet" (`multi-user`).
+- One class name with two meanings: the course's `num` (mono figures) and this app's `td.num` (a right-aligned figure column). Brought in globally, it turned the CRM tables' figure headings mono. Before-and-after screenshots of every section caught it (`products`).
+- A Tailwind `@theme` variable named after the token it reads (`--font-sans: var(--font-sans)`), which Tailwind writes on `:root`: a cycle that would have taken every screen's fonts away. Reading the built CSS caught it (`products`).
+- A CSS rule with no effect: `.navmenu`'s width lost to `.usermenu`'s, same specificity, in a file loaded later. The reviewer flagged it; measuring the open menu confirmed it (`products`).
+- Copied dialogs that left focus on `body` after Escape: Radix gives focus back only to a `Dialog.Trigger`, and the course's dialogs open from their own buttons. ui-check caught it (`products`).
+- A checkbox drawn by hand in Sea Green, about 1.7:1 on white when ticked, instead of the browser's own in Sea Green Text. ui-check caught it (`products`).
+- A ui-check finding marked "Broken" that measuring disproved: it said the tables couldn't scroll sideways beside the Copilot, but `main` has `overflow-x: auto` (`products`).

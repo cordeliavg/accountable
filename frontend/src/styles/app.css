@@ -127,7 +127,8 @@ a:hover {
   width: 14px;
   height: 14px;
 }
-.navmenu {
+/* Two classes, so it wins over the user menu's width whichever file loads last. */
+.usermenu.navmenu {
   width: 200px;
 }
 .topbar-end {

@@ -33,18 +33,32 @@ function NavGroup({ group }: { group: Group }) {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <button type="button" className={current ? "navgroup active" : "navgroup"}>
+        <button
+          type="button"
+          className={current ? "navgroup active" : "navgroup"}
+          aria-current={current ? "page" : undefined}
+        >
           {group.label}
           <Icon name="chevron" />
         </button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content className="usermenu navmenu" align="start" sideOffset={8}>
-          {group.sections.map((s) => (
-            <DropdownMenu.Item key={s.to} asChild className="usermenu-item">
-              <Link to={s.to}>{s.label}</Link>
-            </DropdownMenu.Item>
-          ))}
+          {group.sections.map((s) => {
+            const here = pathname === s.to || pathname.startsWith(`${s.to}/`);
+            return (
+              <DropdownMenu.Item key={s.to} asChild className="usermenu-item">
+                <Link to={s.to} aria-current={here ? "page" : undefined}>
+                  {s.label}
+                  {here && (
+                    <span className="usermenu-check">
+                      <Icon name="check" />
+                    </span>
+                  )}
+                </Link>
+              </DropdownMenu.Item>
+            );
+          })}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>

@@ -9,8 +9,9 @@ type Props = {
   /** Resolves when the save has finished, so a second press can't start another. */
   onSubmit: (event: FormEvent<HTMLFormElement>) => Promise<void>;
   /**
-   * Moves focus once the dialog has closed. Without it, Radix puts focus back only on a
-   * Dialog.Trigger, which these dialogs don't have.
+   * Moves focus once the dialog has closed. Without it, focus goes back to whatever had it
+   * when the dialog opened, such as the Add or Edit button (design.md, Dialogs): Radix itself
+   * puts it back only on a Dialog.Trigger, which these dialogs don't have.
    */
   onCloseFocus?: () => void;
   children: ReactNode;
@@ -18,6 +19,8 @@ type Props = {
 
 export function FormDialog({ title, submitLabel, pending, onClose, onSubmit, onCloseFocus, children }: Props) {
   const saving = useRef(false);
+  // Read on the first render, before Radix moves focus into the dialog.
+  const opener = useRef(document.activeElement instanceof HTMLElement ? document.activeElement : null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     // React passes events up through portals, so without this, saving a dialog
@@ -41,13 +44,11 @@ export function FormDialog({ title, submitLabel, pending, onClose, onSubmit, onC
         <Dialog.Overlay className="fixed inset-0 z-40 grid animate-fade-in place-items-center overflow-y-auto bg-veil p-6">
           <Dialog.Content
             aria-describedby={undefined}
-            onCloseAutoFocus={
-              onCloseFocus &&
-              ((event) => {
-                event.preventDefault();
-                onCloseFocus();
-              })
-            }
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              if (onCloseFocus) onCloseFocus();
+              else if (opener.current?.isConnected) opener.current.focus();
+            }}
             className="w-full max-w-[520px] rounded-panel bg-panel p-6 shadow-(--shadow-dialog)"
           >
             <Dialog.Title className="text-[20px] leading-7 font-semibold">{title}</Dialog.Title>

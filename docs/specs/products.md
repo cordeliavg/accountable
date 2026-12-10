@@ -50,7 +50,7 @@ The code comes from the course's own line of the app (`week2day4-end`, where the
 
 ### Archiving
 
-- **R72** Products are archived, never deleted. Neither the app nor the API has a way to delete one.
+- **R72** Products are archived, never deleted. Neither the app nor the API has a way to delete one (only the tests, in test mode, can empty the price list: [API](api.md)).
   - Archive is on each active product's row and page, and Restore on each archived one's. Neither asks first, because each undoes the other.
   - Archiving shows "Product archived." with a Restore button, which stays for 10 seconds, and restoring shows "Product restored." Each happens once, however quickly its button is pressed, and one that fails says so and leaves the product as it was.
   - An archived product keeps its name, price and description, and can still be edited. It's left out of the top bar's search (R52), and its page and address still work. Archiving a row while "Show archived" is off takes it out of the table, and focus moves to the table's search box.

@@ -77,6 +77,7 @@ describe("TopBar", () => {
     renderTopBar();
     const sales = screen.getByRole("button", { name: "Sales" });
     expect(sales).not.toHaveClass("active");
+    expect(sales).not.toHaveAttribute("aria-current");
     sales.focus();
     await userEvent.keyboard("{Enter}");
     const menu = await screen.findByRole("menu");
@@ -95,7 +96,7 @@ describe("TopBar", () => {
     expect(await screen.findByTestId("elsewhere")).toBeInTheDocument();
   });
 
-  it("shows Sales as the filled pill while one of its sections is open (R74)", () => {
+  it("shows Sales as the filled pill while one of its sections is open, and marks the section (R74)", async () => {
     settingsApi("light");
     renderWithProviders(
       <CopilotProvider>
@@ -103,9 +104,14 @@ describe("TopBar", () => {
       </CopilotProvider>,
       { path: "/products/:id", route: "/products/3" },
     );
-    expect(screen.getByRole("button", { name: "Sales" })).toHaveClass("active");
+    const sales = screen.getByRole("button", { name: "Sales" });
+    expect(sales).toHaveClass("active");
+    expect(sales).toHaveAttribute("aria-current", "page");
     const nav = screen.getByRole("navigation", { name: "Sections" });
     expect(nav.querySelectorAll("a.active")).toHaveLength(0);
+    sales.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(await screen.findByRole("menuitem", { name: "Products" })).toHaveAttribute("aria-current", "page");
   });
 
   it("holds the search box and the user menu, and no dark mode button (R45, R50, R52)", () => {
