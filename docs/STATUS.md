@@ -461,6 +461,15 @@ The Copilot is built on the `copilot` branch, as `docs/specs/copilot.md` (R57–
 - **Tried by hand** in `npm run dev:offline` with Playwright, at 1440px and 1280px, in light and dark mode: an example question, a move to Won confirmed and then shown on the board and as Ana's in the timeline, the warning for few free requests, and the error for a limit reached. Two fixes came from it: the Deals table squeezed beside the panel, and an error showed twice. No console errors. Not checked: steps arriving one by one through Vite, since the stand-in answers at once.
 - **Still to do, before the merge, with a real model in `npm run dev`:** success criteria 2, 3, 6, 7 and 10, the warnings on a key with a low credit limit, and steps streaming one by one through Render.
 
+## 2026-12-10: Products, intent and spec (`docs/changes/products/`)
+
+The books features (Products, Quotes, Invoices, Bills, then the bookkeeping's reports) come from the course's `week2day4-end` branch, one branch each. A `git merge` was tried in a throwaway copy and rejected: the two lines were built separately from a start with no code, so it gave 75 conflicts and two whole apps side by side. Instead, the course's code is copied as it is and joined to this app through small bridge modules. The `products` branch starts from `copilot`.
+
+- `docs/changes/products/intent.md`: Products, the bridge, and the order of the five changes.
+- The spec: `docs/specs/products.md` (R67–R73) and R74 in `design.md` (the top bar's Sales group). Also changed: the search (R52, products as a fourth group), the API, the data model, the sample data, the libraries (Tailwind CSS and lucide-react) and the tests.
+- The owner's choices: Sales (Quotes, Invoices, Products) and Purchases (Bills) in the top bar; the reports as a fifth change; products in the top bar's search.
+- Next: `plan.md`.
+
 ## Ideas for later
 
 - Import organizations, contacts and deals from an Excel or CSV file laid out in set columns (a template to download), so a team moving off spreadsheets doesn't retype its records. Import is out of the MVP (`docs/changes/mvp/intent.md`, spec R6).

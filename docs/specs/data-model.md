@@ -19,6 +19,8 @@ Postgres on Supabase for the app. SQLite, in WAL mode with foreign keys on, for 
 - `position` (a real number that orders cards within a column);
 - `created_at`, `updated_at`, `created_by`, `updated_by`.
 
+**products:** `id`, `name` (required, at most 200 characters), `name_key` (the name with its case folded in any language, for uniqueness, with a unique index, R68), `search_name` (the name folded like the other records' `name_key`, ignoring case and accents, for the top bar's search, R52), `description`, `unit_price_cents` (a big integer, 0 to 10^14), `active` (true until archived), `created_at`, `updated_at`, `created_by`, `updated_by` (both pointing at `users`). Its ids are never reused on SQLite either (`AUTOINCREMENT`), so an old address can't open a different product.
+
 **activities:**
 - `id`;
 - `kind` (`note`, `call`, `email`, `stage_change` or `status_change`);

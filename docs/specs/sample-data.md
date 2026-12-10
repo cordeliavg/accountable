@@ -12,6 +12,7 @@ One sample data file, in English (`backend/accountable/seed/sample_data.py`). Ev
   - open deals expected to close over the next 4 months;
   - 3 or 4 late deals;
   - a full stage history for every deal.
+- **12 products**, from a $49.50 monthly seat to a $9,600 site license, two of them archived. One description runs to two lines and one is blank, so the product's page shows both. Each was added on its own day over the last ten months.
 - **About 150 notes, calls and emails**: 5 overdue follow-ups, 6 due in the next two weeks, some done, and a few deal activities kept off the contact's timeline.
 
 Dates are stored relative to the day of seeding, so the data looks current whenever it's loaded, and the late deals and overdue follow-ups stay late and overdue. Won and lost deals are placed "so many months ago, on such a day of the month", so no calendar month is skipped.

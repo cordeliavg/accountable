@@ -15,6 +15,8 @@ The libraries are popular and well maintained. None of them is hand-rolled.
 - Sonner for toasts.
 - `@fontsource` for the fonts.
 - `@supabase/supabase-js`, only to sign in, renew and end sessions with Supabase Auth.
+- Tailwind CSS (version 4), for the screens that come from the course's code (Products now; quotes, invoices and bills later). They're written with its utility classes, so bringing it keeps them as they are instead of rewriting each one. Its theme points at this app's tokens and its base styles are left out (see [design](design.md)).
+- `lucide-react`, the icons those screens use.
 
 **Backend:**
 - FastAPI and Pydantic, with `email-validator` for emails.

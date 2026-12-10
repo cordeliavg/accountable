@@ -21,11 +21,12 @@ Errors come back as `{"error": {"code", "message", "fields"}}`, and the frontend
 | `GET /api/dashboard?range=3m\|6m\|12m\|ytd` | every dashboard figure in one call; a figure that can't be worked out is `null` |
 | `GET/PUT /api/settings` | the signed-in person's dashboard range and theme (R51). A PUT changes only the settings it is sent, refuses a body with neither, and answers with both. |
 | `GET /api/me` | the signed-in person: `id`, `email`, `display_name` |
-| `GET /api/search?q=` | the top-bar search (R52): `{organizations, contacts, deals}`, each `{items, total}`, with at most 5 items sorted by name. Organizations have `id`, `name`, `industry`; contacts `id`, `name`, `organization`; deals `id`, `name`, `stage`, `organization`. An empty `q` finds nothing. |
+| `GET /api/search?q=` | the top-bar search (R52): `{organizations, contacts, deals, products}`, each `{items, total}`, with at most 5 items sorted by name. Organizations have `id`, `name`, `industry`; contacts `id`, `name`, `organization`; deals `id`, `name`, `stage`, `organization`; products `id`, `name`, `unit_price_cents`, active ones only. An empty `q` finds nothing. |
 | `GET /api/follow-ups` | the notes, calls and emails whose follow-up isn't done, with `overdue=true`, or `due_from` and `due_to` as ISO dates, both included. Overdue first, then by date, each with the contact or deal it belongs to. A list answer, with paging. |
 | `GET /api/copilot/status` | whether the Copilot is ready: `{model, key_set, free_requests: {remaining, limit} \| null, credit: {remaining_cents, limit_cents} \| null, warnings, error: {code, message} \| null}`, from OpenRouter's key check (R64, R65). It never includes the key. |
 | `POST /api/copilot/messages` | `{messages}`: the conversation so far, each `{role, content, tool_calls, tool_call_id}` with `role` one of `user`, `assistant`, `tool` and `app` (the app's own notes, such as a confirmed card), ending with the person's message of at most 2,000 characters. Answers with a stream of JSON lines (`application/x-ndjson`), one event each: `step` (`id`, `label`, `state`: running, done or failed), `card`, `answer` (`text`, `based_on`, `looked_up`, `model`, and `history`, the messages to send back next time) or `error` (`code`, `message`) (R58–R61, R64). A badly shaped conversation gets a 422, and one over 2 MB a 413 with the code `too_large`. |
 | `POST /api/copilot/changes/confirm` | `{change}`: a change card's signed change. Makes it through the same route the app uses, and answers with that route's own answer or error. An unsigned, expired, used or other person's change gets a 409 with the code `change_expired` (R61). |
+| `GET/POST /api/products`, `GET/PATCH /api/products/{id}` | the price list (R67–R73): the whole list, archived ones included, each `{id, name, description, unit_price_cents, active}`, sorted by name; add; read with who added and last changed it; edit, where `active: false` archives and `active: true` restores. A taken name gets a 422 on `name`. There's no delete. |
 | `GET /api/stages` | each stage's key, name, default probability and whether it's closed |
 | `GET /api/health` | a health check, open to anyone, answering only `{"ok": true}` |
 | `POST /api/test/reset` | puts the sample data back, and everyone's settings, and the stand-in for OpenRouter's state, so nothing of a test carries into the next test file. It exists only when `ACCOUNTABLE_TEST=1`. |
@@ -37,3 +38,12 @@ The API answers only requests made to `127.0.0.1` or `localhost`, on any port, a
 The rules about stages, deletes, timelines and the dashboard live in the backend, in `backend/accountable/rules/`, one module per area, so the API and any future client share them. The routers stay thin and call them. The frontend never works out a stage's probability or a delete's effect by itself.
 
 The Copilot lives in `backend/accountable/copilot/`: the talk with OpenRouter, the tools, the change cards and their signatures, and the stand-in. Its tools call the routes above in the same process, with the person's own token and time zone, never the database (R58). The follow-ups list and the new list filters follow the same rules as the dashboard's follow-ups (R22) and the "Late" badge (R10), in `backend/accountable/rules/`.
+
+### Where the books code meets this app
+
+Products, and later quotes, invoices, bills and the bookkeeping, come from the course's own line of the app (`week2day4-end`), each in its own module under `backend/accountable/` with its tables, routes, rules and sample data, kept as the course wrote them. Where that code meets this app, small bridge modules give it this app's pieces under the names it uses:
+- its tables of organizations, contacts, deals and people are this app's (`db.py`);
+- `db.reading()` and `db.writing()` open this app's connections, with its rule that saves run one at a time (R3, the same lock as `Conn`);
+- `api.Today` and `api.Now` are the person's own today and the current time (R56, `clock`);
+- its signed-in user is this app's `CurrentPerson` (R47), and its "who added and changed it" writes this app's `created_by` and `updated_by` (R49) and answers in the same shape as every other record;
+- its field errors and "not found" come back in this app's error shape.
