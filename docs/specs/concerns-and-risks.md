@@ -12,8 +12,8 @@ The MVP's spec opened with eight concerns, and its plan listed risks. Code comme
 4. **Contrast.** The brand's white text on Cerulean and Raspberry, and Sea Green, Marigold and Coral on white, fall short of WCAG AA. Small text and filled badges use deeper shades; the brand colors stay for chart marks and large fills, always with the values also shown as text. In dark mode, text uses lighter shades instead, since the deeper ones fall short on black ([design](design.md)).
 5. **The Won and Lost columns would grow without end.** They show the last 90 days, and every column draws 50 cards at a time (R44).
 6. **What the funnel counts.** The value of the deals created in the range that reached each stage, worked out from the stage-change entries (R37, Risk 1).
-7. **Language.** English only. Other languages wait for a later change; system entries are stored as data so they can be written in any language (R41).
-8. **Fonts with no internet.** The fonts are bundled through `@fontsource`, so no font loads from the internet. The app reaches the internet only for Supabase (R1).
+7. **Language.** English only. Other languages wait for a later change; system entries are stored as data so they can be written in any language (R41). The Copilot's answers are the exception: it replies in the language the person writes in, while its steps, cards and labels stay in English (R62).
+8. **Fonts with no internet.** The fonts are bundled through `@fontsource`, so no font loads from the internet. The app reaches the internet only for Supabase (R1), and, from the backend, for OpenRouter when the Copilot is used (R64).
 
 **Risks from the MVP build**
 

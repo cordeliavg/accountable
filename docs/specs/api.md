@@ -11,8 +11,8 @@ Errors come back as `{"error": {"code", "message", "fields"}}`, and the frontend
 | Method and path | Purpose |
 |---|---|
 | `GET/POST /api/organizations`, `GET/PATCH /api/organizations/{id}` | list (with `q`, `sort`, `order`, `page`, `page_size`), create, read with its contacts and deals, update |
-| `GET/POST /api/contacts`, `GET/PATCH /api/contacts/{id}` | list (also `status` and `organization_id`), create, read with organization, deals and timeline (`deal_activity=true\|false`), update |
-| `GET/POST /api/deals`, `GET/PATCH /api/deals/{id}` | list (also `stage`), create, read with timeline, update (stage changes go through the same rules as a move) |
+| `GET/POST /api/contacts`, `GET/PATCH /api/contacts/{id}` | list (also `status`, `organization_id` and, for the Copilot, `idle_days`, R59), create, read with organization, deals and timeline (`deal_activity=true\|false`), update |
+| `GET/POST /api/deals`, `GET/PATCH /api/deals/{id}` | list (also `stage`, and for the Copilot `open=true`, `close_from` and `close_to` as ISO dates, both included, `late=true` and `idle_days`, R59), create, read with timeline, update (stage changes go through the same rules as a move). The list's answer also has `total_value_cents`, the value of every deal that matches, not just the page. |
 | `POST /api/deals/{id}/move` | `{stage, before_id, after_id}`: changes stage and place in one transaction, adding the timeline entries and the contact change |
 | `GET /api/pipeline` | every open deal, plus Won and Lost from the last 90 days, by column, with totals |
 | `POST /api/activities`, `PATCH/DELETE /api/activities/{id}` | log, edit and delete notes, calls and emails. A `null` for `follow_up_done` in an edit means "no change". Stage-change and status-change entries can't be edited or deleted here. |
@@ -22,11 +22,18 @@ Errors come back as `{"error": {"code", "message", "fields"}}`, and the frontend
 | `GET/PUT /api/settings` | the signed-in person's dashboard range and theme (R51). A PUT changes only the settings it is sent, refuses a body with neither, and answers with both. |
 | `GET /api/me` | the signed-in person: `id`, `email`, `display_name` |
 | `GET /api/search?q=` | the top-bar search (R52): `{organizations, contacts, deals}`, each `{items, total}`, with at most 5 items sorted by name. Organizations have `id`, `name`, `industry`; contacts `id`, `name`, `organization`; deals `id`, `name`, `stage`, `organization`. An empty `q` finds nothing. |
+| `GET /api/follow-ups` | the notes, calls and emails whose follow-up isn't done, with `overdue=true`, or `due_from` and `due_to` as ISO dates, both included. Overdue first, then by date, each with the contact or deal it belongs to. A list answer, with paging. |
+| `GET /api/copilot/status` | whether the Copilot is ready: `{model, key_set, free_requests: {remaining, limit} \| null, credit: {remaining_cents, limit_cents} \| null, error}`, from OpenRouter's key check (R64, R65). It never includes the key. |
+| `POST /api/copilot/messages` | `{messages}`: the conversation so far. Answers with a stream of JSON lines, one event each: a step starting or ending, a change card, the answer with its "Based on" records and the model that wrote it, or an error (R58–R61, R64). |
+| `POST /api/copilot/changes/confirm` | `{change}`: a change card's signed change. Makes it through the same route the app uses, and answers with that route's own answer or error. An unsigned, expired, used or other person's change gets a 409 with the code `change_expired` (R61). |
 | `GET /api/stages` | each stage's key, name, default probability and whether it's closed |
 | `GET /api/health` | a health check, open to anyone, answering only `{"ok": true}` |
 | `POST /api/test/reset` | puts the sample data back, and everyone's settings, so a test's theme or range never carries into the next test file. It exists only when `ACCOUNTABLE_TEST=1`. |
 | `/auth/v1/…` | the stand-in for Supabase Auth (R55), at the paths Supabase Auth uses. It exists only when `ACCOUNTABLE_TEST=1`. |
+| `/openrouter/api/v1/…`, `POST /api/test/openrouter` | the stand-in for OpenRouter (R66), at the paths OpenRouter uses, and the key state it reports. They exist only when `ACCOUNTABLE_TEST=1`. |
 
 The API answers only requests made to `127.0.0.1` or `localhost`, on any port, and on Render to the service's own `onrender.com` name (`RENDER_EXTERNAL_HOSTNAME`, R54). Any other name in the `Host` header gets a 400 with the code `invalid_host` and no data, so a page on another site can't reach the API by pointing its own domain at this computer (DNS rebinding). Vite's dev server refuses other names too.
 
 The rules about stages, deletes, timelines and the dashboard live in the backend, in `backend/accountable/rules/`, one module per area, so the API and any future client share them. The routers stay thin and call them. The frontend never works out a stage's probability or a delete's effect by itself.
+
+The Copilot lives in `backend/accountable/copilot/`: the talk with OpenRouter, the tools, the change cards and their signatures, and the stand-in. Its tools call the routes above in the same process, with the person's own token and time zone, never the database (R58). The follow-ups list and the new list filters follow the same rules as the dashboard's follow-ups (R22) and the "Late" badge (R10), in `backend/accountable/rules/`.

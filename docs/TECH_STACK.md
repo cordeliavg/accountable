@@ -7,7 +7,7 @@ The frontend gets its data from the backend's JSON API. The backend keeps the da
 
 Prefer popular, well-supported libraries to custom code, such as for the data tables, the charts and the drag-and-drop pipeline. Don't hand-roll what a mature library does well.
 
-It runs on Render's free plan as one web service (`render.yaml`): FastAPI serves the API and the built frontend. The settings are `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, in `.env` on this computer and in Render's dashboard there.
+It runs on Render's free plan as one web service (`render.yaml`): FastAPI serves the API and the built frontend. The settings are `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, in `.env` on this computer and in Render's dashboard there, plus the Copilot's optional `OPENROUTER_API_KEY` and `OPENROUTER_MODEL`. The Copilot's model comes from OpenRouter, called by the backend over plain HTTP; the tests use a stand-in for it.
 
 Commands are npm scripts in a `package.json` at the repo root, with `frontend/` as an npm workspace, so they work the same on Mac, Linux and Windows:
 

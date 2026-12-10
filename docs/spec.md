@@ -30,6 +30,8 @@ It has five sections:
 
 A search box in the top bar finds any organization, contact or deal by name. A menu under the person's initials holds the theme and signing out.
 
+The **Copilot**, a panel opened from the top bar on any page, answers questions about the CRM in plain language and makes everyday changes once the person confirms them. It looks everything up through Accountable's own API, as the signed-in person, and shows the records each answer is based on. It stays within the CRM and treats the text in the records as data, never as instructions. Its model comes from OpenRouter.
+
 It works with four kinds of record:
 
 - **Organization**: a company we do business with. It has many contacts and many deals.
@@ -41,13 +43,13 @@ Every record and activity keeps who added it and who last changed it.
 
 ### Who uses it
 
-A small sales team, every day, each person signed in with their own email and password. Everyone can see and change everything. Two other systems are involved: Supabase, which holds the data and the sign-ins, and Render, which runs the app.
+A small sales team, every day, each person signed in with their own email and password. Everyone can see and change everything. Three other systems are involved: Supabase, which holds the data and the sign-ins, Render, which runs the app, and OpenRouter, which provides the Copilot's model.
 
 ### Ground rules
 
-- It runs on the web, on Render's free plan, with its data in Postgres on Supabase. For development it also runs on Mac, Linux and Windows: `npm install` once, then `npm run dev`, against the same Supabase project. It needs an internet connection, for Supabase; `npm run dev:offline` and the tests run without one.
+- It runs on the web, on Render's free plan, with its data in Postgres on Supabase. For development it also runs on Mac, Linux and Windows: `npm install` once, then `npm run dev`, against the same Supabase project. It needs an internet connection, for Supabase, and for OpenRouter when the Copilot is used; `npm run dev:offline` and the tests run without one.
 - Every change is kept, through a refresh and a restart.
-- It is in English, with US-style dates and numbers, and every amount in US dollars.
+- It is in English, with US-style dates and numbers, and every amount in US dollars. The Copilot's answers are the one exception: it replies in the language the person writes in.
 - It has a light mode, a dark mode and a System choice that follows the device, chosen in the user menu and remembered for each person (R45). It is designed for a laptop or desktop screen.
 - The look follows Accountable's brand guidelines, which take priority over any general design guidance.
 - It comes with realistic sample data, so every screen looks alive the first time it starts, and one command puts the sample data back.
@@ -55,7 +57,7 @@ A small sales team, every day, each person signed in with their own email and pa
 
 ### Not in the product yet
 
-Roles and permissions (everyone can do everything); a sign-up page, a password reset, and signing in with Google or a magic link; adding or removing people from inside Accountable (that's done in Supabase's dashboard); a full history of every change to a record, beyond who added it and who last changed it; live updates when someone else changes something; moving the data from an older local database to Supabase; a phone layout; AI features; email, calendar or phone integrations; currencies other than US dollars; Spanish or any other language (interface, dates and numbers, and sample data); reports beyond the dashboard; tags and custom fields; changing the pipeline stages; importing and exporting data.
+Roles and permissions (everyone can do everything); a sign-up page, a password reset, and signing in with Google or a magic link; adding or removing people from inside Accountable (that's done in Supabase's dashboard); a full history of every change to a record, beyond who added it and who last changed it; live updates when someone else changes something; moving the data from an older local database to Supabase; a phone layout; AI features beyond the Copilot, such as forecasts or written summaries; keeping Copilot conversations; email, calendar or phone integrations; currencies other than US dollars; Spanish or any other language (interface, dates and numbers, and sample data); reports beyond the dashboard; tags and custom fields; changing the pipeline stages; importing and exporting data.
 
 ## Index
 
@@ -70,6 +72,7 @@ Roles and permissions (everyone can do everything); a sign-up page, a password r
 | [Deleting](specs/deleting.md) | The delete dialog, linked records and each choice | R33–R35 |
 | [Dashboard](specs/dashboard.md) | The range, the figures and charts, and the dashboard's screen | R36–R39 |
 | [Design](specs/design.md) | Formats, the theme, the brand and design tokens, the shared layout, dialogs and toasts, accessibility, the mockup | R40, R41, R45 |
+| [Copilot](specs/copilot.md) | The Copilot panel, its tools and evidence, changes confirmed on cards, what it refuses, untrusted text, the OpenRouter key and its warnings, and the stand-in for OpenRouter | R57–R66 |
 | [Data model](specs/data-model.md) | The tables and columns, and the rules for storing data | |
 | [API](specs/api.md) | The endpoints, errors, the host check and where the rules live | |
 | [Libraries](specs/libraries.md) | The libraries the frontend, backend and tests use | |

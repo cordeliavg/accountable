@@ -24,7 +24,7 @@ Part of the [Accountable spec](../spec.md). Formats, the theme, the brand and it
 
 - **R45** The app has a light mode and a dark mode, and a System choice that follows the device's own setting. A person who hasn't chosen has System (R51).
   - The theme is chosen in the user menu (R50): Light, Dark or System. The choice changes every page at once, without a reload. With System, the app follows the device's light or dark setting, and changes with it while the app is open.
-  - Everything follows the mode: pages, panels, tables, forms, charts and their tooltips, the pipeline board, dialogs, toasts, the search results, the user menu and the sign-in screen.
+  - Everything follows the mode: pages, panels, tables, forms, charts and their tooltips, the pipeline board, dialogs, toasts, the search results, the user menu, the Copilot panel and its change cards, and the sign-in screen.
   - The choice is saved for each person, like the dashboard range (R51), so it is kept through a refresh, a restart and on another browser. The browser also keeps a copy, read before the first paint, so a page opens in the saved mode with no flash of the other one. When the two differ, the database wins and the copy is updated.
   - Until the saved theme has loaded, the menu shows the browser's copy, and its theme choices can't be used, so a failed save always has a saved theme to go back to. If it couldn't load, the menu says "Couldn't load your theme. Try again in a moment." under "Theme", and opening the menu again tries to load it again.
   - Quick choices are saved one at a time, in the order they were made, and the screen never shows an older choice while a later one is saving.
@@ -109,12 +109,13 @@ The ratios are worked out with the WCAG formula (Concern 4). Every text and back
 - **Top bar:**
   - The Accountable wordmark on the left.
   - The five sections in the middle. The current one is a filled ink pill with `--on-ink` text (Midnight with white text, or Sea Mist with page-colored text in dark mode), with no underline.
-  - On the right, the search box (R52) and the initials button, which opens the user menu (R50).
+  - On the right, the Copilot button (R57), the search box (R52) and the initials button, which opens the user menu (R50).
 - Each page has its title on the left and its main action (an Add button) on the right, with panels below.
+- **The Copilot panel** (R57), when it's open, sits on the right below the top bar, and the page's content narrows to the space left of it.
 
 ## Screens
 
-Each area file describes its own screen: [the dashboard](dashboard.md), [the tables and record pages](records.md), [the pipeline](pipeline.md), [the delete dialog](deleting.md), [the sign-in screen and the user menu](accounts.md) and [the search results](search.md). These parts are shared by every screen:
+Each area file describes its own screen: [the dashboard](dashboard.md), [the tables and record pages](records.md), [the pipeline](pipeline.md), [the delete dialog](deleting.md), [the sign-in screen and the user menu](accounts.md), [the search results](search.md) and [the Copilot panel](copilot.md). These parts are shared by every screen:
 
 - **Dialogs.** Forms and the delete dialog are centered modal dialogs.
   - They keep focus inside, Escape closes them, and focus returns to the button that opened them.
@@ -131,7 +132,7 @@ Each area file describes its own screen: [the dashboard](dashboard.md), [the tab
 
 The screens in this spec follow mockup **D, Combined** (`docs/mockups/d-combined/`), chosen by the owner on 2026-12-02: the structure and charts of B (Midnight) in the look and colors of A (Ledger). From B it takes the hero panel beside the revenue chart, the stacked pipeline bar, the stepped funnel, the grouped follow-ups and the cards with a probability bar; from A, the light page, the white panels, the pill menu and the soft grey columns. Mockups A, B and C stay in `docs/mockups/` for reference. Dark mode has no mockup: it keeps mockup D's layout with the brand skill's dark surfaces. `docs/screenshots/` has the app's own dashboard and pipeline at 1440px, in light mode.
 
-The app matches mockup D in layout, spacing, color and type, not number for number: its figures come from the sample data. The sign-in screen, the user menu and the search results have no mockup. They follow the brand skill and their descriptions in their area files.
+The app matches mockup D in layout, spacing, color and type, not number for number: its figures come from the sample data. The sign-in screen, the user menu, the search results and the Copilot panel have no mockup. They follow the brand skill and their descriptions in their area files.
 
 ## Known limits
 
