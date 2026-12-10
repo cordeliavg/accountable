@@ -94,6 +94,7 @@ const PAIRS: string[][] = [
   ["--on-color", "--cerulean-deep"],
   ["--on-color", "--raspberry-deep"],
   ["--sea-green-text", "--panel"],
+  // The Copilot's change cards sit on --page: their links, "Done" and "Couldn't save" (R61).
   ["--sea-green-text", "--page"],
   ["--sea-green-text", "--sea-green-soft"],
   ["--marigold-text", "--panel"],

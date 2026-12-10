@@ -72,15 +72,20 @@ function headersFor(token: string | undefined, hasBody: boolean): Record<string,
   return headers;
 }
 
-async function send(path: string, options: { method?: Method; body?: unknown }, token: string | undefined) {
+type Options = { method?: Method; body?: unknown; signal?: AbortSignal };
+
+async function send(path: string, options: Options, token: string | undefined) {
   const hasBody = options.body !== undefined;
   try {
     return await fetch(path, {
       method: options.method ?? "GET",
       headers: headersFor(token, hasBody),
       body: hasBody ? JSON.stringify(options.body) : undefined,
+      signal: options.signal,
     });
-  } catch {
+  } catch (error) {
+    // Stopped on purpose, so it isn't the server being out of reach.
+    if (options.signal?.aborted) throw error;
     throw new ApiError(0, "network", NETWORK_MESSAGE);
   }
 }
@@ -113,7 +118,7 @@ async function renewOrUnreachable(): Promise<string | undefined> {
 }
 
 /** Sends the request, and on a 401 renews the session once and sends it again. */
-async function sendSignedIn(path: string, options: { method?: Method; body?: unknown }): Promise<Response> {
+async function sendSignedIn(path: string, options: Options): Promise<Response> {
   const response = await send(path, options, session.token());
   if (response.status !== 401) return response;
   const renewed = await renewOrUnreachable();
@@ -129,6 +134,42 @@ export async function api<T>(path: string, options: { method?: Method; body?: un
   const data = await readJson(response);
   if (!response.ok) throw errorFrom(response.status, data);
   return data as T;
+}
+
+/**
+ * Sends a POST whose answer is a stream of JSON lines, and gives each line as it arrives,
+ * however the chunks split them (R58). Signed in like `api`, renewing the session once on a 401.
+ * Aborting the signal stops it, with the AbortError the browser gives.
+ */
+export async function* apiStream<T>(path: string, body: unknown, signal?: AbortSignal): AsyncGenerator<T> {
+  const response = await sendSignedIn(path, { method: "POST", body, signal });
+  if (!response.ok) throw errorFrom(response.status, await readJson(response));
+  if (!response.body) return;
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let pending = "";
+  for (;;) {
+    const { done, value } = await readChunk(reader, signal);
+    pending += decoder.decode(value, { stream: !done });
+    const lines = pending.split("\n");
+    pending = done ? "" : (lines.pop() ?? "");
+    for (const line of lines) if (line.trim()) yield JSON.parse(line) as T;
+    if (done) return;
+  }
+}
+
+async function readChunk(reader: ReadableStreamDefaultReader<Uint8Array>, signal?: AbortSignal) {
+  try {
+    return await reader.read();
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new ApiError(0, "network", NETWORK_MESSAGE);
+  }
+}
+
+/** Whether an error is a request stopped on purpose. */
+export function isAbort(error: unknown): boolean {
+  return error instanceof DOMException && error.name === "AbortError";
 }
 
 /** The message to show for any error. */

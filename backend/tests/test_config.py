@@ -75,3 +75,35 @@ def test_supabases_address_gets_the_psycopg_driver():
 def test_a_relative_sqlite_path_is_taken_from_the_project_folder(tmp_path):
     assert sqlite_path("sqlite:///data/offline.db") == ROOT / "data" / "offline.db"
     assert sqlite_path(f"sqlite:///{tmp_path}/a.db") == tmp_path / "a.db"
+
+
+FAKE_KEY = "sk-or-v1-fake-key-for-the-tests"
+
+
+def test_the_openrouter_settings_are_read_with_the_default_model(env):
+    env.setenv("OPENROUTER_API_KEY", f" {FAKE_KEY} ")
+    settings = get_settings()
+    assert (settings.openrouter_api_key, settings.openrouter_model) == (FAKE_KEY, "openrouter/free")
+    env.setenv("OPENROUTER_MODEL", "anthropic/claude-haiku")
+    assert get_settings().openrouter_model == "anthropic/claude-haiku"
+
+
+def test_a_missing_openrouter_key_doesnt_stop_the_app(env):
+    env.delenv("OPENROUTER_API_KEY", raising=False)
+    env.delenv("OPENROUTER_MODEL", raising=False)
+    settings = get_settings()
+    assert (settings.openrouter_api_key, settings.openrouter_model) == (None, "openrouter/free")
+
+
+def test_test_mode_leaves_the_environments_key_and_model_out(env, tmp_path):
+    env.setenv("ACCOUNTABLE_TEST", "1")
+    env.setenv("DATABASE_URL", f"sqlite:///{tmp_path}/a.db")
+    env.setenv("OPENROUTER_API_KEY", FAKE_KEY)
+    env.setenv("OPENROUTER_MODEL", "anthropic/claude-haiku")
+    settings = get_settings()
+    assert (settings.openrouter_api_key, settings.openrouter_model) == (None, "openrouter/free")
+
+
+def test_the_key_is_never_in_the_settings_repr(env):
+    env.setenv("OPENROUTER_API_KEY", FAKE_KEY)
+    assert FAKE_KEY not in repr(get_settings())

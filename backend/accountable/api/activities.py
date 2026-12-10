@@ -7,7 +7,7 @@ from accountable.api.common import Conn
 from accountable.auth.person import CurrentPerson
 from accountable.db import activities, contacts, deals
 from accountable.people import with_people
-from accountable.records import create_activity, delete_activity, update_activity
+from accountable.records import create_activity, delete_activity, get_row, update_activity
 from accountable.rules.timeline import serialize
 from accountable.schemas import ActivityIn, ActivityPatch, check_required
 
@@ -30,6 +30,13 @@ def activity_detail(conn, activity_id: int):
 def log_activity(body: ActivityIn, conn: Conn, person: CurrentPerson):
     check_required(body, ("kind", "description"), creating=True)
     activity_id = create_activity(conn, **body.model_dump(), by=person.id)
+    return activity_detail(conn, activity_id)
+
+
+@router.get("/{activity_id}")
+def read_activity(activity_id: int, conn: Conn):
+    """One note, call or email, for the Copilot's card to mark its follow-up done (R61)."""
+    get_row(conn, activities, activity_id, "activity")
     return activity_detail(conn, activity_id)
 
 

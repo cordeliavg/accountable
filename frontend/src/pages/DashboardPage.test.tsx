@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DashboardPage } from "./DashboardPage";
 import { TopBar } from "../components/TopBar";
+import { CopilotProvider } from "../copilot/CopilotProvider";
 import { emptyDashboard } from "./dashboard/fixtures";
 import { mockApi, renderWithProviders } from "../test/utils";
 import type { Dashboard } from "../api/types";
@@ -73,10 +74,10 @@ describe("Dashboard page (R36-R39)", () => {
       init?.method === "PUT" ? new Promise(() => {}) : answer(input, init),
     );
     renderWithProviders(
-      <>
+      <CopilotProvider>
         <TopBar />
         <DashboardPage />
-      </>,
+      </CopilotProvider>,
     );
     await screen.findByTestId("revenue-won");
     await userEvent.click(within(screen.getByRole("radiogroup")).getByRole("radio", { name: /12/ }));

@@ -1,5 +1,5 @@
 # Accountable on Render's free plan: one web service that serves the API and the built
-# frontend from the one FastAPI server (R54). The three settings are entered in Render's
+# frontend from the one FastAPI server (R54). The settings are entered in Render's
 # dashboard and never written here. Migrations run when the service starts (R2), since the
 # free plan has no pre-deploy command.
 services:
@@ -17,4 +17,8 @@ services:
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      # The Copilot's key (R64), optional. On a service that already exists, Render doesn't ask
+      # for it: add it by hand under the service's Environment.
+      - key: OPENROUTER_API_KEY
         sync: false

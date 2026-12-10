@@ -37,6 +37,7 @@ Conn = Annotated[Connection, Depends(get_conn, scope="function")]
 Page = Annotated[int, Query(ge=1)]
 PageSize = Annotated[int, Query(ge=1, le=100)]
 Order = Annotated[str, Query(pattern="^(asc|desc)$")]
+IdleDays = Annotated[int | None, Query(ge=1, le=3650)]
 
 
 def search_clause(q: str | None, columns: list[ColumnElement]) -> ColumnElement | None:
@@ -75,3 +76,8 @@ def is_late(stage: str, close_date: date | None, today: date | None = None) -> b
     """An open deal whose expected close date is before today (R10)."""
     today = today or clock.today()
     return stage in OPEN_STAGES and close_date is not None and close_date < today
+
+
+def late_condition(stage: ColumnElement, close_date: ColumnElement, today: date) -> ColumnElement[bool]:
+    """`is_late`'s rule as a query condition, for the deals list's `late` filter (R59)."""
+    return and_(stage.in_(OPEN_STAGES), close_date.is_not(None), close_date < today)

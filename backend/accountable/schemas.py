@@ -41,6 +41,11 @@ MESSAGES = {
     "close_date": "Enter a date",
     "follow_up_date": "Enter a date",
     "occurred_at": "Enter a date and time",
+    "close_from": "Enter a date, such as 2026-12-01",
+    "close_to": "Enter a date, such as 2026-12-31",
+    "due_from": "Enter a date, such as 2026-12-01",
+    "due_to": "Enter a date, such as 2026-12-31",
+    "idle_days": "Enter a whole number of days from 1 to 3650",
     "dashboard_range": "Choose 3 months, 6 months, 12 months or this year",
     "theme": "Choose light, dark or system",
 }

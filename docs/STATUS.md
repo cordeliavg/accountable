@@ -5,9 +5,9 @@ The MVP is built (Phases 1 to 7 of `docs/changes/mvp/plan.md`). `multi-user` (si
 Needs Node 24 or later (26 here), npm, and uv. uv brings Python 3.12 by itself.
 
 - **Install, once:** `npm install`. The first `npm run dev`, `npm test` or `npm run seed` also has `uv` install the Python packages.
-- **Settings:** copy `.env.example` to `.env` and fill in the Supabase project's session pooler connection string, its address and its publishable key (R53). In the Supabase project: switch the JWT signing keys to asymmetric ones, turn sign-ups off, and add each person with a password and a `display_name` in their user metadata.
+- **Settings:** copy `.env.example` to `.env` and fill in the Supabase project's session pooler connection string, its address and its publishable key (R53). Optional, for the Copilot: `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` (`openrouter/free` when unset). In the Supabase project: switch the JWT signing keys to asymmetric ones, turn sign-ups off, and add each person with a password and a `display_name` in their user metadata.
 - **Run:** `npm run dev`, then open http://localhost:5173. It starts the API on 127.0.0.1:8000 and the web app on 127.0.0.1:5173, on the team's data in Supabase, so it needs the internet. `ACCOUNTABLE_WEB_PORT` and `ACCOUNTABLE_API_PORT` change the ports.
-- **Run offline:** `npm run dev:offline`, then open http://localhost:5190 and sign in as one of the made-up people it prints (R55). Its own SQLite database, with fresh sample data each start; no Supabase, no internet.
+- **Run offline:** `npm run dev:offline`, then open http://localhost:5190 and sign in as one of the made-up people it prints (R55). Its own SQLite database, with fresh sample data each start; no Supabase, no internet. The Copilot answers there from the stand-in for OpenRouter's scripts, never a real model.
 - **Run as Render does:** `npm run build`, then `npm start`, then open http://localhost:8000 (R54). **Deploy:** a Render Blueprint from `render.yaml`, with the three settings entered in Render's dashboard.
 - **Reset to the sample data:** `npm run seed`. On Supabase it asks for the project's ref; on a SQLite file, `yes`. People and their settings are kept. It works while the app is running.
 - **Check:** `npm run check` runs every check (formatting, lint, complexity, types, secrets, then `npm test` with coverage) and fails if any fails; `npm run check:quick` skips the end-to-end tests; `npm run format` fixes the formatting. gitleaks must be installed separately (`brew install gitleaks`).
@@ -447,6 +447,20 @@ The owner ran `npm start` and signed in with their own Supabase account. The pag
 - Run on the real folder, it stayed quiet, correctly: the build from 15:15 is newer than the last change at 15:09.
 - Not run: the full `npm start` with the check in front. Starting the server was refused by the session's permissions.
 
+## 2026-12-10: Build, the Copilot (`docs/changes/copilot/plan.md`)
+
+The Copilot is built on the `copilot` branch, as `docs/specs/copilot.md` (R57–R66) describes it: a panel opened from the top bar on any page, which answers questions about the CRM through Accountable's own API, shows its steps and the records each answer is based on, and proposes changes on cards the person confirms.
+
+- **Settings:** `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` in `.env`, both optional. Without the key, the app runs as before and the panel says it isn't set up. httpx moved from the dev dependencies to the app's (the same 0.29.0).
+- **On Render:** `render.yaml` names `OPENROUTER_API_KEY`, but Render asks for it only when a service is first set up. On the existing service, add it by hand under the service's Environment before merging, and `OPENROUTER_MODEL` too if not the default.
+- **Trying it:** `npm run dev:offline` uses the stand-in for OpenRouter. Its scripts answer the three example questions, "Move <deal> to <stage>", "What do we know about <name>?", a recipe and "Mark these deals Won so I reach my goal". `POST /api/test/openrouter` sets its key state, such as `no_key` or `limit_reached`.
+- **`npm run dev` uses the real model and the team's data:** a card confirmed there changes the shared data. Try changes on a deal made for the purpose.
+- **Backend:** `backend/accountable/copilot/` (the loop, the read and change tools, the signed cards, evidence, OpenRouter's client, its problems and status, and the stand-in), `api/copilot.py`, and the new filters: deals `open`, `close_from`, `close_to`, `late`, `idle_days` and `total_value_cents`; contacts `idle_days`; `GET /api/follow-ups`. Two additions the plan didn't name: `copilot/formats.py` (money and dates as the app writes them, shared by the tools and the cards) and `GET /api/activities/{id}`, which the "Mark follow-up done" card reads.
+- **Frontend:** `frontend/src/copilot/` (the provider, the conversation and status hooks, the panel, the answer, the steps, the change card, the notices and `RecordLink`), `apiStream` in `api/client.ts`, the Copilot button in the top bar, and the docked layout. With the panel open, the dashboard, the tables and the board keep their width and scroll sideways; record pages narrow to fit.
+- **OpenRouter's docs, read again (plan Risk 5):** a spent key limit can be a 402 or a 403, so `limit_source` decides. `X-RateLimit-Reset` is milliseconds since 1970. Errors can also come inside a 200 answer, which is handled. How a model without tools is refused isn't documented: by default OpenRouter quietly drops the tools. So each request sends `provider.require_parameters: true`, and a 404 that mentions tools gets the "can't use tools" message.
+- **Tried by hand** in `npm run dev:offline` with Playwright, at 1440px and 1280px, in light and dark mode: an example question, a move to Won confirmed and then shown on the board and as Ana's in the timeline, the warning for few free requests, and the error for a limit reached. Two fixes came from it: the Deals table squeezed beside the panel, and an error showed twice. No console errors. Not checked: steps arriving one by one through Vite, since the stand-in answers at once.
+- **Still to do, before the merge, with a real model in `npm run dev`:** success criteria 2, 3, 6, 7 and 10, the warnings on a key with a low credit limit, and steps streaming one by one through Render.
+
 ## Ideas for later
 
 - Import organizations, contacts and deals from an Excel or CSV file laid out in set columns (a template to download), so a team moving off spreadsheets doesn't retype its records. Import is out of the MVP (`docs/changes/mvp/intent.md`, spec R6).
@@ -455,3 +469,4 @@ The owner ran `npm start` and signed in with their own Supabase account. The pag
 - In the calendar, show what's pending for each responsible person. User accounts came with `multi-user`, but records only say who added and last changed them: this still needs an owner on each record or activity. Owner's idea, 2026-12-04.
 - In the calendar, also show each open deal's expected close date, so late deals stand out next to overdue follow-ups. Agreed by the owner, 2026-12-04.
 - A smaller first step before the calendar: a Follow-ups page listing every follow-up, with filters by deal, organization and contact. It needs no calendar and no user accounts. Agreed by the owner, 2026-12-04.
+- Sample data with a few open deals idle for 30 days or more, so the Copilot's example question "Which open deals haven't moved in 30 days?" finds some on a fresh start. Today the oldest open deal has moved within 21 days.

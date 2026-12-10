@@ -1,5 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, api, connectSession, errorMessage, NETWORK_MESSAGE, queryString, type SessionHooks } from "./client";
+import {
+  ApiError,
+  api,
+  apiStream,
+  connectSession,
+  errorMessage,
+  isAbort,
+  NETWORK_MESSAGE,
+  queryString,
+  type SessionHooks,
+} from "./client";
 
 function respond(status: number, body: unknown) {
   vi.stubGlobal(
@@ -136,5 +146,121 @@ describe("api client", () => {
       expect((await failure(api("/api/deals"))).status).toBe(401);
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+/** A streamed answer that arrives in these chunks of text. */
+function streamOf(...chunks: string[]) {
+  const encoder = new TextEncoder();
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const chunk of chunks) controller.enqueue(encoder.encode(chunk));
+      controller.close();
+    },
+  });
+}
+
+async function collect<T>(stream: AsyncGenerator<T>): Promise<T[]> {
+  const seen: T[] = [];
+  for await (const item of stream) seen.push(item);
+  return seen;
+}
+
+describe("apiStream (R58)", () => {
+  let disconnect: () => void = () => {};
+  afterEach(() => disconnect());
+
+  it("reads each JSON line, however the chunks split them", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(streamOf('{"type":"st', 'ep","id":1}\n{"type":"answer","text":"Caf', '\u00e9"}\n', "\n")),
+      ),
+    );
+    const events = await collect(apiStream("/api/copilot/messages", { messages: [] }));
+    expect(events).toEqual([
+      { type: "step", id: 1 },
+      { type: "answer", text: "Café" },
+    ]);
+  });
+
+  it("reads a last line without its line break", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(streamOf('{"a":1}\n{"b":2}'))),
+    );
+    expect(await collect(apiStream("/x", {}))).toEqual([{ a: 1 }, { b: 2 }]);
+  });
+
+  it("renews the session once on a 401, then streams", async () => {
+    const renew = vi.fn(async () => "token-2");
+    disconnect = connectSession({ token: () => "token-1", renew, expire: vi.fn() });
+    const statuses = [401, 200];
+    const fetchMock = vi.fn(async () => {
+      const status = statuses.shift();
+      return status === 401 ? new Response(null, { status }) : new Response(streamOf('{"ok":true}\n'));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await collect(apiStream("/x", {}))).toEqual([{ ok: true }]);
+    expect(renew).toHaveBeenCalledTimes(1);
+    const second = (fetchMock.mock.calls[1] as unknown as [string, RequestInit])[1];
+    expect((second.headers as Record<string, string>).Authorization).toBe("Bearer token-2");
+    expect(second.method).toBe("POST");
+  });
+
+  it("throws the API's error for an error answer", async () => {
+    respond(413, { error: { code: "too_large", message: "The conversation is too long.", fields: {} } });
+    const error = await failure(collect(apiStream("/x", {})));
+    expect([error.status, error.code, error.message]).toEqual([413, "too_large", "The conversation is too long."]);
+  });
+
+  it("says when the server can't be reached", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))),
+    );
+    const error = await failure(collect(apiStream("/x", {})));
+    expect([error.code, error.message]).toEqual(["network", NETWORK_MESSAGE]);
+  });
+
+  it("says when the connection drops halfway", async () => {
+    let reads = 0;
+    const broken = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        reads += 1;
+        if (reads === 1) controller.enqueue(new TextEncoder().encode('{"a":1}\n'));
+        else controller.error(new TypeError("network error"));
+      },
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(broken)),
+    );
+    const seen: unknown[] = [];
+    const error = await failure(
+      (async () => {
+        for await (const event of apiStream("/x", {})) seen.push(event);
+      })(),
+    );
+    expect(seen).toEqual([{ a: 1 }]);
+    expect(error.code).toBe("network");
+  });
+
+  it("stops with an abort, not a network error, when the signal aborts", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_path: string, init: RequestInit) => {
+        return new Promise((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
+        });
+      }),
+    );
+    const controller = new AbortController();
+    const pending = collect(apiStream("/x", {}, controller.signal));
+    controller.abort();
+    const error = await pending.catch((e: unknown) => e);
+    expect(isAbort(error)).toBe(true);
+    expect(isAbort(new Error("other"))).toBe(false);
   });
 });

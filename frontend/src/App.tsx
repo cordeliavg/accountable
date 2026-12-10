@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router";
+import { Route, Routes, useLocation } from "react-router";
 import { useSettings } from "./api/hooks";
 import { useSession } from "./auth/SessionProvider";
 import { SignInScreen } from "./auth/SignInScreen";
@@ -14,6 +14,8 @@ import { ContactPage } from "./pages/ContactPage";
 import { DealsPage } from "./pages/DealsPage";
 import { DealPage } from "./pages/DealPage";
 import { PipelinePage } from "./pages/PipelinePage";
+import { CopilotPanel } from "./copilot/CopilotPanel";
+import { CopilotProvider, useCopilot } from "./copilot/CopilotProvider";
 
 /**
  * Signed out, every address shows the sign-in screen; after signing in, the same address
@@ -35,22 +37,39 @@ function SignedOut() {
 function SignedInApp() {
   useTheme(useSettings().data?.theme);
   return (
+    <CopilotProvider>
+      <Workspace />
+    </CopilotProvider>
+  );
+}
+
+/** A record's own page, which fits beside the Copilot panel; the dashboard, tables and board don't. */
+const RECORD_PAGE = /^\/(organizations|contacts|deals)\/[^/]+/;
+
+/** The page, and the Copilot panel beside it when it's open; the page narrows to make room (R57). */
+function Workspace() {
+  const { open } = useCopilot();
+  const wide = !RECORD_PAGE.test(useLocation().pathname);
+  return (
     <>
       <TopBar />
-      <main className="page">
-        <ServerStatus />
-        <Routes>
-          <Route path="/" element={<DashboardPage />} />
-          <Route path="/organizations" element={<OrganizationsPage />} />
-          <Route path="/organizations/:id" element={<OrganizationPage />} />
-          <Route path="/contacts" element={<ContactsPage />} />
-          <Route path="/contacts/:id" element={<ContactPage />} />
-          <Route path="/deals" element={<DealsPage />} />
-          <Route path="/deals/:id" element={<DealPage />} />
-          <Route path="/pipeline" element={<PipelinePage />} />
-          <Route path="*" element={<Placeholder title="Page not found" />} />
-        </Routes>
-      </main>
+      <div className={open ? "workspace copilot-open" : "workspace"}>
+        <main className={wide ? "page wide" : "page"}>
+          <ServerStatus />
+          <Routes>
+            <Route path="/" element={<DashboardPage />} />
+            <Route path="/organizations" element={<OrganizationsPage />} />
+            <Route path="/organizations/:id" element={<OrganizationPage />} />
+            <Route path="/contacts" element={<ContactsPage />} />
+            <Route path="/contacts/:id" element={<ContactPage />} />
+            <Route path="/deals" element={<DealsPage />} />
+            <Route path="/deals/:id" element={<DealPage />} />
+            <Route path="/pipeline" element={<PipelinePage />} />
+            <Route path="*" element={<Placeholder title="Page not found" />} />
+          </Routes>
+        </main>
+        {open && <CopilotPanel />}
+      </div>
     </>
   );
 }

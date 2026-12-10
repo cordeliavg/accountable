@@ -1,17 +1,32 @@
 """Deals: list (with the stage filter), create, read with timeline, update, and move."""
 
-from typing import Any
+from datetime import date
+from typing import Annotated, Any
 
-from fastapi import APIRouter, status
-from sqlalchemy import case, select
+from fastapi import APIRouter, Query, status
+from sqlalchemy import case, func, select
+from sqlalchemy.sql import Select
 
 from accountable import clock
-from accountable.api.common import Conn, Order, Page, PageSize, is_late, order_by, paged, ref, search_clause
+from accountable.api.common import (
+    Conn,
+    IdleDays,
+    Order,
+    Page,
+    PageSize,
+    is_late,
+    late_condition,
+    order_by,
+    paged,
+    ref,
+    search_clause,
+)
 from accountable.auth.person import CurrentPerson
-from accountable.db import contacts, deals, organizations
+from accountable.db import activities, contacts, deals, organizations
 from accountable.people import people_of, with_people
 from accountable.records import get_row
 from accountable.rules import stages
+from accountable.rules.idle import idle_since
 from accountable.rules.timeline import deal_timeline, iso_date, iso_time
 from accountable.schemas import DealIn, DealPatch, MoveIn, Stage, check_required
 from accountable.search import fold
@@ -66,25 +81,64 @@ def deal_item(row: Any, today=None) -> dict[str, Any]:
     }
 
 
+def _filtered(
+    query: Select,
+    today: date,
+    open_only: bool,
+    close_from: date | None,
+    close_to: date | None,
+    late: bool,
+    idle_days: int | None,
+) -> Select:
+    """The Copilot's filters (R59): open only, a close date range with both ends included,
+    late (R10), and idle for N days, which counts only open deals."""
+    if open_only or idle_days is not None:
+        query = query.where(deals.c.stage.in_(stages.OPEN_STAGES))
+    if close_from is not None:
+        query = query.where(deals.c.close_date >= close_from)
+    if close_to is not None:
+        query = query.where(deals.c.close_date <= close_to)
+    if late:
+        query = query.where(late_condition(deals.c.stage, deals.c.close_date, today))
+    if idle_days is not None:
+        query = query.where(idle_since(deals, activities.c.deal_id, idle_days, today))
+    return query
+
+
+def total_value_cents(conn, query: Select) -> int:
+    """The value of every deal the list matches, not just the page."""
+    matched = query.order_by(None).subquery()
+    return conn.execute(select(func.coalesce(func.sum(matched.c.value_cents), 0))).scalar_one()
+
+
 @router.get("")
 def list_deals(
     conn: Conn,
     q: str | None = None,
     stage: Stage | None = None,
+    open_only: Annotated[bool, Query(alias="open")] = False,
+    close_from: date | None = None,
+    close_to: date | None = None,
+    late: bool = False,
+    idle_days: IdleDays = None,
     sort: str = "name",
     order: Order = "asc",
     page: Page = 1,
     page_size: PageSize = 25,
 ):
+    today = clock.today()
     query = deal_query()
     where = search_clause(q, [deals.c.search_text, org.c.name_key, person.c.name_key, STAGE_TEXT])
     if where is not None:
         query = query.where(where)
     if stage:
         query = query.where(deals.c.stage == stage)
+    query = _filtered(query, today, open_only, close_from, close_to, late, idle_days)
     query = query.order_by(*order_by(sort, order, SORTS, deals.c.id))
-    today = clock.today()
-    return paged(conn, query, page, page_size, lambda r: deal_item(r, today))
+    return {
+        **paged(conn, query, page, page_size, lambda r: deal_item(r, today)),
+        "total_value_cents": total_value_cents(conn, query),
+    }
 
 
 def deal_detail(conn, deal_id: int) -> dict[str, Any]:

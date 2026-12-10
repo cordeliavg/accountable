@@ -202,3 +202,68 @@ export interface ListParams {
   status?: StatusKey;
   stage?: StageKey;
 }
+
+// The Copilot (R57-R66)
+
+export type CopilotProblem = { code: string; message: string };
+
+/** GET /api/copilot/status: whether the Copilot is ready, and what's left on its key (R64, R65). */
+export interface CopilotStatus {
+  model: string;
+  key_set: boolean;
+  free_requests: { remaining: number; limit: number } | null;
+  credit: { remaining_cents: number; limit_cents: number } | null;
+  warnings: string[];
+  error: CopilotProblem | null;
+}
+
+/** A record an answer is based on, linked to its page (R60). */
+export interface CopilotRecord {
+  kind: "organization" | "contact" | "deal";
+  id: number;
+  name: string;
+  line: string | null;
+  stage: StageKey | null;
+}
+
+/** One field a change card changes: its current value ("from", null when it's new) and its new one. */
+export interface CopilotField {
+  label: string;
+  from: string | null;
+  to: string;
+  mono: boolean;
+}
+
+/** A change waiting for the person to confirm it (R61). `change` is the signed change to send back. */
+export interface CopilotCard {
+  title: string;
+  record: { kind: CopilotRecord["kind"]; id: number; name: string } | null;
+  fields: CopilotField[];
+  notes: string[];
+  summary: string;
+  change: string;
+}
+
+/** A message of the conversation as the backend takes it back with the next question. */
+export interface CopilotMessage {
+  role: "user" | "assistant" | "tool" | "app";
+  content?: string | null;
+  tool_calls?: unknown[];
+  tool_call_id?: string;
+}
+
+export type CopilotStepState = "running" | "done" | "failed";
+
+/** One JSON line of POST /api/copilot/messages's stream. */
+export type CopilotEvent =
+  | { type: "step"; id: number; label: string; state: CopilotStepState }
+  | { type: "card"; card: CopilotCard }
+  | {
+      type: "answer";
+      text: string;
+      based_on: CopilotRecord[];
+      looked_up: boolean;
+      model: string;
+      history: CopilotMessage[];
+    }
+  | ({ type: "error" } & CopilotProblem);

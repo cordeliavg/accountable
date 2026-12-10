@@ -6,11 +6,23 @@ from fastapi import APIRouter, status
 from sqlalchemy import case, func, select
 
 from accountable import clock
-from accountable.api.common import Conn, Order, Page, PageSize, is_late, order_by, paged, ref, search_clause
+from accountable.api.common import (
+    Conn,
+    IdleDays,
+    Order,
+    Page,
+    PageSize,
+    is_late,
+    order_by,
+    paged,
+    ref,
+    search_clause,
+)
 from accountable.auth.person import CurrentPerson
-from accountable.db import contacts, deals, organizations
+from accountable.db import activities, contacts, deals, organizations
 from accountable.people import people_for
 from accountable.records import create_contact, get_row, update_contact
+from accountable.rules.idle import idle_since
 from accountable.rules.timeline import contact_timeline, iso_date, iso_time
 from accountable.schemas import ContactIn, ContactPatch, check_required
 
@@ -48,6 +60,7 @@ def list_contacts(
     q: str | None = None,
     status: Literal["lead", "qualified", "customer"] | None = None,
     organization_id: int | None = None,
+    idle_days: IdleDays = None,
     sort: str = "name",
     order: Order = "asc",
     page: Page = 1,
@@ -73,6 +86,9 @@ def list_contacts(
         query = query.where(contacts.c.status == status)
     if organization_id is not None:
         query = query.where(contacts.c.organization_id == organization_id)
+    if idle_days is not None:
+        # No activity on their timeline in that time (R59).
+        query = query.where(idle_since(contacts, activities.c.contact_id, idle_days, clock.today()))
     query = query.order_by(*order_by(sort, order, SORTS, contacts.c.id))
     return paged(conn, query, page, page_size, _list_item)
 

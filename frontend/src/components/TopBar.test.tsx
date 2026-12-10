@@ -6,6 +6,7 @@ import type { Theme } from "../api/types";
 import { THEME_KEY } from "../lib/theme";
 import { fakeDevice } from "../test/device";
 import { mockApi, renderWithProviders } from "../test/utils";
+import { CopilotProvider } from "../copilot/CopilotProvider";
 import { TopBar } from "./TopBar";
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
@@ -30,7 +31,13 @@ function settingsApi(initial: Theme, failing = false) {
   });
 }
 
-const renderTopBar = () => renderWithProviders(<TopBar />, { path: "/deals", route: "/deals" });
+const renderTopBar = () =>
+  renderWithProviders(
+    <CopilotProvider>
+      <TopBar />
+    </CopilotProvider>,
+    { path: "/deals", route: "/deals" },
+  );
 
 async function openMenu() {
   await userEvent.click(screen.getByRole("button", { name: "Account: Ana Ruiz" }));
@@ -71,6 +78,22 @@ describe("TopBar", () => {
     expect(screen.getByRole("combobox", { name: "Search organizations, contacts and deals" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Account: Ana Ruiz" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Switch to/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("the Copilot button (R57)", () => {
+  it("sits left of the search box, and says it's pressed while the panel is open", async () => {
+    settingsApi("light");
+    renderTopBar();
+    const button = screen.getByRole("button", { name: "Copilot" });
+    const search = screen.getByRole("combobox", { name: "Search organizations, contacts and deals" });
+    expect(button.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(button).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(button);
+    expect(button).toHaveAttribute("aria-pressed", "true");
+    expect(button).toHaveClass("active");
+    await userEvent.click(button);
+    expect(button).toHaveAttribute("aria-pressed", "false");
   });
 });
 

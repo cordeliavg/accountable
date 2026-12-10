@@ -91,3 +91,23 @@ def test_move(big_client):
 
     assert proposal
     assert median_seconds(move) < LIMIT_SECONDS
+
+
+COPILOT_LISTS = [
+    ("/api/follow-ups", {}),
+    ("/api/follow-ups", {"overdue": "true"}),
+    ("/api/follow-ups", {"due_from": "2026-12-01", "due_to": "2026-12-31", "page": 3}),
+    ("/api/deals", {"open": "true", "sort": "value", "order": "desc"}),
+    ("/api/deals", {"close_from": "2026-12-01", "close_to": "2026-12-31"}),
+    ("/api/deals", {"late": "true"}),
+    ("/api/deals", {"idle_days": 30}),
+    ("/api/deals", {"idle_days": 30, "q": "atlas", "sort": "close_date"}),
+    ("/api/contacts", {"idle_days": 30}),
+    ("/api/contacts", {"idle_days": 60, "status": "lead", "sort": "organization"}),
+]
+
+
+@pytest.mark.parametrize("path, params", COPILOT_LISTS)
+def test_the_follow_ups_list_and_the_copilots_filters(big_client, path, params):
+    """R42 and R59: the follow-ups list and each new filter answer under 1 second too."""
+    assert median_seconds(lambda: big_client.get(path, params=params)) < LIMIT_SECONDS

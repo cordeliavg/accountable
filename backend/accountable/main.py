@@ -84,7 +84,7 @@ class RequestTimeZone:
 
 
 # Paths the built frontend never answers, so an unknown one gets the API's 404.
-BACKEND_PREFIXES = ("api", "auth")
+BACKEND_PREFIXES = ("api", "auth", "openrouter")
 
 
 def serve_frontend(app: FastAPI, dist: Path) -> None:

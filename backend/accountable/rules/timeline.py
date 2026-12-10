@@ -78,19 +78,31 @@ def recent_activity(conn: Connection, limit: int = 10) -> list[dict[str, Any]]:
     return [serialize(r) for r in conn.execute(_base_query().limit(limit))]
 
 
-def follow_ups(conn: Connection, today: date) -> list[dict[str, Any]]:
-    """Every follow-up not yet done: overdue first, then by date (R22, R38)."""
+def follow_up_query(
+    today: date, overdue: bool = False, due_from: date | None = None, due_to: date | None = None
+) -> Select:
+    """Every follow-up not yet done, overdue first, then by date (R22, R38), optionally only the
+    overdue ones or those due between two dates, both included (R59). Sorting by date puts the
+    overdue ones first, since they're the earliest."""
     query = (
         _base_query()
         .where(and_(activities.c.follow_up_date.is_not(None), activities.c.follow_up_done.is_(False)))
         .order_by(None)
         .order_by(activities.c.follow_up_date, activities.c.id)
     )
-    items = []
-    for row in conn.execute(query):
-        item = serialize(row)
-        item["overdue"] = row.follow_up_date < today
-        items.append(item)
-    # Sorted by date, overdue ones already come first; kept explicit for clarity.
-    items.sort(key=lambda i: (not i["overdue"], i["follow_up_date"]))
-    return items
+    if overdue:
+        query = query.where(activities.c.follow_up_date < today)
+    if due_from is not None:
+        query = query.where(activities.c.follow_up_date >= due_from)
+    if due_to is not None:
+        query = query.where(activities.c.follow_up_date <= due_to)
+    return query
+
+
+def follow_up_item(row: Any, today: date) -> dict[str, Any]:
+    return {**serialize(row), "overdue": row.follow_up_date < today}
+
+
+def follow_ups(conn: Connection, today: date) -> list[dict[str, Any]]:
+    """Every follow-up not yet done, for the dashboard (R38)."""
+    return [follow_up_item(row, today) for row in conn.execute(follow_up_query(today))]

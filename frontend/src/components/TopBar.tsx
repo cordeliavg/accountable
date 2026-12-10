@@ -1,4 +1,7 @@
 import { Link, NavLink } from "react-router";
+import { useCopilot } from "../copilot/CopilotProvider";
+import { PANEL_ID } from "../copilot/CopilotPanel";
+import { Icon } from "./Icon";
 import { TopSearch } from "./TopSearch";
 import { UserMenu } from "./UserMenu";
 
@@ -10,7 +13,25 @@ export const SECTIONS = [
   { to: "/pipeline", label: "Pipeline" },
 ] as const;
 
-/** The shared top bar: the wordmark, the sections, the search (R52) and the user menu (R50). */
+/** Opens and closes the Copilot panel (R57), and says it's pressed while the panel is open. */
+function CopilotButton() {
+  const { open, toggle, button } = useCopilot();
+  return (
+    <button
+      ref={button}
+      type="button"
+      className={open ? "copilot-button active" : "copilot-button"}
+      aria-pressed={open}
+      aria-controls={PANEL_ID}
+      onClick={toggle}
+    >
+      <Icon name="chat" />
+      Copilot
+    </button>
+  );
+}
+
+/** The shared top bar: the wordmark, the sections, the Copilot (R57), the search (R52) and the user menu (R50). */
 export function TopBar() {
   return (
     <header className="topbar">
@@ -31,6 +52,7 @@ export function TopBar() {
         ))}
       </nav>
       <div className="topbar-end">
+        <CopilotButton />
         <TopSearch />
         <UserMenu />
       </div>
