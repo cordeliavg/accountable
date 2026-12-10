@@ -468,7 +468,8 @@ The books features (Products, Quotes, Invoices, Bills, then the bookkeeping's re
 - `docs/changes/products/intent.md`: Products, the bridge, and the order of the five changes.
 - The spec: `docs/specs/products.md` (R67–R73) and R74 in `design.md` (the top bar's Sales group). Also changed: the search (R52, products as a fourth group), the API, the data model, the sample data, the libraries (Tailwind CSS and lucide-react) and the tests.
 - The owner's choices: Sales (Quotes, Invoices, Products) and Purchases (Bills) in the top bar; the reports as a fifth change; products in the top bar's search.
-- Next: `plan.md`.
+- `docs/changes/products/plan.md`: the files copied and the few changed where they meet this app, the bridge, eight steps, eight risks, and the tests, the course's own included.
+- Next: the build.
 
 ## Ideas for later
 
