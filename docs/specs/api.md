@@ -30,6 +30,7 @@ Errors come back as `{"error": {"code", "message", "fields"}}`, and the frontend
 | `GET /api/stages` | each stage's key, name, default probability and whether it's closed |
 | `GET /api/health` | a health check, open to anyone, answering only `{"ok": true}` |
 | `POST /api/test/reset` | puts the sample data back, and everyone's settings, and the stand-in for OpenRouter's state, so nothing of a test carries into the next test file. It exists only when `ACCOUNTABLE_TEST=1`. |
+| `DELETE /api/test/products` | empties the price list, so the products end-to-end tests start with none. It exists only when `ACCOUNTABLE_TEST=1`; the app itself never deletes a product (R72). |
 | `/auth/v1/…` | the stand-in for Supabase Auth (R55), at the paths Supabase Auth uses. It exists only when `ACCOUNTABLE_TEST=1`. |
 | `/openrouter/api/v1/…`, `POST /api/test/openrouter` | the stand-in for OpenRouter (R66), at the paths OpenRouter uses (`GET /key`, `POST /chat/completions`), and `{state, reset_ms}`, the key state it reports (R66 lists them). They exist only when `ACCOUNTABLE_TEST=1`. |
 
@@ -42,8 +43,11 @@ The Copilot lives in `backend/accountable/copilot/`: the talk with OpenRouter, t
 ### Where the books code meets this app
 
 Products, and later quotes, invoices, bills and the bookkeeping, come from the course's own line of the app (`week2day4-end`), each in its own module under `backend/accountable/` with its tables, routes, rules and sample data, kept as the course wrote them. Where that code meets this app, small bridge modules give it this app's pieces under the names it uses:
-- its tables of organizations, contacts, deals and people are this app's (`db.py`);
-- `db.reading()` and `db.writing()` open this app's connections, with its rule that saves run one at a time (R3, the same lock as `Conn`);
-- `api.Today` and `api.Now` are the person's own today and the current time (R56, `clock`);
-- its signed-in user is this app's `CurrentPerson` (R47), and its "who added and changed it" writes this app's `created_by` and `updated_by` (R49) and answers in the same shape as every other record;
-- its field errors and "not found" come back in this app's error shape.
+- its tables of organizations, contacts, deals and people are this app's (`db.py`); `users.py` reads a person's name from `display_name`, and the course's made-up teammates aren't brought, so its sample data is put down to nobody and shows as "Sample data" (R49);
+- `db.reading()` and `db.writing()` open the request's own engine, which the `RequestEngine` middleware sets, with this app's rule that saves run one at a time (R3: `writing()` takes the same lock as `Conn`). Outside a request they stop rather than reach a database nobody chose;
+- `api.Today` and `api.Now` are the person's own today and the current time (R56, `clock`), through `db.local_today()` and `db.utc_now()`, which tests can still override;
+- the field types and request parameters its routes share (`api.PathId`, `api.Cents`, `api.Request` and the like) live in `fields.py`, outside the `api` package so the sample data and `who.py` load without the routers, and `accountable.api` re-exports them;
+- its `CurrentUser` is the signed-in person's id, from this app's `CurrentPerson` (R47), and its "who added and changed it" (`who.py`) writes this app's `created_by` and `updated_by` (R49) and answers in the same shape as every other record;
+- its field errors (`api.FieldError`, a `ValidationFailed`) and "not found" come back in this app's error shape. A request that reached one of its routes gets that area's own field messages, as the course gave them (`api.AREA_MESSAGES`, keyed by the word after `/api`, such as `products`), since the CRM and products both have a description and only the CRM's is required.
+
+In the browser, its screens live under `frontend/src/finance/`, laid out as the course's `src/` is. Its `lib/api.ts` keeps the course's names (`api()`, `ApiError` with its `kind`) but sends every request through this app's client, so each carries the token, renews the session once on a 401 and sends `X-Time-Zone`. An ended session takes its messages with it, so a message such as "Product archived." and its Restore button never reach whoever signs in next (R46).

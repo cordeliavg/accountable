@@ -3,6 +3,9 @@ the data model (docs/specs/data-model.md)."""
 
 from collections.abc import Generator
 from contextlib import contextmanager
+from contextvars import ContextVar
+from datetime import date, datetime
+from typing import TypedDict
 
 from sqlalchemy import (
     JSON,
@@ -28,6 +31,7 @@ from sqlalchemy import (
 from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.sql.dml import Insert
 
+from accountable import clock
 from accountable.config import is_sqlite, sqlite_path
 
 metadata = MetaData()
@@ -241,6 +245,56 @@ def write_transaction(engine: Engine) -> Generator[Connection]:
         conn.execution_options(**{IMMEDIATE: True})
         with conn.begin():
             yield conn
+
+
+# The books areas' code, copied from the course (docs/specs/api.md, "Where the books code meets
+# this app"), reaches the database through reading() and writing(), and asks for the time
+# through utc_now() and local_today(). These give it this app's engine, lock rule and clock.
+
+# The engine of the request being answered, set by main.RequestEngine.
+current_engine: ContextVar[Engine] = ContextVar("accountable_engine")
+
+
+class TableOptions(TypedDict):
+    sqlite_autoincrement: bool
+
+
+# The books areas' tables have these. SQLite would otherwise give the newest record's id to
+# the next one after a delete, so an old address could open a different record. Postgres
+# never reuses an id.
+TABLE_OPTIONS: TableOptions = {"sqlite_autoincrement": True}
+
+
+def utc_now() -> datetime:
+    """The time in UTC, with no zone attached, as stored: this app's clock."""
+    return clock.now()
+
+
+def local_today() -> date:
+    """The signed-in person's today, in the time zone their browser sends (R56)."""
+    return clock.today()
+
+
+def _request_engine() -> Engine:
+    try:
+        return current_engine.get()
+    except LookupError:
+        # Outside a request there's no database anyone chose, so it stops rather than guess.
+        raise RuntimeError("db.reading() and db.writing() only work while answering a request") from None
+
+
+@contextmanager
+def reading() -> Generator[Connection]:
+    """A transaction for reads, which never waits for a save."""
+    with _request_engine().connect() as conn, conn.begin():
+        yield conn
+
+
+@contextmanager
+def writing() -> Generator[Connection]:
+    """A transaction that holds the write lock from its start, so saves run one at a time (R3)."""
+    with write_transaction(_request_engine()) as conn:
+        yield conn
 
 
 def insert_one(conn: Connection, statement: Insert) -> int:

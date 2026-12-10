@@ -10,11 +10,13 @@ import shutil
 from datetime import date, datetime
 
 import pytest
+from sqlalchemy import insert
 
-from accountable import clock, records
-from accountable.auth.standin import ANA
+from accountable import clock, db, records
+from accountable.auth.standin import ANA, PEOPLE
 from accountable.db import make_engine
 from accountable.migrate import upgrade
+from accountable.products.tables import name_key, products
 from accountable.rules import stages
 
 TODAY = date(2026, 12, 2)  # a Wednesday
@@ -153,3 +155,42 @@ def error_of(response):
     assert set(body) == {"error"}, body
     assert set(body["error"]) == {"code", "message", "fields"}, body
     return body["error"]
+
+
+# The books areas' tests, copied from the course
+
+
+@pytest.fixture
+def api(client):
+    """The course's `api`: this test's client, signed in as Ana, with the course's `db.reading()`
+    and `db.writing()` reaching the same database for the test itself."""
+    token = db.current_engine.set(client.app.state.engine)
+    yield client
+    db.current_engine.reset(token)
+
+
+@pytest.fixture
+def sign_in_as(api):
+    """Signs the api client in as another of the stand-in's people, by id, and returns it."""
+
+    def switch(person_id: str):
+        api.headers.update(headers_for(api.app, next(p for p in PEOPLE if p.id == person_id)))
+        return api
+
+    return switch
+
+
+class Make:
+    """Puts records straight in the database, so a test can focus on one thing."""
+
+    def product(self, name: str = "Pro license", **values) -> int:
+        """Active, by nobody, like the sample data, unless told otherwise."""
+        row = {"unit_price_cents": 4950, **values}
+        with db.writing() as conn:
+            statement = insert(products).values(name=name, name_key=name_key(name), **row).returning(products.c.id)
+            return conn.execute(statement).scalar_one()
+
+
+@pytest.fixture
+def make(api) -> Make:
+    return Make()

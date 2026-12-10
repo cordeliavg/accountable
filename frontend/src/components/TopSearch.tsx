@@ -1,10 +1,11 @@
 /**
- * The search box in the top bar (R52): organizations, contacts and deals by name, in three
- * groups under the box. For screen readers it's a combobox with a list of options.
+ * The search box in the top bar (R52): organizations, contacts, deals and active products by
+ * name, in four groups under the box. For screen readers it's a combobox with a list of options.
  */
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { useTopSearch, type SearchResults } from "../api/search";
+import { price } from "../finance/lib/money";
 import { STAGE_NAMES } from "../lib/stages";
 import { Icon } from "./Icon";
 import { StageDot } from "./StagePill";
@@ -48,6 +49,17 @@ export function groupsOf(results: SearchResults): Group[] {
             <StageDot stage={d.stage} /> {STAGE_NAMES[d.stage]}
           </>
         ),
+      })),
+    },
+    {
+      label: "Products",
+      total: results.products.total,
+      options: results.products.items.map((p) => ({
+        key: `p${p.id}`,
+        to: `/products/${p.id}`,
+        name: p.name,
+        // Its unit price with its cents, in JetBrains Mono (R69).
+        muted: <span className="topsearch-price">{price(p.unit_price_cents)}</span>,
       })),
     },
   ];
@@ -116,7 +128,7 @@ export function TopSearch() {
       <input
         type="text"
         role="combobox"
-        aria-label="Search organizations, contacts and deals"
+        aria-label="Search organizations, contacts, deals and products"
         aria-expanded={showList}
         aria-controls={`${id}-list`}
         aria-autocomplete="list"
@@ -138,7 +150,7 @@ export function TopSearch() {
       {showList ? (
         <div className="topsearch-panel" id={`${id}-list`} role="listbox" aria-label="Search results">
           {groups.length === 0 ? (
-            <p className="topsearch-empty">No organizations, contacts or deals match “{text.trim()}”.</p>
+            <p className="topsearch-empty">No organizations, contacts, deals or products match “{text.trim()}”.</p>
           ) : (
             groups.map((group) => (
               <div key={group.label} role="group" aria-labelledby={`${id}-${group.label}`}>

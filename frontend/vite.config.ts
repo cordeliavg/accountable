@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 
 const webPort = Number(process.env.ACCOUNTABLE_WEB_PORT ?? 5173);
 const apiPort = Number(process.env.ACCOUNTABLE_API_PORT ?? 8000);
@@ -14,7 +15,8 @@ export const browserSettings = {
 
 // Vite listens on this computer only: the deployed app is on Render, never on this network.
 export default defineConfig({
-  plugins: [react()],
+  // Tailwind serves only the books screens copied from the course (src/finance/tailwind.css).
+  plugins: [react(), tailwindcss()],
   define: browserSettings,
   server: {
     host: "127.0.0.1",

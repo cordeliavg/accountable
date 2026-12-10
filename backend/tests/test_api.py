@@ -370,7 +370,9 @@ def test_reset_is_not_there_without_the_test_switch(db_path):
     app = create_app(settings_for(db_path, test_mode=False))
     with TestClient(app, base_url=LOCAL) as plain:
         response = plain.post("/api/test/reset")
+        emptied = plain.delete("/api/test/products")
     assert response.status_code == 404
+    assert emptied.status_code == 404
 
 
 def test_reset_also_puts_everyones_settings_back(seeded_client):
@@ -378,6 +380,13 @@ def test_reset_also_puts_everyones_settings_back(seeded_client):
     seeded_client.put("/api/settings", json={"dashboard_range": "ytd"})
     seeded_client.post("/api/test/reset")
     assert seeded_client.get("/api/settings").json()["dashboard_range"] == "6m"
+
+
+def test_the_products_end_to_end_tests_can_start_with_no_products(seeded_client):
+    assert len(seeded_client.get("/api/products").json()) == 12
+    assert seeded_client.delete("/api/test/products").status_code == 204
+    assert seeded_client.get("/api/products").json() == []
+    assert seeded_client.post("/api/test/reset").json()["products"] == 12
 
 
 def test_reset_puts_the_sample_data_back(seeded_client):

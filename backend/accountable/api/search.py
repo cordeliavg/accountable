@@ -1,8 +1,8 @@
-"""The top-bar search (R52): organizations, contacts and deals by name, in one request.
+"""The top-bar search (R52): organizations, contacts, deals and active products by name, in one request.
 
 Each word typed must match part of the name, ignoring case and accents, on the folded
-`name_key` that SQLite and Postgres both store the same way. Each kind gives at most 5,
-sorted by name, with how many match in all.
+`name_key` that SQLite and Postgres both store the same way (a product's is `search_name`).
+Each kind gives at most 5, sorted by name, with how many match in all.
 """
 
 from typing import Any
@@ -13,6 +13,7 @@ from sqlalchemy.engine import Connection
 
 from accountable.api.common import Conn, ref, search_clause
 from accountable.db import contacts, deals, organizations
+from accountable.products.tables import products
 from accountable.search import fold
 
 router = APIRouter(prefix="/api/search", tags=["search"])
@@ -65,9 +66,27 @@ def _deals(conn: Connection, q: str) -> dict[str, Any]:
     )
 
 
+def _products(conn: Connection, q: str) -> dict[str, Any]:
+    """Archived products aren't searched (R72)."""
+    query = select(products.c.id, products.c.name, products.c.unit_price_cents).where(products.c.active)
+    where = search_clause(q, [products.c.search_name])
+    return _found(
+        conn,
+        query,
+        products.c.search_name,
+        where,
+        lambda r: {"id": r.id, "name": r.name, "unit_price_cents": r.unit_price_cents},
+    )
+
+
 @router.get("")
 def search(conn: Conn, q: str = ""):
     if not fold(q):
         empty = {"items": [], "total": 0}
-        return {"organizations": empty, "contacts": empty, "deals": empty}
-    return {"organizations": _organizations(conn, q), "contacts": _contacts(conn, q), "deals": _deals(conn, q)}
+        return {"organizations": empty, "contacts": empty, "deals": empty, "products": empty}
+    return {
+        "organizations": _organizations(conn, q),
+        "contacts": _contacts(conn, q),
+        "deals": _deals(conn, q),
+        "products": _products(conn, q),
+    }

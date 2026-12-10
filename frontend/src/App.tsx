@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Route, Routes, useLocation } from "react-router";
 import { useSettings } from "./api/hooks";
 import { useSession } from "./auth/SessionProvider";
@@ -14,6 +15,8 @@ import { ContactPage } from "./pages/ContactPage";
 import { DealsPage } from "./pages/DealsPage";
 import { DealPage } from "./pages/DealPage";
 import { PipelinePage } from "./pages/PipelinePage";
+import { Products } from "./finance/products/pages/Products";
+import { Product } from "./finance/products/pages/Product";
 import { CopilotPanel } from "./copilot/CopilotPanel";
 import { CopilotProvider, useCopilot } from "./copilot/CopilotProvider";
 
@@ -43,8 +46,13 @@ function SignedInApp() {
   );
 }
 
+/** A books page copied from the course (src/finance), inside what its styles need. */
+function Books({ page }: { page: ReactNode }) {
+  return <div className="finance">{page}</div>;
+}
+
 /** A record's own page, which fits beside the Copilot panel; the dashboard, tables and board don't. */
-const RECORD_PAGE = /^\/(organizations|contacts|deals)\/[^/]+/;
+const RECORD_PAGE = /^\/(organizations|contacts|deals|products)\/[^/]+/;
 
 /** The page, and the Copilot panel beside it when it's open; the page narrows to make room (R57). */
 function Workspace() {
@@ -65,6 +73,8 @@ function Workspace() {
             <Route path="/deals" element={<DealsPage />} />
             <Route path="/deals/:id" element={<DealPage />} />
             <Route path="/pipeline" element={<PipelinePage />} />
+            <Route path="/products" element={<Books page={<Products />} />} />
+            <Route path="/products/:id" element={<Books page={<Product />} />} />
             <Route path="*" element={<Placeholder title="Page not found" />} />
           </Routes>
         </main>

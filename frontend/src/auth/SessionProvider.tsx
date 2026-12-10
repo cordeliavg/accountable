@@ -10,7 +10,8 @@
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { connectSession } from "../api/client";
+import { toast } from "sonner";
+import { connectSession, sessionEnded } from "../api/client";
 import { authClient, type AuthSession, type Person } from "./supabase";
 
 export type SessionStatus = "loading" | "signed_out" | "signed_in";
@@ -54,6 +55,12 @@ export function SessionProvider({ children, initial }: { children: ReactNode; in
   const renewing = useRef<Promise<string | undefined> | null>(null);
 
   const show = useCallback((next: AuthSession | null, endedNow = false) => {
+    if (!next && current.current) {
+      // Whatever the ended session was doing is no longer anyone's: its replies say nothing, and
+      // its messages, with any button on them such as Restore, go with it (R46).
+      sessionEnded();
+      toast.dismiss();
+    }
     current.current = next;
     setSession(next);
     setStatus(next ? "signed_in" : "signed_out");

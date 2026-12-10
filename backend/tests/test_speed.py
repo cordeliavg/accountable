@@ -1,15 +1,17 @@
-"""R42: with 5,000 contacts, 5,000 deals and 20,000 activities, each answer takes under
-1 second, taking the median of 5 runs."""
+"""R42: with 5,000 contacts, 5,000 deals, 20,000 activities and 2,000 products, each answer
+takes under 1 second, taking the median of 5 runs."""
 
 import statistics
 import time
 
 import pytest
 from conftest import settings_for, signed_in_client, sqlite_url
+from sqlalchemy import insert
 
 from accountable import clock
 from accountable.db import make_engine
 from accountable.migrate import upgrade
+from accountable.products.tables import name_key, products
 from accountable.seed import volume
 
 LIMIT_SECONDS = 1.0
@@ -24,9 +26,25 @@ def big_client(tmp_path_factory):
     upgrade(engine)
     with engine.begin() as conn:
         volume.fill(conn, clock.today(), clock.now())
+        conn.execute(insert(products), [_product(i) for i in range(PRODUCTS)])
     engine.dispose()
     with signed_in_client(settings_for(path)) as client:
         yield client
+
+
+PRODUCTS = 2_000
+
+
+def _product(i: int) -> dict:
+    name = f"Product {i} {volume.WORDS[i % len(volume.WORDS)]}"
+    return {
+        "name": name,
+        "name_key": name_key(name),
+        "description": "A product of the large price list",
+        "unit_price_cents": 100 * (i + 1),
+        "active": i % 10 != 0,
+        "created_at": clock.now(),
+    }
 
 
 def median_seconds(call, runs=5):
@@ -111,3 +129,9 @@ COPILOT_LISTS = [
 def test_the_follow_ups_list_and_the_copilots_filters(big_client, path, params):
     """R42 and R59: the follow-ups list and each new filter answer under 1 second too."""
     assert median_seconds(lambda: big_client.get(path, params=params)) < LIMIT_SECONDS
+
+
+def test_the_products_list_with_two_thousand_products(big_client):
+    reply = big_client.get("/api/products")
+    assert len(reply.json()) == PRODUCTS
+    assert median_seconds(lambda: big_client.get("/api/products")) < LIMIT_SECONDS

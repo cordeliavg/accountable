@@ -84,3 +84,6 @@
   padding: 12px 10px;
   color: var(--ink-muted);
 }
+.topsearch-price {
+  font-family: var(--font-mono);
+}

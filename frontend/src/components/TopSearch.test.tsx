@@ -17,11 +17,13 @@ const RESULTS: SearchResults = {
     items: [{ id: 3, name: "Acme racking", stage: "proposal", organization: { id: 1, name: "Acme 1" } }],
     total: 1,
   },
+  products: { items: [{ id: 4, name: "Acme kiosk", unit_price_cents: 114999 }], total: 1 },
 };
 const NONE: SearchResults = {
   organizations: { items: [], total: 0 },
   contacts: { items: [], total: 0 },
   deals: { items: [], total: 0 },
+  products: { items: [], total: 0 },
 };
 
 function answering(results: (q: string) => SearchResults) {
@@ -30,10 +32,10 @@ function answering(results: (q: string) => SearchResults) {
   );
 }
 
-const box = () => screen.getByRole("combobox", { name: "Search organizations, contacts and deals" });
+const box = () => screen.getByRole("combobox", { name: "Search organizations, contacts, deals and products" });
 
 describe("the top-bar search (R52)", () => {
-  it("shows the three groups, with how many each shows when there are more", async () => {
+  it("shows the four groups, with how many each shows when there are more", async () => {
     answering(() => RESULTS);
     renderWithProviders(<TopSearch />);
     expect(box()).toHaveAttribute("placeholder", "Search");
@@ -46,7 +48,11 @@ describe("the top-bar search (R52)", () => {
     expect(within(organizations).getAllByRole("option")[0]).toHaveTextContent("Acme 1Logistics");
     expect(within(list).getByRole("group", { name: "Contacts" })).toHaveTextContent("Ana AcmeAcme 1");
     expect(within(list).getByRole("group", { name: "Deals" })).toHaveTextContent("Acme racking" + "Acme 1 · Proposal");
-    expect(screen.getByText("7 results")).toBeInTheDocument();
+    const products = within(list).getByRole("group", { name: "Products" });
+    expect(products).toHaveTextContent("Acme kiosk$1,149.99");
+    // The unit price with its cents, in JetBrains Mono (R69).
+    expect(within(products).getByText("$1,149.99")).toHaveClass("topsearch-price");
+    expect(screen.getByText("8 results")).toBeInTheDocument();
   });
 
   it("leaves out a group with no results, and says when nothing matches", async () => {
@@ -61,7 +67,7 @@ describe("the top-bar search (R52)", () => {
     ).toHaveLength(1);
     await userEvent.clear(box());
     await userEvent.type(box(), "zzz");
-    expect(await screen.findByText("No organizations, contacts or deals match “zzz”.")).toBeInTheDocument();
+    expect(await screen.findByText("No organizations, contacts, deals or products match “zzz”.")).toBeInTheDocument();
     expect(screen.getByText("0 results")).toBeInTheDocument();
   });
 
@@ -70,6 +76,9 @@ describe("the top-bar search (R52)", () => {
     renderWithProviders(<TopSearch />, { path: "/" });
     await userEvent.type(box(), "acme");
     await screen.findByRole("listbox");
+    // Up from none reaches the last result, a product; once more, the deal above it.
+    await userEvent.keyboard("{ArrowUp}");
+    expect(screen.getByRole("option", { name: /Acme kiosk/ })).toHaveAttribute("aria-selected", "true");
     await userEvent.keyboard("{ArrowUp}");
     const deal = screen.getByRole("option", { name: /Acme racking/ });
     expect(deal).toHaveAttribute("aria-selected", "true");

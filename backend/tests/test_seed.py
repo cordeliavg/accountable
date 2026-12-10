@@ -13,7 +13,9 @@ from conftest import NOW, SUPABASE_URL, TODAY, sqlite_url
 from sqlalchemy import func, select
 
 from accountable.db import activities, contacts, deals, make_engine, organizations, user_settings, users
+from accountable.products.tables import products
 from accountable.rules.dashboard import range_months
+from accountable.search import fold
 from accountable.seed import volume
 from accountable.seed.__main__ import main as seed_main
 from accountable.seed.load import load_sample_data
@@ -312,3 +314,29 @@ def test_sample_records_have_no_person(seeded):
     for table in (organizations, contacts, deals, activities):
         rows = seeded.execute(select(table.c.created_by, table.c.updated_by)).all()
         assert rows and all(r.created_by is None and r.updated_by is None for r in rows)
+
+
+def test_the_price_list_has_twelve_products_two_of_them_archived(seeded):
+    rows = seeded.execute(select(products).order_by(products.c.id)).all()
+    assert len(rows) == 12
+    assert sorted(r.name for r in rows if not r.active) == ["Label printer", "Phone system starter pack"]
+    assert min(r.unit_price_cents for r in rows) == 4950 and max(r.unit_price_cents for r in rows) == 960000
+    assert sum(r.description is None for r in rows) == 1
+    assert sum("\n" in (r.description or "") for r in rows) == 1
+    added_on = [r.created_at.date() for r in rows]
+    assert len(set(added_on)) == 12 and TODAY - timedelta(days=305) <= min(added_on) and max(added_on) < TODAY
+    assert all(r.search_name == fold(r.name) for r in rows)
+
+
+def test_the_sample_products_have_no_person(seeded):
+    """R49: they show "Sample data", like the rest; no made-up person is added to users."""
+    rows = seeded.execute(select(products.c.created_by, products.c.updated_by)).all()
+    assert all(r.created_by is None and r.updated_by is None for r in rows)
+    assert scalar(seeded, select(func.count()).select_from(users)) == 0
+
+
+def test_putting_the_sample_data_back_replaces_the_products(seeded):
+    seeded.execute(products.update().values(name="Renamed", name_key="renamed-" + products.c.name_key))
+    counts = load_sample_data(seeded, TODAY, NOW)
+    assert counts["products"] == 12
+    assert scalar(seeded, select(func.count()).select_from(products).where(products.c.name == "Renamed")) == 0

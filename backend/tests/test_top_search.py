@@ -1,4 +1,4 @@
-"""R52: the top-bar search finds organizations, contacts and deals by part of their name."""
+"""R52: the top-bar search finds organizations, contacts, deals and active products by part of their name."""
 
 import statistics
 import time
@@ -85,7 +85,32 @@ def test_only_names_are_searched(seeded_client):
 @pytest.mark.parametrize("q", ["", "   "])
 def test_an_empty_search_finds_nothing(seeded_client, q):
     found = search(seeded_client, q)
-    assert all(found[kind] == {"items": [], "total": 0} for kind in ("organizations", "contacts", "deals"))
+    assert all(found[kind] == {"items": [], "total": 0} for kind in ("organizations", "contacts", "deals", "products"))
+
+
+def test_a_product_is_found_by_any_part_of_its_name_ignoring_case_and_accents(seeded_client):
+    assert names(search(seeded_client, "TRAINING"), "products") == ["Training day, on site", "Training day, remote"]
+    assert names(search(seeded_client, "remote training"), "products") == ["Training day, remote"]
+    product = seeded_client.post("/api/products", json={"name": "Café réservé", "unit_price_cents": 1}).json()
+    assert names(search(seeded_client, "CAFE RESERVE"), "products") == ["Café réservé"]
+    seeded_client.patch(f"/api/products/{product['id']}", json={"name": "Thé glacé"})
+    assert search(seeded_client, "cafe")["products"]["total"] == 0
+    assert names(search(seeded_client, "the glace"), "products") == ["Thé glacé"]
+
+
+def test_archived_products_arent_searched(seeded_client):
+    """R72: "Label printer" and "Phone system starter pack" are the sample data's archived ones."""
+    assert search(seeded_client, "label printer")["products"] == {"items": [], "total": 0}
+    assert search(seeded_client, "phone system")["products"]["total"] == 0
+
+
+def test_at_most_five_products_sorted_by_name_each_with_its_price_in_cents(client):
+    for i in (7, 3, 9, 1, 5, 2, 8):
+        client.post("/api/products", json={"name": f"Kiosk {i}", "unit_price_cents": 114999 + i})
+    found = search(client, "kiosk")["products"]
+    assert found["total"] == 7
+    assert found["items"][0] == {"id": found["items"][0]["id"], "name": "Kiosk 1", "unit_price_cents": 115000}
+    assert [i["name"] for i in found["items"]] == ["Kiosk 1", "Kiosk 2", "Kiosk 3", "Kiosk 5", "Kiosk 7"]
 
 
 @pytest.mark.no_cover

@@ -469,7 +469,28 @@ The books features (Products, Quotes, Invoices, Bills, then the bookkeeping's re
 - The spec: `docs/specs/products.md` (R67–R73) and R74 in `design.md` (the top bar's Sales group). Also changed: the search (R52, products as a fourth group), the API, the data model, the sample data, the libraries (Tailwind CSS and lucide-react) and the tests.
 - The owner's choices: Sales (Quotes, Invoices, Products) and Purchases (Bills) in the top bar; the reports as a fifth change; products in the top bar's search.
 - `docs/changes/products/plan.md`: the files copied and the few changed where they meet this app, the bridge, eight steps, eight risks, and the tests, the course's own included.
-- Next: the build.
+
+## 2026-12-10: Products, built (`docs/changes/products/`)
+
+Products is built from the course's code, as `plan.md` describes, with its differences in that file's Build notes.
+
+- **Backend:**
+  - The course's `products/` module is copied, with `search_name` added and `/api` in its prefix.
+  - The bridge (`db.reading()`/`writing()` on the request's engine, `RequestEngine`, `fields.py`, `users.py`, `who.py`, `sample.py`, `CurrentUser`, field messages by area) is in place for quotes, invoices and bills.
+  - Also new: migration `0003_products`, 12 sample products, products in the top bar's search, and a test-only `DELETE /api/test/products`.
+- **Frontend:**
+  - The course's screens are under `frontend/src/finance/`, with Tailwind scanning that folder only, its theme on this app's tokens and no preflight. Every existing section looked the same, byte for byte, before and after.
+  - Its `lib/api.ts` goes through this app's client.
+  - The top bar has the Sales menu (R74), and the search has a Products group.
+  - A session's end now dismisses its messages, the CRM's included.
+- **Tests:**
+  - The course's own tests pass: 26 backend tests (41 runs), 58 Vitest and 6 end-to-end. Its tests changed only where this app differs on purpose, as the Build notes list.
+  - New tests cover the bridge, the search, the migration, the seed, speed with 2,000 products, the Sales menu, the API bridge and the token mapping.
+  - `npm run check` passes: 539 pytest (95.19% coverage), 430 Vitest and 75 Playwright tests.
+- **Still to do before the merge:**
+  - Deploy: the reviewer and ui-check.
+  - On Supabase, by hand (Risk 7): add a product, a taken name and an archive.
+- **Next, after the merge:** quotes (with the company settings), on the same bridge.
 
 ## Ideas for later
 

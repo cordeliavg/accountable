@@ -34,6 +34,18 @@ export type SessionHooks = {
 const SIGNED_OUT: SessionHooks = { token: () => undefined, renew: async () => undefined, expire: () => {} };
 let session: SessionHooks = SIGNED_OUT;
 
+let sessionsEnded = 0;
+
+/** Which session is going: it changes each time one ends, so work begun in an earlier one can tell. */
+export function sessionNumber(): number {
+  return sessionsEnded;
+}
+
+/** The session has ended, by signing out or otherwise; SessionProvider calls it. */
+export function sessionEnded(): void {
+  sessionsEnded += 1;
+}
+
 /** Connects the client to the session; returns a function that disconnects it. */
 export function connectSession(hooks: SessionHooks): () => void {
   session = hooks;
@@ -128,7 +140,7 @@ async function sendSignedIn(path: string, options: Options): Promise<Response> {
   return retried;
 }
 
-export async function api<T>(path: string, options: { method?: Method; body?: unknown } = {}): Promise<T> {
+export async function api<T>(path: string, options: Options = {}): Promise<T> {
   const response = await sendSignedIn(path, options);
   if (response.status === 204) return undefined as T;
   const data = await readJson(response);

@@ -9,6 +9,8 @@ export type SearchResults = {
   organizations: SearchGroup<{ id: number; name: string; industry: string | null }>;
   contacts: SearchGroup<{ id: number; name: string; organization: Ref | null }>;
   deals: SearchGroup<{ id: number; name: string; stage: StageKey; organization: Ref | null }>;
+  /** Active products only (R72). */
+  products: SearchGroup<{ id: number; name: string; unit_price_cents: number }>;
 };
 
 export const SEARCH_PAUSE_MS = 200;

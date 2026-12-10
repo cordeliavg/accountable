@@ -1,9 +1,10 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
-import { api } from "../api/client";
+import { toast, Toaster } from "sonner";
+import { api, sessionNumber } from "../api/client";
 import { ANA, fakeAuth, sessionFor } from "../test/fakeAuth";
 import { useSession as useSessionForTest } from "./SessionProvider";
 import { mockApi, newQueryClient, Providers } from "../test/utils";
@@ -89,6 +90,24 @@ describe("the session (R46)", () => {
     expect(auth.signOut).toHaveBeenCalledTimes(1);
     expect(queryClient.getQueryData(["deal", 7])).toBeUndefined();
     expect(screen.getByText("signed_out")).toBeInTheDocument();
+  });
+
+  it("an ended session takes its messages with it, and its later replies can tell (R46)", async () => {
+    const auth = fakeAuth();
+    render(
+      <Providers queryClient={newQueryClient()} auth={auth}>
+        <Toaster />
+      </Providers>,
+    );
+    const during = sessionNumber();
+    act(() => void toast.success("Product archived.", { action: { label: "Restore", onClick: () => {} } }));
+    expect(await screen.findByText("Product archived.")).toBeInTheDocument();
+
+    act(() => auth.emit("signed_out", null));
+
+    await waitFor(() => expect(screen.queryByText("Product archived.")).toBeNull());
+    expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
+    expect(sessionNumber()).toBe(during + 1);
   });
 
   it("asks the API for nothing with no one signed in", async () => {

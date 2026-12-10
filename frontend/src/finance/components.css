@@ -1,0 +1,116 @@
+/*
+ * The course's component classes that this app doesn't already have, drawn to this app's look
+ * (styles/app.css), for the books screens in src/finance. `.btn`, `.panel` and `.num` cells are
+ * this app's own, so the course's markup takes them as they are.
+ */
+
+/*
+ * What Tailwind's preflight did for the course's markup, for the books pages only (.finance,
+ * around each one in App.tsx). :where() keeps these at no specificity, so they take the place
+ * of the browser's own styles and never beat a class: a sort button in a column heading is
+ * plain text, and a row's name is a link in the text's own color.
+ */
+:where(.finance) :where(button) {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+}
+:where(.finance) a:not(.link) {
+  color: inherit;
+}
+:where(.finance) a:not(.link):hover {
+  text-decoration: none;
+}
+
+/* Beside this app's .btn: the course's buttons hold an icon and a label in a row. */
+.btn-primary,
+.btn-secondary,
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.btn-secondary {
+  background: var(--page);
+  color: var(--ink);
+}
+.btn-danger {
+  background: var(--raspberry-deep);
+  color: var(--on-color);
+}
+
+/* As this app's .iconbtn. */
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+.icon-btn:hover {
+  background: var(--page);
+  color: var(--ink);
+}
+
+/* As this app's form fields (.field input). */
+.input {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 10px;
+  padding: 9px 12px;
+  background: var(--page);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+textarea.input {
+  min-height: 96px;
+  resize: vertical;
+}
+.input::placeholder {
+  color: var(--ink-muted);
+}
+.input:focus-visible {
+  outline: none;
+  box-shadow:
+    inset 0 0 0 1px var(--cerulean-text),
+    var(--focus);
+}
+.input[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 2px var(--raspberry-text);
+}
+
+.link {
+  color: var(--cerulean-text);
+}
+
+/* A checkbox, such as Show archived. */
+.tick {
+  appearance: none;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border-radius: 6px;
+  background: var(--page);
+  box-shadow: inset 0 0 0 1.5px var(--ink-muted);
+  cursor: pointer;
+}
+.tick:checked {
+  background: var(--sea-green);
+  box-shadow: none;
+}
+
+/* The course's mono figures. This app's own tables already mark a figure column's cells .num,
+   for its alignment only, so those keep their look. */
+.num:not(table.data .num) {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+}

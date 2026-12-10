@@ -4,7 +4,7 @@ import { test, expect, resetData } from "./fixtures";
 test.beforeAll(async ({ request }) => resetData(request));
 
 const box = (page: import("@playwright/test").Page) =>
-  page.getByRole("combobox", { name: "Search organizations, contacts and deals" });
+  page.getByRole("combobox", { name: "Search organizations, contacts, deals and products" });
 
 for (const [typed, group, name, heading] of [
   ["HALDEN log", "Organizations", "Halden Logistics", "Halden Logistics"],
@@ -38,7 +38,7 @@ test("accents are ignored, and the keyboard opens a result", async ({ page }) =>
 test("says when nothing matches, and Escape closes then empties the box", async ({ page }) => {
   await page.goto("/");
   await box(page).fill("qqqzzz");
-  await expect(page.getByText("No organizations, contacts or deals match “qqqzzz”.")).toBeVisible();
+  await expect(page.getByText("No organizations, contacts, deals or products match “qqqzzz”.")).toBeVisible();
   await box(page).press("Escape");
   await expect(page.getByRole("listbox")).toHaveCount(0);
   await box(page).press("Escape");

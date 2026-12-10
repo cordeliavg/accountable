@@ -1,0 +1,60 @@
+/*
+ * Tailwind, for the books screens copied from the course into src/finance only
+ * (docs/specs/libraries.md):
+ * - no preflight and no Tailwind base styles, so no screen that was already here changes;
+ * - only src/finance is scanned, so the CSS holds only the classes those screens use;
+ * - none of Tailwind's own colors, fonts or shadows: each name the course uses is one of this
+ *   app's tokens (styles/tokens.css), so both modes follow them (R45). The fonts aren't named
+ *   here: a theme font called --font-sans would be set to itself on :root, and the page would
+ *   lose this app's fonts. The screens' mono figures use `num` (components.css);
+ * - the utilities are left out of any CSS layer and come after styles/app.css, which has none
+ *   either, so a utility such as p-2 wins over a rule of this app's such as .panel's padding.
+ */
+@import "./components.css";
+@import "tailwindcss/utilities.css" source(none);
+@source "./";
+
+@theme inline {
+  --spacing: 0.25rem;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-grid: var(--grid);
+  --color-veil: var(--overlay);
+  /* Text on a bright fill, and on a strong one, the same in both modes. */
+  --color-midnight: var(--on-bright);
+  --color-white: var(--on-color);
+  --color-on-won: var(--on-ink);
+  --color-sea-green: var(--sea-green);
+  --color-sea-green-text: var(--sea-green-text);
+  --color-marigold: var(--marigold);
+  --color-marigold-text: var(--marigold-text);
+  --color-coral: var(--coral);
+  --color-cerulean: var(--cerulean);
+  --color-raspberry: var(--raspberry);
+  --color-raspberry-text: var(--raspberry-text);
+  --color-chip-info: var(--cerulean-deep);
+  --color-chip-alert: var(--raspberry-deep);
+  --color-archived: var(--field-quiet);
+
+  --radius-panel: 16px;
+  --radius-card: 10px;
+  --radius-control: 10px;
+
+  --animate-fade-in: fade-in 120ms ease-out;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

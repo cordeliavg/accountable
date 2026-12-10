@@ -1,5 +1,15 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach } from "vitest";
 import { cleanup } from "@testing-library/react";
+import { toast } from "sonner";
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  // Sonner gives each new Toaster the messages still showing, which would carry one test's into the next.
+  toast.dismiss();
+});
+
+// jsdom leaves these out, and Sonner calls them when a message is pressed.
+Element.prototype.setPointerCapture ??= () => undefined;
+Element.prototype.releasePointerCapture ??= () => undefined;
+Element.prototype.hasPointerCapture ??= () => false;

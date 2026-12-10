@@ -1,0 +1,259 @@
+import type { APIRequestContext, Page } from "@playwright/test";
+
+import { API, expect, resetData, test, tokenFor } from "./fixtures";
+import { LUIS } from "./people";
+
+// The price list (G1 to G12, now R67-R73), on a price list holding only what each test adds.
+// Copied from the course. Its changes, where this app differs on purpose: Products is in the
+// Sales menu (R74), the people are the stand-in's (Ana and Luis), the API's errors and the
+// record page's "added by" line are this app's, and its helpers are written here on this
+// app's API.
+
+test.beforeAll(async ({ request }) => resetData(request));
+test.beforeEach(async ({ request }) => {
+  const emptied = await request.delete(`${API}/api/test/products`);
+  expect(emptied.status(), await emptied.text()).toBe(204);
+});
+
+type Added = { id: number; name: string };
+
+/** Adds a product through the API as Ana, archived if `active` is false, as the course's helper did. */
+async function addProduct(
+  request: APIRequestContext,
+  name: string,
+  { active = true, unit_price_cents = 4950 }: { active?: boolean; unit_price_cents?: number } = {},
+): Promise<Added> {
+  const added = await request.post(`${API}/api/products`, { data: { name, unit_price_cents } });
+  expect(added.status(), await added.text()).toBe(201);
+  const product: Added = await added.json();
+  if (!active) {
+    const archived = await request.patch(`${API}/api/products/${product.id}`, { data: { active: false } });
+    expect(archived.ok(), await archived.text()).toBe(true);
+  }
+  return product;
+}
+
+/** The Products section, from the Sales menu in the top bar (R74). */
+async function openProducts(page: Page) {
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "Sales" }).click();
+  await page.getByRole("menuitem", { name: "Products" }).click();
+}
+
+const TAKEN = "A product with this name already exists";
+const ARCHIVED_TAKEN = "An archived product has this name. Restore it or choose another.";
+
+function heading(page: Page, name: string) {
+  return page.getByRole("heading", { level: 1, name });
+}
+
+/** The page title with its chip and its Edit, Archive and Restore buttons. */
+function pageHeader(page: Page) {
+  return page.getByRole("main").getByRole("heading", { level: 1 }).locator("xpath=..");
+}
+
+function row(page: Page, name: string) {
+  return page.getByRole("row", { name: new RegExp(`^${name}`) });
+}
+
+function names(page: Page) {
+  return page.locator("tbody tr td:first-child");
+}
+
+function dialog(page: Page) {
+  return page.getByRole("dialog");
+}
+
+function showArchived(page: Page) {
+  return page.getByRole("checkbox", { name: /^Show archived/ });
+}
+
+function searchBox(page: Page) {
+  return page.getByRole("combobox", { name: "Search organizations, contacts, deals and products" });
+}
+
+function productResults(page: Page) {
+  return page
+    .getByRole("listbox", { name: "Search results" })
+    .getByRole("group", { name: "Products" })
+    .getByRole("option");
+}
+
+test("a product can be added, edited, found with the search box, archived and restored", async ({ page }) => {
+  await page.goto("/products");
+  await expect(page.getByText("No products yet. Add the first one.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Add product" }).first().click();
+  await dialog(page).getByLabel("Name").fill("Rooftop survey");
+  await dialog(page).getByLabel("Description").fill("Drone and ladder.\nWritten report within a week.");
+  await dialog(page).getByLabel("Unit price").fill("1,250.5");
+  await dialog(page).getByRole("button", { name: "Save product" }).click();
+  await expect(page.getByText("Product saved.")).toBeVisible();
+  await expect(row(page, "Rooftop survey")).toContainText("$1,250.50");
+
+  await row(page, "Rooftop survey").getByRole("link", { name: "Rooftop survey" }).click();
+  await expect(heading(page, "Rooftop survey")).toBeVisible();
+  const details = page.getByRole("region", { name: "Details" });
+  await expect(details).toContainText("$1,250.50");
+  await expect(details).toContainText("Active");
+  await expect(page.getByRole("region", { name: "Description" })).toHaveText(
+    /Drone and ladder\.\s*Written report within a week\./,
+  );
+
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(dialog(page).getByLabel("Unit price")).toHaveValue("1250.50");
+  await dialog(page).getByLabel("Unit price").fill("$1,300");
+  await dialog(page).getByRole("button", { name: "Save product" }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(details).toContainText("$1,300.00");
+
+  await searchBox(page).fill("ROOFTOP");
+  await expect(productResults(page)).toHaveText(["Rooftop survey$1,300.00"]);
+  await page.goto("/");
+  await searchBox(page).fill("rooftop");
+  await productResults(page).first().click();
+  await expect(heading(page, "Rooftop survey")).toBeVisible();
+
+  await pageHeader(page).getByRole("button", { name: "Archive" }).click();
+  await expect(page.getByText("Product archived.")).toBeVisible();
+  await expect(pageHeader(page).getByText("Archived")).toBeVisible();
+  await expect(pageHeader(page).getByRole("button", { name: "Restore" })).toBeVisible();
+  await searchBox(page).fill("rooftop");
+  await expect(page.getByText("No organizations, contacts, deals or products match “rooftop”.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+
+  await openProducts(page);
+  await expect(page.getByText("Every product is archived.")).toBeVisible();
+  await showArchived(page).check();
+  await row(page, "Rooftop survey").getByRole("button", { name: "Restore Rooftop survey" }).click();
+  await expect(page.getByText("Product restored.")).toBeVisible();
+  await expect(row(page, "Rooftop survey").getByRole("button", { name: "Archive Rooftop survey" })).toBeVisible();
+
+  await searchBox(page).fill("rooftop");
+  await expect(productResults(page)).toHaveText(["Rooftop survey$1,300.00"]);
+});
+
+test.describe(() => {
+  // The refused saves answer 422, which the browser logs.
+  test.use({ allowedConsoleErrors: [/status of 422/] });
+
+  test("a name can't be used twice, whatever its case, through the page or the API", async ({ page, request }) => {
+    await addProduct(request, "Rooftop survey");
+    await addProduct(request, "Label printer", { active: false });
+    await page.goto("/products");
+    await expect(row(page, "Rooftop survey")).toBeVisible();
+
+    await page.getByRole("button", { name: "Add product" }).click();
+    await dialog(page).getByLabel("Name").fill("ROOFTOP SURVEY");
+    await dialog(page).getByLabel("Unit price").fill("10");
+    await dialog(page).getByRole("button", { name: "Save product" }).click();
+    await expect(dialog(page).getByText(TAKEN)).toBeVisible();
+    await expect(dialog(page).getByLabel("Name")).toHaveAttribute("aria-invalid", "true");
+
+    await dialog(page).getByLabel("Name").fill("label PRINTER");
+    await dialog(page).getByRole("button", { name: "Save product" }).click();
+    await expect(dialog(page).getByText(ARCHIVED_TAKEN)).toBeVisible();
+    await dialog(page).getByRole("button", { name: "Cancel" }).click();
+
+    const reply = await request.post(`${API}/api/products`, { data: { name: "rooftop Survey", unit_price_cents: 1 } });
+    expect(reply.status()).toBe(422);
+    expect(await reply.json()).toEqual({
+      error: { code: "validation_error", message: TAKEN, fields: { name: TAKEN } },
+    });
+
+    await page.getByRole("button", { name: "Edit Rooftop survey" }).click();
+    await dialog(page).getByLabel("Name").fill("ROOFTOP SURVEY");
+    await dialog(page).getByRole("button", { name: "Save product" }).click();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "ROOFTOP SURVEY" })).toBeVisible();
+    await expect(names(page)).toHaveText(["ROOFTOP SURVEY"]);
+  });
+});
+
+test("Restore on the message undoes an archive, after focus moved to the search box", async ({ page, request }) => {
+  await addProduct(request, "Rooftop survey");
+  await addProduct(request, "Training day");
+  await page.goto("/products");
+  await expect(names(page)).toHaveText(["Rooftop survey", "Training day"]);
+
+  await page.getByRole("button", { name: "Archive Training day" }).click();
+  await expect(names(page)).toHaveText(["Rooftop survey"]);
+  await expect(page.getByRole("searchbox", { name: "Search products" })).toBeFocused();
+  await expect(showArchived(page)).toHaveAccessibleName("Show archived (1)");
+
+  await page.getByRole("button", { name: "Restore", exact: true }).click();
+  await expect(page.getByText("Product restored.")).toBeVisible();
+  await expect(names(page)).toHaveText(["Rooftop survey", "Training day"]);
+});
+
+test("the table keeps its search, sort, page and Show archived, and says when only archived products are left", async ({
+  page,
+  request,
+}) => {
+  for (let number = 1; number <= 54; number += 1) {
+    await addProduct(request, `Seat ${String(number).padStart(2, "0")}`, {
+      unit_price_cents: number * 100,
+      active: number % 9 !== 0,
+    });
+  }
+  await addProduct(request, "Training day");
+  await page.goto("/products");
+  await expect(showArchived(page)).toHaveAccessibleName("Show archived (6)");
+
+  await page.getByRole("searchbox", { name: "Search products" }).fill("seat");
+  await showArchived(page).check();
+  await page.getByRole("button", { name: "Unit price" }).click();
+  await page.getByRole("button", { name: "Unit price" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText("51-54 of 54")).toBeVisible();
+  await expect(names(page)).toHaveText(["Seat 04", "Seat 03", "Seat 02", "Seat 01"]);
+  const view = page.url();
+
+  await row(page, "Seat 02").getByRole("link", { name: "Seat 02" }).click();
+  await expect(heading(page, "Seat 02")).toBeVisible();
+  await page.goBack();
+
+  await expect(page).toHaveURL(view);
+  await expect(names(page)).toHaveText(["Seat 04", "Seat 03", "Seat 02", "Seat 01"]);
+  await expect(page.getByRole("searchbox", { name: "Search products" })).toHaveValue("seat");
+  await expect(showArchived(page)).toBeChecked();
+  await expect(page.getByRole("columnheader", { name: "Unit price" })).toHaveAttribute("aria-sort", "descending");
+
+  await page.goto("/products?q=Seat%2027");
+  await expect(page.getByText("No products match. 1 archived product matches.")).toBeVisible();
+  await page.getByRole("button", { name: "Show archived products" }).click();
+  await expect(names(page)).toHaveText(["Seat 27Archived"]);
+
+  await page.goto("/products?q=Seat%2027&archived=1");
+  await page.getByRole("searchbox", { name: "Search products" }).fill("zzz");
+  await page.getByRole("button", { name: "Clear search" }).click();
+  await expect(showArchived(page)).toBeChecked();
+  await expect(page.getByText("1-50 of 55")).toBeVisible();
+});
+
+test("every product archived says so, with a button that shows them", async ({ page, request }) => {
+  await addProduct(request, "Label printer", { active: false });
+  await addProduct(request, "Phone system starter pack", { active: false });
+  await page.goto("/products");
+  await expect(page.getByText("Every product is archived.")).toBeVisible();
+  await page.getByRole("button", { name: "Show archived products" }).click();
+  await expect(names(page)).toHaveText(["Label printerArchived", "Phone system starter packArchived"]);
+  await expect(page).toHaveURL("/products?archived=1");
+});
+
+test("a product's page says who added it and who archived it", async ({ page, request, playwright }) => {
+  const product = await addProduct(request, "Rooftop survey");
+  const plain = await playwright.request.newContext();
+  const luis = await playwright.request.newContext({
+    extraHTTPHeaders: { Authorization: `Bearer ${await tokenFor(plain, LUIS)}` },
+  });
+  await plain.dispose();
+  expect((await luis.patch(`${API}/api/products/${product.id}`, { data: { active: false } })).ok()).toBe(true);
+  await luis.dispose();
+
+  await page.goto(`/products/${product.id}`);
+  const details = page.getByRole("region", { name: "Details" });
+  // This app's own line (R49), not the course's dated one.
+  await expect(details).toContainText("Added by Ana Ruiz · Last changed by Luis Ortega");
+  await expect(details).toContainText("Archived");
+});

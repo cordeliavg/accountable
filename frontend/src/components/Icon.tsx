@@ -12,6 +12,7 @@ const PATHS: Record<string, string> = {
   moon: "M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z",
   screen: "M3 5h18v11H3zM8 20h8M12 16v4",
   check: "M5 12.5l4.5 4.5L19 7",
+  chevron: "M7 10l5 5 5-5",
   signout: "M10 5H5v14h5M14 8l4 4-4 4M18 12H9",
   chat: "M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-4 3.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z",
   compose: "M12 5H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6M10 14l1-4 7.5-7.5 3 3L14 13z",

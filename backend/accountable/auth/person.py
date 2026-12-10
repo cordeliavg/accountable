@@ -111,3 +111,11 @@ def current_person(request: Request) -> Person:
 
 
 CurrentPerson = Annotated[Person, Depends(current_person)]
+
+
+def current_user(person: CurrentPerson) -> str:
+    """The signed-in person's id, which is how the books areas' routes take who did something."""
+    return person.id
+
+
+CurrentUser = Annotated[str, Depends(current_user)]

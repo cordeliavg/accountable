@@ -136,3 +136,34 @@ Each step runs its own tests before the next starts, and `npm run check:quick` p
   - the Sales menu, the search group, the API bridge, the tokens.
 - **End-to-end (Playwright):** the course's 6 products tests, adapted.
 - **By hand:** step 7, and every existing section looking as it did.
+
+## Build notes
+
+Where the build differs from the plan above, and why.
+
+- **`fields.py`, not `api/types.py`.** A module inside the `api` package loads every router first, and the products code loads `who.py` and the sample data, which need the field types: from inside the package, `npm run seed` would have loaded half-made modules. `accountable.api` re-exports them, so the course's `api.PathId` works unchanged.
+- **`CurrentUser` is the person's id**, from `CurrentPerson`: the course's routes pass it straight to `who.added()`, which takes an id.
+- **Field messages by area**, not added to `MESSAGES`: a bad product description must get "Check this field", not the CRM's "Enter a description" (a course test checks it). `api.AREA_MESSAGES` maps `products` to the course's own messages, read with its `field_messages`.
+- **`search_name`** is filled from the name by the column's default on every add (the API, the seed and the tests), and set by the router on a rename: one change to the router, not two.
+- **`sample.py`** brings only `moment()` and `put_down_to()`; the lines of the sample quotes and invoices come with quotes. `moment()` takes the clock's time zone instead of the computer's (R56).
+- **`date-fns` isn't brought:** only the course's dated "added by" line used it, and that's this app's `AddedBy` now. It comes with quotes if they need it.
+- **Tailwind:**
+  - The theme names no fonts: Tailwind writes theme variables on `:root`, and `--font-sans: var(--font-sans)` would have taken every screen's fonts away.
+  - The utilities sit outside any CSS layer, after `app.css`, or this app's unlayered rules, such as `.panel`'s padding, would beat them.
+  - The course's `num` is kept off this app's `table.data .num` cells, which use the same name for alignment only. The first after-screenshots caught it, with the headings of number columns in mono.
+  - The course's component classes that this app lacked are drawn to this app's look (`finance/components.css`).
+  - Each books page sits in a `.finance` block with a zero-specificity reset in place of preflight.
+  - The course's shared components lose their own side margins, so the page's padding lines them up with the CRM's pages. Two further changes match this app's look: "Add product" sits at the right, and the form dialog uses `--panel`.
+- **Sessions:** `api/client.ts` counts ended sessions (`sessionNumber()`), which the course's `notify` reads. `SessionProvider` also dismisses the messages when a session ends, since this app's Toaster outlives a session. This covers the CRM's messages too.
+- **Test helpers:**
+  - The course's `test-utils.tsx` is `src/test/finance.tsx`, beside this app's helpers, which coverage leaves out.
+  - `src/test/setup.ts` dismisses messages after each test and stubs pointer capture, as the course's setup did.
+  - A test-only `DELETE /api/test/products` lets the products end-to-end tests start with no products.
+- **The course's tests, and what changed in them:**
+  - `test_products.py`: 26 tests, 41 runs with their cases. Three changes: the people are Ana, Luis and Sam; the times are this app's fixed clock; and two error checks read this app's error shape.
+  - Vitest: 58 tests, not the 45 the plan counted. `Product.test.tsx` expects this app's `AddedBy` line and "This product doesn't exist". `Products.test.tsx`'s sign-out tests sign out through this app's `SessionProvider`, and wait for the ended session's message to leave, since the Toaster stays mounted.
+  - `products.spec.ts`: 6 tests. Products is opened from the Sales menu; the error shape and the "added by" line are this app's; and the helpers are written on this app's API.
+- **By hand (step 7):**
+  - Screenshots of every existing section, in both modes at 1440px, were byte for byte the same before and after Tailwind came in. After the Sales button was added, they differ only in the section pill's end.
+  - The Products screens were checked in both modes at 1440px and 1280px, with the Copilot open.
+- **`npm run check`:** passed, with 539 pytest (95.19% coverage), 430 Vitest and 75 Playwright tests.

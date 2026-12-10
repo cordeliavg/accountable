@@ -16,11 +16,12 @@ from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from accountable import clock
-from accountable.api import mount
+from accountable import clock, db
+from accountable.api import area_messages, mount
 from accountable.config import Settings, get_settings
 from accountable.db import make_engine, write_transaction
 from accountable.errors import AppError, NotFound
+from accountable.fields import field_messages
 from accountable.migrate import upgrade
 from accountable.schemas import field_errors
 from accountable.seed.load import load_sample_data
@@ -83,6 +84,26 @@ class RequestTimeZone:
             await self.app(scope, receive, send)
 
 
+class RequestEngine:
+    """Gives the books areas' `db.reading()` and `db.writing()` the app's engine for the request
+    (docs/specs/api.md, "Where the books code meets this app"). Sync routes run in the thread pool
+    with a copy of the request's context, so they see it."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        engine = getattr(scope["app"].state, "engine", None) if scope["type"] == "http" else None
+        if engine is None:
+            await self.app(scope, receive, send)
+            return
+        token = db.current_engine.set(engine)
+        try:
+            await self.app(scope, receive, send)
+        finally:
+            db.current_engine.reset(token)
+
+
 # Paths the built frontend never answers, so an unknown one gets the API's 404.
 BACKEND_PREFIXES = ("api", "auth", "openrouter")
 
@@ -122,6 +143,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="Accountable", lifespan=lifespan)
     app.state.settings = settings
     app.add_middleware(RequestTimeZone)
+    app.add_middleware(RequestEngine)
     app.add_middleware(LocalHostsOnly, web_port=settings.web_port, render_host=settings.render_host)
 
     @app.get("/api/health")
@@ -138,8 +160,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return JSONResponse(error_body(exc.code, exc.message, exc.fields), status_code=exc.status)
 
     @app.exception_handler(RequestValidationError)
-    async def _validation_error(_request: Request, exc: RequestValidationError):
-        fields = field_errors(list(exc.errors()))
+    async def _validation_error(request: Request, exc: RequestValidationError):
+        messages = area_messages(request.url.path)
+        errors = list(exc.errors())
+        fields = field_errors(errors) if messages is None else field_messages(errors, messages)
         message = next(iter(fields.values()), "Check the highlighted fields")
         return JSONResponse(error_body("validation_error", message, fields), status_code=422)
 

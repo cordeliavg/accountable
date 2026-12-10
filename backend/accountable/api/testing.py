@@ -5,6 +5,7 @@ from fastapi import APIRouter, Request
 from accountable.api.common import Conn
 from accountable.copilot.standin import StateIn
 from accountable.db import settings, user_settings
+from accountable.products.tables import products
 from accountable.seed.load import load_sample_data
 
 router = APIRouter(prefix="/api/test", tags=["testing"])
@@ -28,3 +29,10 @@ def set_openrouter(body: StateIn, request: Request):
     request.app.state.openrouter_standin.set(body.state, body.reset_ms)
     request.app.state.copilot.status.forget()
     return {"state": body.state}
+
+
+@router.delete("/products", status_code=204)
+def empty_products(conn: Conn) -> None:
+    """Empties the price list, so the products end-to-end tests start with none, as the
+    course's did. The app itself never deletes a product (R72)."""
+    conn.execute(products.delete())

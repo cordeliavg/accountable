@@ -102,6 +102,34 @@ a:hover {
   background: var(--ink);
   color: var(--on-ink);
 }
+/* A group of sections, such as Sales (R74): a button that looks like a section link. */
+.topnav .navgroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  padding: 7px 12px 7px 16px;
+  border-radius: 999px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.topnav .navgroup:hover,
+.topnav .navgroup[data-state="open"] {
+  background: var(--page);
+}
+.topnav .navgroup.active {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.topnav .navgroup svg {
+  width: 14px;
+  height: 14px;
+}
+.navmenu {
+  width: 200px;
+}
 .topbar-end {
   margin-left: auto;
   display: flex;

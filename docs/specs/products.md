@@ -2,7 +2,18 @@
 
 Part of the [Accountable spec](../spec.md). The price list: what the business sells, its table, its form, archiving and its page. Quotes and invoices will take their lines from it.
 
-The code comes from the course's own line of the app (`week2day4-end`, where these requirements were G1 to G12), brought in as it is and joined to this app where they meet (see [API](api.md), "Where the books code meets this app").
+The code comes from the course's own line of the app (`week2day4-end`, where these requirements were G1 to G12), brought in as it is and joined to this app where they meet (see [API](api.md), "Where the books code meets this app"). Its comments still cite the course's numbers:
+
+| Course | Here |
+| --- | --- |
+| G1 | R67 |
+| G2 | R68 |
+| G3, G4 | R69 |
+| G5, G6, G7 | R70 |
+| G8 | R71 |
+| G9, G10 | R72 |
+| G11 | R73 |
+| G12 | R67 (who added and changed it), R73 (a product that doesn't exist) |
 
 ## Requirements
 
@@ -53,7 +64,7 @@ The code comes from the course's own line of the app (`week2day4-end`, where the
 
 ## Screens
 
-- **Products table.** Laid out like the other tables (see [records](records.md)): the page title with "Add product" beside it, then the search box with "Show archived" after it, then the table on a panel. Unit prices are in JetBrains Mono, right-aligned. Archive and Restore use lucide-react's archive and archive-restore icons.
+- **Products table.** Laid out like the other tables (see [records](records.md)): the page title with "Add product" at the right, then the search box with "Show archived" after it, then the table on a panel. Unit prices are in JetBrains Mono, right-aligned. Archive and Restore use lucide-react's archive and archive-restore icons.
 - **Archived chip.** Fully round, in `--field-quiet` with `--ink` text, like the Lead pill: quiet on purpose, since an archived product needs no attention.
 - **Product page.** The two columns of the other record pages. The page title is the product's name, with the Archived chip after it, and Edit and Archive, or Restore, at the right. The left column holds the details panel: the unit price in JetBrains Mono at the headline figure size, whether it's active or archived, and who added it and last changed it at its foot (R49). The right column holds the description on a panel of its own, in body text with its line breaks kept, or "No description." in muted text.
 - **Product form.** A dialog like the other forms, with Name, Description as a box about four lines tall, and Unit price, which shows `$` at its start and its figures in JetBrains Mono. The button reads "Save product".

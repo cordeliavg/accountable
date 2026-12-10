@@ -181,12 +181,39 @@ describe("colors stay in tokens.css", () => {
       (file) => file !== path.join(STYLES, "tokens.css") && file !== path.join(STYLES, "tokens.test.ts"),
     );
     expect(files.map((file) => path.relative(SRC, file))).toEqual(
-      expect.arrayContaining(["styles/app.css", "lib/stages.ts", "pages/dashboard/RevenueLine.tsx"]),
+      expect.arrayContaining([
+        "styles/app.css",
+        "lib/stages.ts",
+        "pages/dashboard/RevenueLine.tsx",
+        "finance/tailwind.css",
+        "finance/components.css",
+        "finance/components/Chip.tsx",
+      ]),
     );
     const offenders = files.flatMap((file) =>
       [...readFileSync(file, "utf8").matchAll(LITERAL)].map((m) => `${path.relative(SRC, file)}: ${m[0]}`),
     );
     expect(offenders).toEqual([]);
+  });
+
+  it("each color the books screens name is one of this app's tokens (src/finance)", () => {
+    const theme = readFileSync(path.join(SRC, "finance", "tailwind.css"), "utf8");
+    const mapped = new Map([...theme.matchAll(/--color-([a-z-]+):\s*var\((--[a-z-]+)\)/g)].map((m) => [m[1], m[2]]));
+    for (const token of mapped.values()) expect(TOKENS_CSS).toContain(`${token}:`);
+    // Tailwind makes no rule for a color it has no name for, so the element would go unstyled.
+    const NOT_COLORS =
+      /^(left|right|center|justify|start|end|wrap|nowrap|ellipsis|clip|separate|collapse|spacing|none)$/;
+    const used = sourceFiles(path.join(SRC, "finance"))
+      .filter((file) => file.endsWith(".tsx"))
+      .flatMap((file) => [
+        ...readFileSync(file, "utf8").matchAll(
+          /\b(?:bg|text|border|fill|stroke|ring|outline|decoration)-([a-z][a-z-]*[a-z])\b/g,
+        ),
+      ])
+      .map((m) => m[1])
+      .filter((name) => !NOT_COLORS.test(name));
+    expect(used).toContain("archived");
+    expect([...new Set(used)].filter((name) => !mapped.has(name))).toEqual([]);
   });
 
   it("the check finds a hex, rgb() and rgba() color", () => {

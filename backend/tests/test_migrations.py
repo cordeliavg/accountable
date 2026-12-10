@@ -1,5 +1,5 @@
-"""R2: migration 0002 upgrades a database from before it, keeps its data, and leaves it one that
-code from before still runs on."""
+"""R2: migrations 0002 and 0003 upgrade a database from before them, keep its data, and leave it
+one that code from before still runs on."""
 
 from datetime import datetime
 
@@ -11,6 +11,7 @@ from sqlalchemy import column, insert, inspect, select, table, text
 
 from accountable.db import activities, contacts, make_engine, organizations
 from accountable.migrate import MIGRATIONS, upgrade
+from accountable.products.tables import products
 
 THEN = datetime(2026, 11, 1, 9, 0)
 
@@ -93,3 +94,59 @@ def test_a_database_a_newer_branch_migrated_is_left_as_it_is(tmp_path, caplog):
         assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "9999"
     assert "9999" in caplog.text
     engine.dispose()
+
+
+@pytest.fixture
+def database_at_0002(tmp_path):
+    """A database at migration 0002, with rows as code from then wrote them."""
+    engine = make_engine(sqlite_url(tmp_path / "at-0002.db"))
+    migrate_to(engine, "0002")
+    with engine.begin() as conn:
+        insert_old_rows(conn)
+    yield engine
+    engine.dispose()
+
+
+def test_0003_adds_the_products_table_and_code_from_before_it_still_runs(database_at_0002):
+    assert upgrade(database_at_0002) is False
+    columns = {c["name"] for c in inspect(database_at_0002).get_columns("products")}
+    assert columns == {
+        "id",
+        "name",
+        "name_key",
+        "search_name",
+        "description",
+        "unit_price_cents",
+        "active",
+        "created_at",
+        "updated_at",
+        "created_by",
+        "updated_by",
+    }
+    unique = {i["name"] for i in inspect(database_at_0002).get_indexes("products") if i["unique"]}
+    assert unique == {"ix_products_name_key"}
+    with database_at_0002.begin() as conn:
+        insert_old_rows(conn, "Written by code from before 0003")
+    assert "Written by code from before 0003" in _organization_names(database_at_0002)
+
+
+def test_0003_never_reuses_a_products_id(database_at_0002):
+    upgrade(database_at_0002)
+    product = {"name": "Kiosk", "name_key": "kiosk", "unit_price_cents": 1, "created_at": THEN}
+    with database_at_0002.begin() as conn:
+        first = conn.execute(insert(products).values(**product)).inserted_primary_key[0]
+        conn.execute(products.delete())
+        second = conn.execute(insert(products).values(**product)).inserted_primary_key[0]
+    assert second == first + 1
+
+
+def test_0003_can_be_undone(database_at_0002):
+    upgrade(database_at_0002)
+    migrate_to(database_at_0002, "0002", direction="downgrade")
+    assert "products" not in set(inspect(database_at_0002).get_table_names())
+    assert _organization_names(database_at_0002) == ["Old org"]
+
+
+def _organization_names(engine):
+    with engine.connect() as conn:
+        return conn.execute(select(column("name")).select_from(table("organizations"))).scalars().all()

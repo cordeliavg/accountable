@@ -72,10 +72,48 @@ describe("TopBar", () => {
     expect(screen.getByRole("link", { name: "Dashboard" })).not.toHaveClass("active");
   });
 
+  it("groups the books sections under Sales, whose menu works from the keyboard (R74)", async () => {
+    settingsApi("light");
+    renderTopBar();
+    const sales = screen.getByRole("button", { name: "Sales" });
+    expect(sales).not.toHaveClass("active");
+    sales.focus();
+    await userEvent.keyboard("{Enter}");
+    const menu = await screen.findByRole("menu");
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Products"]);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    expect(sales).toHaveFocus();
+
+    await userEvent.keyboard("{Enter}");
+    await screen.findByRole("menu");
+    await userEvent.keyboard("{Enter}");
+    expect(await screen.findByTestId("elsewhere")).toBeInTheDocument();
+  });
+
+  it("shows Sales as the filled pill while one of its sections is open (R74)", () => {
+    settingsApi("light");
+    renderWithProviders(
+      <CopilotProvider>
+        <TopBar />
+      </CopilotProvider>,
+      { path: "/products/:id", route: "/products/3" },
+    );
+    expect(screen.getByRole("button", { name: "Sales" })).toHaveClass("active");
+    const nav = screen.getByRole("navigation", { name: "Sections" });
+    expect(nav.querySelectorAll("a.active")).toHaveLength(0);
+  });
+
   it("holds the search box and the user menu, and no dark mode button (R45, R50, R52)", () => {
     settingsApi("light");
     renderTopBar();
-    expect(screen.getByRole("combobox", { name: "Search organizations, contacts and deals" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: "Search organizations, contacts, deals and products" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Account: Ana Ruiz" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Switch to/ })).not.toBeInTheDocument();
   });
@@ -86,7 +124,7 @@ describe("the Copilot button (R57)", () => {
     settingsApi("light");
     renderTopBar();
     const button = screen.getByRole("button", { name: "Copilot" });
-    const search = screen.getByRole("combobox", { name: "Search organizations, contacts and deals" });
+    const search = screen.getByRole("combobox", { name: "Search organizations, contacts, deals and products" });
     expect(button.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(button).toHaveAttribute("aria-pressed", "false");
     await userEvent.click(button);
