@@ -85,7 +85,7 @@ describe("TopBar", () => {
       within(menu)
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
-    ).toEqual(["Quotes", "Products"]);
+    ).toEqual(["Quotes", "Invoices", "Products"]);
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     expect(sales).toHaveFocus();

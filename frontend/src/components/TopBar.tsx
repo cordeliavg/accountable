@@ -15,14 +15,15 @@ export const SECTIONS = [
 ] as const;
 
 /**
- * The groups after the CRM's sections (R74), each with the sections built so far. Invoices join
- * Sales, and Purchases comes with Bills, as each is built.
+ * The groups after the CRM's sections (R74), each with the sections built so far. Purchases comes
+ * with Bills.
  */
 export const GROUPS = [
   {
     label: "Sales",
     sections: [
       { to: "/quotes", label: "Quotes" },
+      { to: "/invoices", label: "Invoices" },
       { to: "/products", label: "Products" },
     ],
   },

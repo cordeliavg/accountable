@@ -102,13 +102,13 @@ The course's V29 to V32, invoices' side of the dashboard's Money section, come w
   The backend checks the amount against what's owed inside the payment's own save, under the write lock (R3), so two payments recorded at the same moment can never add up to more than the total. A payment that brings what's owed to zero makes the invoice Paid. A draft or a void invoice can't take a payment. Record payment saves once, however quickly it's pressed.
 
 - **R111** A payment entered by mistake can be deleted, after asking: "Delete this payment of $500.00? What's owed goes back up to $1,250.00." A paid invoice then shows as part paid, issued or overdue again (R103). A payment can't be edited: delete it and record it again.
-  - Each payment shows who recorded it and when, such as "Recorded by Ana Ruiz on Oct 30, 2026", with the name as R49 gives it, and "Sample data" for a sample payment. The backend takes the person from the token, as for every save (R49).
+  - Each payment shows who recorded it, such as "Recorded by Ana Ruiz", with the name as R49 gives it and no date, as R49's lines have none: the payment's date is in its row. A sample payment has no such line. The backend takes the person from the token, as for every save (R49).
 
 ### The invoice page
 
 - **R112** A draft's page has the draft's form beside a live preview of the invoice, exactly as the customer will see it, which follows every keystroke.
   - An issued invoice's page has the same preview beside its details: what it shows as, its total, what's paid and what's owed, a bar of how much is paid and what's still owed, its due date and, once overdue, how many days late, its payments, and Download PDF, Record payment and Void.
-  - A draft shows who added it and last changed it, as R49's line does. An issued invoice shows who added it and who issued it and when, such as "Issued by Ana Ruiz on Oct 30, 2026", and a void one who voided it and when.
+  - A draft shows who added it and last changed it, as R49's line does. An issued invoice shows who added it and who issued it, such as "Issued by Ana Ruiz", and a void one who voided it, each with no date, as R49's lines have none: the issue date is in the details above. A sample invoice has no such lines.
   - An issued or void invoice's page has an Accounting panel with the entries it made: its issue and, if voided, the reversal (R131). Each payment's row has an Accounting button that opens that payment's entries under the row. A draft's page has no panel.
   - An address that couldn't be an invoice, or names one that doesn't exist, says "This invoice doesn't exist." with a link back to Invoices, as the record pages do.
 

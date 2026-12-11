@@ -775,6 +775,19 @@ table.data td.actionscol {
   align-items: center;
   gap: 10px;
 }
+/* An invoice's total, with what's owed under it, and a draft with no number yet (R113). */
+.linked .rt .amounts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.linked .rt .owed {
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+.linked .lt a.draft {
+  color: var(--ink-muted);
+}
 .emptyline {
   color: var(--ink-muted);
   padding: 6px 0;

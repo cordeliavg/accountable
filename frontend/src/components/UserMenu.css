@@ -76,6 +76,8 @@
   display: flex;
   color: var(--sea-green-text);
 }
+/* The Accounting group, then Company settings and Sign out, each set apart by space, not lines (R128). */
+.usermenu-group,
 .usermenu-company,
 .usermenu-signout {
   margin-top: 12px;

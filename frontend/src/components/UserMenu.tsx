@@ -10,6 +10,7 @@ import { useSaveTheme, useSettings } from "../api/hooks";
 import type { Theme } from "../api/types";
 import { initials, shownName } from "../auth/initials";
 import { useSession } from "../auth/SessionProvider";
+import { ACCOUNTING_LINKS } from "../finance/books/links";
 import { storedTheme } from "../lib/theme";
 import { Icon } from "./Icon";
 import "./UserMenu.css";
@@ -70,6 +71,14 @@ export function UserMenu() {
               </DropdownMenu.RadioItem>
             ))}
           </DropdownMenu.RadioGroup>
+          <DropdownMenu.Group>
+            <DropdownMenu.Label className="usermenu-label usermenu-group">{ACCOUNTING_LINKS.label}</DropdownMenu.Label>
+            {ACCOUNTING_LINKS.links.map((link) => (
+              <DropdownMenu.Item key={link.to} className="usermenu-item" onSelect={() => navigate(link.to)}>
+                {link.label}
+              </DropdownMenu.Item>
+            ))}
+          </DropdownMenu.Group>
           <DropdownMenu.Item className="usermenu-item usermenu-company" onSelect={() => navigate("/settings")}>
             <Icon name="building" />
             Company settings

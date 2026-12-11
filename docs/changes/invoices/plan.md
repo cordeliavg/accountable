@@ -108,3 +108,25 @@ Each step runs its own tests before the next starts, and `npm run check:quick` p
 ## Build notes
 
 Where the build differs from the plan above, and why.
+
+**Found while building**
+
+- **`CLEARED` in `seed/load.py`** lists the tables the sample data fills, each before those it points at, and `volume.py` and the test-only `DELETE /api/test/products` take it from there. `volume.py` had its own list in `quotes`, which a new table broke; sharing one list keeps them from parting again.
+- **The opening balance's entry is posted by `load_sample_data`**, after it clears the books, from the settings it keeps, not by `company.sample_data.fill()`, whose entry the clearing that follows would take away.
+- **New invoice's deal picker reads every won deal** (`useWonDeals()` in `finance/crm/queries.ts`), page after page, as New quote's reads the open ones: the course's read every deal.
+- **The Invoices panels** are drawn with this app's linked lists, as the Quotes panels are: the number, or Draft in muted ink, then the total with what's owed under it, and the chip at the end.
+- **Who issued, voided or recorded** says the name with no date, as this app's `WhoAndWhen` does since `quotes` (R49, R78): the dates are in the details and the payment's row. The spec says so.
+- **`Ask`**, the invoice page's own question before issuing, voiding or deleting a payment, didn't give focus back to the button that opened it, as the course's copied dialogs don't (AGENTS.md). It reads the opener as `Confirm` does; two of the new tests failed without it.
+- **A record held itself** (an organization an issued invoice was billed to) is refused by every delete choice in `rules/deletes.py` (`_held_itself`), and the delete dialog shows the held dialog for it, as for a held deal.
+- **The `books` router keeps the course's `/api/books` reads** but not Profit and loss's (`/profit-and-loss`, `/profit-and-loss/entries`) or `profit_and_loss.py`, with the branches only they used.
+- **Migration `0005` folds the course's `0009` to `0014`.** Its tables and the opening balance are new together, so nothing exists to post, and the course's backfill isn't brought (R125).
+
+**Tests changed from the course's, and why**
+
+- Backend: on the course's day (`courses_day`), with its teammates as the stand-in's people (`conftest.TEAMMATES`), errors in this app's shape (`error_of`, `detail`), `/api/company`, and this app's delete route. Left for `bills`: the bill postings' tests in `test_books.py`, the fourth check and its two tests in `test_books_checks.py`, the bill labels, and the Journal search that folds a supplier's accented name. `test_books_checks.py` expects more than 30 sample entries, not 100: this app's sample has 16 won deals and no bills. The query-count tests count only the books' reads, since this app's sign-in reads the person on every request. Not copied: `test_no_function_updates_or_deletes_a_journal_row_but_the_clearing_steps`, which reads source text (AGENTS.md); the three checks cover what it guarded.
+- Vitest: this app's helpers (`test/finance`), `/company`, "doesn't exist", who with no date, the won deals' paged list for New invoice, and the record shapes this app's pages give the panels.
+- End to end: the course's `invoices.spec.ts`, `quote-to-invoice.spec.ts` and `journal.spec.ts` on this app's helpers (`books.ts`). The dashboard's Money section checks wait for `reports`; the Journal's tests add 130 payments first, since this app's sample is under one page, and search Tax payable and "issued" in place of a supplier's bills.
+
+**Not done, or done another way**
+
+- `volume.py` doesn't add invoices or entries; `test_speed.py` adds 10,000 entries itself and holds the books' reads to 200ms.

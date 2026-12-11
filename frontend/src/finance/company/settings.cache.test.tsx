@@ -14,6 +14,8 @@ import { SETTINGS_KEY, useSaveSettings, type CompanySettings } from "./settings"
 const MINE = { dashboard_range: "6m", theme: "dark" };
 
 const SAVED: CompanySettings = {
+  opening_balance_cents: null,
+  opening_balance_on: null,
   company_name: "Plainsong Systems",
   address: null,
   email: null,

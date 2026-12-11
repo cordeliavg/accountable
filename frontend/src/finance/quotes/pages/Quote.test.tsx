@@ -49,6 +49,8 @@ const SENT: QuoteDetail = { ...DRAFT, status: "sent", sent_on: "2026-11-05" };
 
 /** How quotes look, which the preview takes from Company settings (Q31). */
 const SETTINGS: CompanySettings = {
+  opening_balance_cents: null,
+  opening_balance_on: null,
   company_name: "Plainsong Systems",
   address: null,
   email: null,

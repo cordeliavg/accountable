@@ -3,8 +3,9 @@
  * from this app's own API.
  *
  * The quotes' panels sit on this app's deal and organization pages, which hand them the record
- * as `{id, name, stage}`. The deal picker reads every open deal: this app's list sends them in
- * pages of up to 100, so it reads the first and then the rest at once.
+ * as `{id, name, stage}`. The deal pickers read every open deal, for New quote, or every won deal,
+ * for New invoice: this app's list sends them in pages of up to 100, so each reads the first and
+ * then the rest at once.
  */
 import { useQuery } from "@tanstack/react-query";
 
@@ -25,14 +26,14 @@ export type OrganizationDetail = { id: number; name: string };
 
 const PAGE_SIZE = 100;
 
-function openDealsPage(page: number) {
-  return api<Page<DealRow>>(`/deals?open=true&sort=name&page=${page}&page_size=${PAGE_SIZE}`);
+function dealsPage(filter: string, page: number) {
+  return api<Page<DealRow>>(`/deals?${filter}&sort=name&page=${page}&page_size=${PAGE_SIZE}`);
 }
 
-async function everyOpenDeal(): Promise<Deal[]> {
-  const first = await openDealsPage(1);
+async function everyDeal(filter: string): Promise<Deal[]> {
+  const first = await dealsPage(filter, 1);
   const pages = Math.ceil(first.total / PAGE_SIZE);
-  const rest = await Promise.all(Array.from({ length: Math.max(pages - 1, 0) }, (_, at) => openDealsPage(at + 2)));
+  const rest = await Promise.all(Array.from({ length: Math.max(pages - 1, 0) }, (_, at) => dealsPage(filter, at + 2)));
   return [first, ...rest].flatMap((page) =>
     page.items.map((row) => ({
       id: row.id,
@@ -45,5 +46,10 @@ async function everyOpenDeal(): Promise<Deal[]> {
 
 /** Every open deal, for the deal picker of New quote (R87). */
 export function useDeals() {
-  return useQuery({ queryKey: ["open deals"], queryFn: everyOpenDeal });
+  return useQuery({ queryKey: ["open deals"], queryFn: () => everyDeal("open=true") });
+}
+
+/** Every won deal, for the deal picker of New invoice (R104). */
+export function useWonDeals() {
+  return useQuery({ queryKey: ["won deals"], queryFn: () => everyDeal("stage=won") });
 }

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Route, Routes, useLocation } from "react-router";
+import { Navigate, Route, Routes, useLocation } from "react-router";
 import { useSettings } from "./api/hooks";
 import { useSession } from "./auth/SessionProvider";
 import { SignInScreen } from "./auth/SignInScreen";
@@ -19,6 +19,11 @@ import { Products } from "./finance/products/pages/Products";
 import { Product } from "./finance/products/pages/Product";
 import { SettingsPage } from "./finance/company/SettingsPage";
 import { SampleInvoice } from "./finance/invoices/SampleInvoice";
+import { Journal } from "./finance/books/pages/Journal";
+import { LedgerPage } from "./finance/books/pages/Ledger";
+import { Invoice } from "./finance/invoices/pages/Invoice";
+import { Invoices } from "./finance/invoices/pages/Invoices";
+import { QuoteInvoiceButton, QuoteInvoiceLine } from "./finance/invoices/QuoteInvoice";
 import { NewDraft, Quote } from "./finance/quotes/pages/Quote";
 import { Quotes } from "./finance/quotes/pages/Quotes";
 import { CopilotPanel } from "./copilot/CopilotPanel";
@@ -56,7 +61,7 @@ function Books({ page }: { page: ReactNode }) {
 }
 
 /** A record's own page, which fits beside the Copilot panel; the dashboard, tables and board don't. */
-const RECORD_PAGE = /^\/(organizations|contacts|deals|products|quotes)\/[^/]+/;
+const RECORD_PAGE = /^\/(organizations|contacts|deals|products|quotes|invoices)\/[^/]+/;
 
 /** The page, and the Copilot panel beside it when it's open; the page narrows to make room (R57). */
 function Workspace() {
@@ -81,7 +86,16 @@ function Workspace() {
             <Route path="/products/:id" element={<Books page={<Product />} />} />
             <Route path="/quotes" element={<Books page={<Quotes />} />} />
             <Route path="/quotes/new" element={<Books page={<NewDraft />} />} />
-            <Route path="/quotes/:id" element={<Books page={<Quote />} />} />
+            <Route
+              path="/quotes/:id"
+              element={<Books page={<Quote invoice={{ Button: QuoteInvoiceButton, Line: QuoteInvoiceLine }} />} />}
+            />
+            <Route path="/invoices" element={<Books page={<Invoices />} />} />
+            <Route path="/invoices/:id" element={<Books page={<Invoice />} />} />
+            {/* The Accounting pages (R128): the Journal for now, and each account's ledger. */}
+            <Route path="/accounting" element={<Navigate to="/accounting/journal" replace />} />
+            <Route path="/accounting/journal" element={<Books page={<Journal />} />} />
+            <Route path="/accounting/accounts/:key" element={<Books page={<LedgerPage />} />} />
             <Route path="/settings" element={<Books page={<SettingsPage preview={SampleInvoice} />} />} />
             <Route path="*" element={<Placeholder title="Page not found" />} />
           </Routes>

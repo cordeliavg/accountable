@@ -22,7 +22,11 @@ async function post<T>(request: APIRequestContext, route: string, data: object):
 }
 
 /** An organization, a contact and a deal, for tests that need one of each, as the course's helper made. */
-export async function addLinkedDeal(request: APIRequestContext, name: string, deal: { stage?: string } = {}) {
+export async function addLinkedDeal(
+  request: APIRequestContext,
+  name: string,
+  deal: { stage?: string; close_date?: string } = {},
+) {
   const organization = await post<Added>(request, "/organizations", { name: `${name} Ltd` });
   const contact = await post<Added>(request, "/contacts", {
     name: `${name} Contact`,
@@ -74,4 +78,54 @@ export function pdfText(file: string) {
     cwd: ROOT,
     encoding: "utf8",
   });
+}
+
+/** A day as yyyy-MM-dd, so many days from today in this computer's zone. */
+export function isoDay(offsetDays = 0) {
+  const day = new Date();
+  day.setDate(day.getDate() + offsetDays);
+  const month = String(day.getMonth() + 1).padStart(2, "0");
+  const date = String(day.getDate()).padStart(2, "0");
+  return `${day.getFullYear()}-${month}-${date}`;
+}
+
+/** A product at $100.00 unless the values say otherwise. */
+export function addProduct(request: APIRequestContext, name: string, values: object = {}) {
+  return post<Added>(request, "/products", { name, unit_price_cents: 10000, ...values });
+}
+
+type DraftLine = { product_id: number; quantity?: number; unit_price_cents?: number; description?: string | null };
+export type Invoice = { id: number; number: string | null; total_cents: number; owed_cents: number };
+
+/** A draft on a won deal, with its Bill to filled in from the deal (R104). */
+export function startInvoice(request: APIRequestContext, dealId: number) {
+  return post<Invoice>(request, "/invoices", { deal_id: dealId });
+}
+
+export async function saveDraft(request: APIRequestContext, invoiceId: number, body: { lines: DraftLine[] }) {
+  const reply = await request.patch(`${API}/api/invoices/${invoiceId}`, { data: body });
+  expect(reply.ok(), `PATCH /invoices/${invoiceId}: ${await reply.text()}`).toBe(true);
+  return (await reply.json()) as Invoice;
+}
+
+/** Issues a draft, saving these lines first if any are given. It's issued today, so it's never overdue. */
+export function issueInvoice(request: APIRequestContext, invoiceId: number, body: { lines?: DraftLine[] } = {}) {
+  return post<Invoice>(request, `/invoices/${invoiceId}/issue`, body);
+}
+
+/** A won deal with an issued invoice of one line, for tests that need one. */
+export async function addIssuedInvoice(request: APIRequestContext, name: string, unitPriceCents = 100000) {
+  const linked = await addLinkedDeal(request, name, { stage: "won", close_date: isoDay() });
+  const product = await addProduct(request, `${name} product`, { unit_price_cents: unitPriceCents });
+  const draft = await startInvoice(request, linked.deal.id);
+  const invoice = await issueInvoice(request, draft.id, { lines: [{ product_id: product.id }] });
+  return { ...linked, product, invoice };
+}
+
+/** The opening balance, in whole cents, as of a yyyy-MM-dd day, or null for both to remove it (R119). */
+export async function setOpeningBalance(request: APIRequestContext, cents: number | null, on: string | null) {
+  const reply = await request.patch(`${API}/api/company`, {
+    data: { opening_balance_cents: cents, opening_balance_on: on },
+  });
+  expect(reply.ok(), `PATCH /company: ${await reply.text()}`).toBe(true);
 }

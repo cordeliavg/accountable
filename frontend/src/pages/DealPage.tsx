@@ -11,6 +11,7 @@ import { useDeal } from "../api/hooks";
 import { formatDate } from "../lib/format";
 import { isClosed } from "../lib/stages";
 import { AddedBy } from "../components/AddedBy";
+import { DealInvoices } from "../finance/invoices/panels";
 import { dealQuotesPanel } from "../finance/quotes/panels";
 import { PageState, RecordHead } from "./RecordShell";
 
@@ -101,6 +102,8 @@ export function DealPage() {
           </section>
           {/* The deal's quotes, after its details (R18, R101). */}
           <dealQuotesPanel.Panel record={{ id: d.id, name: d.name, stage: d.stage }} />
+          {/* Its invoices, after the quotes (R113). */}
+          <DealInvoices record={{ id: d.id, name: d.name, stage: d.stage }} />
         </div>
         <section className="panel" aria-labelledby="deal-timeline">
           <div className="ph">

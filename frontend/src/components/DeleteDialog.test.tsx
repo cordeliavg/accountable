@@ -201,6 +201,32 @@ describe("a deal that quotes hold (R97)", () => {
     expect(calls.filter((call) => call.method === "POST")).toEqual([]);
   });
 
+  it("on an organization an issued invoice was billed to, offers no choice, only Close (R113)", async () => {
+    const words = "Acme has 2 invoices, so it can't be deleted.";
+    const { calls } = mockApi(({ url }) =>
+      url.pathname === "/api/organizations/1/links"
+        ? {
+            body: {
+              ...ACME_LINKS,
+              held_by: [{ noun: "invoice", count: 2 }],
+              effects: {
+                all: { ...ACME_LINKS.effects.all, refused: words },
+                only: { ...ACME_LINKS.effects.only, refused: words },
+              },
+            },
+          }
+        : undefined,
+    );
+    renderWithProviders(<Harness />);
+    await userEvent.click(screen.getByRole("button", { name: "Delete Acme" }));
+    const dialog = await screen.findByRole("dialog", { name: "Acme can't be deleted" });
+    expect(within(dialog).getByText(words)).toBeInTheDocument();
+    expect(within(dialog).queryByRole("radio")).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: /^Delete/ })).not.toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(calls.filter((call) => call.method === "POST")).toEqual([]);
+  });
+
   // The loading dialog gives way to this one once the links arrive, so it can't take the opener
   // from whatever has focus when it opens.
   it.each([

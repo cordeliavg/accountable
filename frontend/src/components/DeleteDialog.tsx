@@ -221,8 +221,12 @@ type DialogProps = {
 };
 
 /** The deal's own links when quotes hold it: then it can't be deleted at all, whatever the choice (R97). */
-function heldDeal(kind: RecordKind, data: Links | undefined): Links | null {
-  return kind === "deals" && data && data.held_by.length > 0 ? data : null;
+/**
+ * The record itself is held, so no choice can delete it: a deal with quotes or invoices, or an
+ * organization an issued invoice was billed to (R97, R113). The backend says what holds it.
+ */
+function heldRecord(data: Links | undefined): Links | null {
+  return data && data.held_by.length > 0 ? data : null;
 }
 
 function heldWords(data: Links): string {
@@ -340,7 +344,7 @@ export function DeleteDialog({ kind, id, name, open, onOpenChange, onDeleted }: 
 
   // The same Dialog whichever it shows, so it keeps the button that opened it when the links
   // arrive and turn it into the held deal's: a new Dialog would take focus back to nothing.
-  const heldBy = heldDeal(kind, data);
+  const heldBy = heldRecord(data);
   if (heldBy) {
     return (
       <Dialog

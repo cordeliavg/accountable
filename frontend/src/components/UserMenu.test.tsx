@@ -35,7 +35,7 @@ describe("the user menu (R50)", () => {
     expect(button).toHaveAttribute("title", "Account: Ana Ruiz");
   });
 
-  it("holds the name and email, the three themes with the current one ticked, Company settings, and Sign out", async () => {
+  it("holds the name and email, the three themes with the current one ticked, Accounting's Journal, Company settings, and Sign out", async () => {
     settingsApi("dark");
     renderWithProviders(<UserMenu />);
     const menu = await openMenu();
@@ -49,7 +49,22 @@ describe("the user menu (R50)", () => {
       within(menu)
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
-    ).toEqual(["Company settings", "Sign out"]);
+    ).toEqual(["Journal", "Company settings", "Sign out"]);
+  });
+
+  it("groups the Journal under Accounting, and opens it (R128)", async () => {
+    settingsApi();
+    renderWithProviders(<UserMenu />);
+    const menu = await openMenu();
+    const group = within(menu).getByText("Accounting").closest("[role=group]") as HTMLElement;
+    expect(
+      within(group)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Journal"]);
+    await userEvent.click(within(group).getByRole("menuitem", { name: "Journal" }));
+    expect(await screen.findByTestId("elsewhere")).toBeInTheDocument();
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 
   it("opens the company's settings page from Company settings (R76)", async () => {
