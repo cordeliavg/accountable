@@ -611,6 +611,15 @@ Invoices, payments, the invoice from a quote, the opening balance and the double
   - The rule on confirming a claim now says what to do with a fault that goes away during a check.
 - **Still to do:** before the merge, on Supabase by hand, the quotes' list and this branch's: the migration, an invoice issued and paid, its PDF, and the Journal and a ledger (the window function and the case-blind search).
 
+## 2026-12-11: Bills, the build (`docs/changes/bills/`)
+
+Bills from suppliers, copied from the course on the bridge, with their postings and the fourth books check, as `plan.md` says; its build notes list each difference. Decisions were taken as recommended, on the owner's instruction.
+
+- **Backend:** `bills/` copied (less the Money section's route and the cash flow's part); migration `0006_bills`; bills post their expense, Payable and payments in the same transaction, and a change, an unpaid or a delete reverses what it touched; a bill holds its supplier; six sample suppliers and their bills over 12 months, and four sample customers that send bills too, all already held by their invoices; SQLite's `lower()` now folds every language, so the Journal's search finds "École" for "école", as R129 said since `invoices`.
+- **Frontend:** `finance/bills/` copied; Purchases with Bills in the top bar; `/bills` and `/bills/:id`; the Bills panel on an organization's page; `--bar-soft` as a token.
+- **Tests:** backend 1,610, the books' four checks among them; Vitest 1,161; end to end, the course's `bills.spec.ts` (6) on suppliers of its own, and the sample counts updated. `npm run check`: all passed.
+- **Still to do:** Deploy; the Supabase by-hand check before the merge, with the earlier branches'.
+
 ## Ideas for later
 
 - Import organizations, contacts and deals from an Excel or CSV file laid out in set columns (a template to download), so a team moving off spreadsheets doesn't retype its records. Import is out of the MVP (`docs/changes/mvp/intent.md`, spec R6).

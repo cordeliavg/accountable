@@ -56,7 +56,8 @@ test("an organization an issued invoice was billed to offers no choice, only Clo
   await search(page, "Organizations", "Ferrous Works");
   await table(page, "Organizations").getByRole("button", { name: "Delete Ferrous Works" }).click();
   const box = dialog(page, "Ferrous Works can't be deleted");
-  await expect(box).toContainText(/Ferrous Works has \d+ invoices?, so it can't be deleted\./);
+  // It sends bills too, so both hold it.
+  await expect(box).toContainText(/Ferrous Works has \d+ invoices? and \d+ bills?, so it can't be deleted\./);
   await expect(box.getByRole("radio")).toHaveCount(0);
   await box.getByRole("button", { name: "Close" }).click();
   await expect(box).toBeHidden();

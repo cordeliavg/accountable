@@ -21,7 +21,8 @@ test("the app opens on the dashboard, with sample data in every section", async 
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
     if (name === "Organizations" || name === "Contacts" || name === "Deals") {
       await expect(page.getByRole("region", { name }).getByRole("table").locator("tbody tr")).toHaveCount(
-        name === "Organizations" ? 16 : 25,
+        // The CRM's 16 organizations and the six suppliers the sample bills come from.
+        name === "Organizations" ? 22 : 25,
       );
     }
     if (name === "Pipeline") {

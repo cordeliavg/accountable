@@ -28,7 +28,7 @@ export function DeleteBill({ bill, onClose, onDeleted }: Props) {
   return (
     <ConfirmDelete
       title={`Delete bill ${bill.bill_number} from ${bill.organization.name}?`}
-      message="It will leave the dashboard's Money section. This can't be undone."
+      message="This can't be undone."
       confirmLabel="Delete bill"
       pending={remove.isPending}
       onConfirm={confirm}

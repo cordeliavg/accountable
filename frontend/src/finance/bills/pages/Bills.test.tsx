@@ -353,7 +353,7 @@ describe("deleting from the bills table", () => {
 
     const dialog = within(await screen.findByRole("alertdialog"));
     expect(dialog.getByRole("heading").textContent).toBe("Delete bill NS-1 from Northwind Software?");
-    expect(dialog.getByText("It will leave the dashboard's Money section. This can't be undone.")).toBeTruthy();
+    expect(dialog.getByText("This can't be undone.")).toBeTruthy();
     await user().click(dialog.getByRole("button", { name: "Delete bill" }));
 
     expect(await screen.findByText("Bill deleted.")).toBeTruthy();

@@ -27,7 +27,8 @@ test("organizations: add, search, sort, edit, and it lasts", async ({ page }) =>
   await search(page, "Organizations", "");
   await expect(table(page, "Organizations").locator("tbody tr").first()).toContainText("Alder & Finch Advisory");
   const ascending = await firstColumn(page, "Organizations");
-  expect(ascending).toHaveLength(17);
+  // The 22 sample organizations, with the suppliers, and the one this test adds.
+  expect(ascending).toHaveLength(23);
   await sortBy(page, "Organizations", "Name");
   await expectFirstColumn(page, "Organizations", [...ascending].reverse());
 

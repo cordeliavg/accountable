@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { APIRequestContext } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 
 import { API, expect } from "./fixtures";
 
@@ -128,4 +128,44 @@ export async function setOpeningBalance(request: APIRequestContext, cents: numbe
     data: { opening_balance_cents: cents, opening_balance_on: on },
   });
   expect(reply.ok(), `PATCH /company: ${await reply.text()}`).toBe(true);
+}
+
+/** An organization with no contacts or deals, such as a supplier. */
+export function addOrganization(request: APIRequestContext, name: string) {
+  return post<Added>(request, "/organizations", { name });
+}
+
+type BillFields = {
+  organization_id: number;
+  bill_number?: string;
+  bill_date?: string;
+  due_date?: string;
+  amount_cents?: number;
+  tax_cents?: number;
+  category?: string;
+  notes?: string;
+  paid_on?: string;
+};
+
+/** A software bill for $100.00, dated today and so due in 30 days, unless the values say otherwise. */
+export function addBill(request: APIRequestContext, values: BillFields) {
+  return post<{ id: number; bill_number: string; total_cents: number }>(request, "/bills", {
+    bill_number: "INV-0001",
+    bill_date: isoDay(),
+    amount_cents: 10000,
+    category: "software",
+    ...values,
+  });
+}
+
+/** Picks a record in one of the books screens' searchable pickers, such as a bill's supplier. */
+export async function chooseInPicker(page: Page, label: string, name: string) {
+  // Exact, or "Organization" would also find the top bar's search box.
+  await page.getByRole("combobox", { name: label, exact: true }).click();
+  await page
+    .getByRole("dialog")
+    .last()
+    .getByPlaceholder(/^Search /)
+    .fill(name);
+  await page.getByRole("option", { name }).first().click();
 }

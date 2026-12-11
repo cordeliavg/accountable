@@ -54,3 +54,18 @@ Each step runs its own tests before the next starts.
 ## Build notes
 
 Where the build differs from the plan above, and why.
+
+**Found while building**
+
+- **SQLite's `lower()` knows only A to Z**, so the Journal's search, which compares `lower()` on both sides as the course's does, missed "École" for "école" since `invoices`, against R129. The course registers a `lower()` for every language on SQLite; `db.py` now does too. `invoices` had left out the test that shows it, as a bill test; it's back, and fails without the fix.
+- **`--bar-soft`**, Other's category color, wasn't a token here (AGENTS.md's check on theme values caught it before it shipped): it's in `tokens.css`, with the course's values, and mapped in `finance/tailwind.css`.
+- **The supplier picker reads every organization, page after page** (`useOrganizations()` in `finance/crm/queries.ts`), as the deal pickers do.
+- **The organization's Bills panel** is drawn with this app's linked lists, the due date under the number, and scrolls past about eight rows (`.linked.scrolls`).
+- **The delete question** drops "It will leave the dashboard's Money section.", which comes with `reports`.
+- **The sample adds six organizations**, so the counts of sample organizations in `test_seed.py`, `test_startup.py`, `start.spec.ts` and `tables.spec.ts` go from 16 to 22, and Ferrous Works, which now sends bills too, is held by "1 invoice and 1 bill".
+
+**Tests changed from the course's, and why**
+
+- Backend: `test_bills.py` on the course's day, its teammates the stand-in's three people, this app's error shape and delete route; its dashboard tests wait for `reports`. The books' tests are the course's again, with the bill tests `invoices` left out and the fourth check; their query counts count only the books' and the names' reads, and `test_no_function_updates_or_deletes_a_journal_row_but_the_clearing_steps` stays out, since it reads source text.
+- Vitest: the paged organizations list (`EVERY_ORGANIZATION`, `onePage` in `test/finance`), "doesn't exist", who with no date, the panel's linked list.
+- End to end: the course started each bills test on an empty database; here each adds a supplier of its own and reads the table through its search. The Money section's test waits for `reports`.
