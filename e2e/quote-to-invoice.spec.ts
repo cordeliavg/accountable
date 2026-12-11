@@ -142,30 +142,33 @@ test("a repriced product leaves the lines alone, and a changed tax rate shows it
   await expect(notice).toHaveCount(0);
 });
 
-test("a second invoice from the quote is refused through the API, and the page's second try shows Open invoice", async ({
-  page,
-  request,
-  expectConsoleError,
-}) => {
-  expectConsoleError(/status of 409/);
-  const { quote } = await acceptedQuote(request, "Twice");
-  await page.goto(`/quotes/${quote.id}`);
-  const create = page.getByRole("button", { name: "Create invoice" });
-  await expect(create).toBeEnabled();
+test.describe("a quote invoiced in another tab", () => {
+  // The page's second try is refused with a 409, which the browser logs.
+  test.use({ allowedConsoleErrors: [/status of 409/] });
 
-  // Made in another tab, after this page read that the quote has none.
-  const first = await request.post(`${API}/api/invoices/from-quote/${quote.id}`, { data: {} });
-  expect(first.status()).toBe(201);
-  const second = await request.post(`${API}/api/invoices/from-quote/${quote.id}`, { data: {} });
-  expect(second.status()).toBe(409);
-  expect((await second.json()).error.message).toBe(`${quote.number} already has a draft invoice.`);
+  test("a second invoice from the quote is refused through the API, and the page's second try shows Open invoice", async ({
+    page,
+    request,
+  }) => {
+    const { quote } = await acceptedQuote(request, "Twice");
+    await page.goto(`/quotes/${quote.id}`);
+    const create = page.getByRole("button", { name: "Create invoice" });
+    await expect(create).toBeEnabled();
 
-  const refused = page.waitForResponse(isPost(/\/from-quote\//));
-  await create.click();
-  expect((await refused).status()).toBe(409);
-  await expect(page.getByText(`${quote.number} already has a draft invoice.`)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Open invoice" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Create invoice" })).toHaveCount(0);
+    // Made in another tab, after this page read that the quote has none.
+    const first = await request.post(`${API}/api/invoices/from-quote/${quote.id}`, { data: {} });
+    expect(first.status()).toBe(201);
+    const second = await request.post(`${API}/api/invoices/from-quote/${quote.id}`, { data: {} });
+    expect(second.status()).toBe(409);
+    expect((await second.json()).error.message).toBe(`${quote.number} already has a draft invoice.`);
+
+    const refused = page.waitForResponse(isPost(/\/from-quote\//));
+    await create.click();
+    expect((await refused).status()).toBe(409);
+    await expect(page.getByText(`${quote.number} already has a draft invoice.`)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open invoice" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Create invoice" })).toHaveCount(0);
+  });
 });
 
 test("deleting the draft gives the quote its Create invoice back", async ({ page, request }) => {

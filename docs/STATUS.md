@@ -580,6 +580,20 @@ Company settings and quotes, copied from the course on the bridge, as `plan.md` 
   - The rule to confirm a claim before counting it now covers any claim, not only layout: measured, a test that fails first, or the code it names run.
 - **Still to do:** before the merge, on Supabase by hand: the migration, a quote added, sent, accepted on a deal over $21.4 million, and its PDF downloaded; the dashboard's figures, the Deals list total and an organization's open deals.
 
+## 2026-12-11: Invoices, payments and the books, the build (`docs/changes/invoices/`)
+
+Invoices, payments, the invoice from a quote, the opening balance and the double-entry books with the Journal and the ledgers, copied from the course on the bridge, as `plan.md` says. The owner asked for the decisions to be taken as recommended and committed stage by stage; `intent.md` lists them. Its build notes list each difference from the plan.
+
+- **Backend:** `invoices/` and `books/` copied (less the cash flow's, the Money section's and Profit and loss's parts), with `months.py`, `labels.py` and the course's search matcher; migration `0005_invoices` (five tables, the opening balance's two columns, RLS); the opening balance back in the company settings; issuing, voiding, payments and the opening balance post their entries in the same transaction; an issued invoice holds the organization it was billed to, which no delete choice can remove (R113); 17 sample invoices, 16 payments and their entries, linked to the accepted sample quotes; `seed/load.py`'s `CLEARED` shared with `volume.py` and the test-only products reset.
+- **Frontend:** `finance/invoices/` and `finance/books/` copied; the routes `/invoices`, `/invoices/:id`, `/accounting/journal` and `/accounting/accounts/:key`; Invoices in Sales; Accounting with the Journal in the user menu; the Invoices panels on deal and organization pages; Create invoice on an accepted quote; the Cash panel in Company settings; the delete dialog for a held organization.
+- **Found and fixed while building:**
+  - The draft's "Leave without saving?" uses `useBlocker`, which needs a data router, and this app used `BrowserRouter`: every draft page failed to draw. Vitest's tests use a memory data router, so only the end-to-end tests saw it. `main.tsx` now uses `createBrowserRouter`, with one route that draws the app and its own `<Routes>`.
+  - `Ask`, the invoice page's question before issuing, voiding or deleting a payment, didn't give focus back to its opener; two new tests failed without the fix.
+  - A course test stubbed `URL` and never gave it back, so a later navigation failed now and then: the invoice tests unstub after each.
+  - The Journal and the ledger kept the course's `mx-6`, the same 20px inset quotes had with `px-5`.
+- **Tests:** backend 1,505 (the course's invoices, payments, quote-to-invoice, PDF and books tests, with the three checks, and new ones for deletes, the migration, the seed and the books' speed at 10,000 entries); Vitest 1,069; end to end, the course's `invoices.spec.ts` (8), `quote-to-invoice.spec.ts` (6) and `journal.spec.ts` (9), and `delete.spec.ts` and `settings.spec.ts` adapted to the sample invoices. `npm run check`: all passed.
+- **Still to do:** Deploy (review, ui-check, the harness round); before the merge, on Supabase by hand, the quotes' list and this branch's migration, an invoice issued and paid, and the Journal and a ledger.
+
 ## Ideas for later
 
 - Import organizations, contacts and deals from an Excel or CSV file laid out in set columns (a template to download), so a team moving off spreadsheets doesn't retype its records. Import is out of the MVP (`docs/changes/mvp/intent.md`, spec R6).

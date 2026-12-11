@@ -91,7 +91,7 @@ function SearchBox({
 
 function Toolbar({ filters: shown, latest, set, clear }: ReturnType<typeof useFilters>) {
   return (
-    <section aria-label="Filters" className="panel mx-6 mb-3 flex flex-wrap items-center gap-3 p-3">
+    <section aria-label="Filters" className="panel mb-3 flex flex-wrap items-center gap-3 p-3">
       <SearchBox q={shown.q} latest={latest} onWrite={(q) => set("q", q)} />
       <select
         aria-label="Account"
@@ -175,7 +175,7 @@ function Entries({ feed, filtered, onClear }: { feed: Feed; filtered: boolean; o
   const shown = pages.flatMap((page) => page.entries);
   const total = pages[0]?.total;
   return (
-    <section aria-label="Entries" className="panel mx-6 mb-6 p-[18px]">
+    <section aria-label="Entries" className="panel mb-6 p-[18px]">
       <LoadFailed keeping={feed.data !== undefined} error={feed.error} onRetry={() => void feed.refetch()} />
       {!feed.data && !feed.error && <Skeleton />}
       {total === 0 && <Empty filtered={filtered} onClear={onClear} />}

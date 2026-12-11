@@ -153,12 +153,17 @@ test("the API refuses them too", async ({ request }) => {
   const before = await (await request.get(`${API}${COMPANY}`)).json();
   // The sample quotes start at QT-0001, so a new invoice prefix of QT-0 is the start of their numbers (B6).
   const startOfAQuote = "Clashes with quote QT-0001, which starts with it, ignoring capitals";
+  const startOfAnInvoice = "Clashes with invoice INV-0001, which starts with it, ignoring capitals";
   const refused: [object, Record<string, string>][] = [
     [{ tax_rate: 150 }, { tax_rate: "Enter a rate from 0 to 100%" }],
     [{ tax_rate: "8.8751" }, { tax_rate: "Use at most three decimal places" }],
     [{ payment_terms_days: 400 }, { payment_terms_days: "Enter a whole number of days from 0 to 365" }],
-    [{ quote_prefix: "INV-", invoice_prefix: "inv-" }, { invoice_prefix: CLASH }],
-    [{ quote_prefix: "inv-" }, { invoice_prefix: CLASH }],
+    // The sample invoices start at INV-0001, so a new quote prefix of INV- is the start of theirs too (B6).
+    [
+      { quote_prefix: "INV-", invoice_prefix: "inv-" },
+      { invoice_prefix: CLASH, quote_prefix: startOfAnInvoice },
+    ],
+    [{ quote_prefix: "inv-" }, { invoice_prefix: CLASH, quote_prefix: startOfAnInvoice }],
     [{ quote_prefix: "EST-", invoice_prefix: "QT-0" }, { invoice_prefix: startOfAQuote }],
     [{ company_name: " " }, { company_name: "Enter the company name" }],
   ];

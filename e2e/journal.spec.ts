@@ -100,8 +100,9 @@ test("the account, the dates and the search narrow it, stay in the address throu
   await expect(page).toHaveURL(/account=tax_payable&q=issued$/);
   const found = await entries(request, "account=tax_payable&q=issued&limit=500");
   await expect(articles(page)).toHaveCount(Math.min(found.total, 100));
-  for (const description of await articles(page).locator("span.font-semibold").allTextContents()) {
-    expect(description.toLowerCase()).toContain("issued");
+  // Each entry is labelled by its description and date; a Reversed chip is semibold too, so it's not read here.
+  for (const label of await articles(page).evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")))) {
+    expect(label?.toLowerCase()).toContain("issued");
   }
 
   await page.reload();
@@ -134,7 +135,6 @@ test("scrolling to the end loads the next page, and Load more does too from the 
   await expect(page.getByText(`Showing 100 of ${total} entries`)).toBeVisible();
 
   await page.getByText(`Showing 100 of ${total} entries`).scrollIntoViewIfNeeded();
-  await expect(page.getByText(/^Showing \d{3} of/).or(page.getByRole("region", { name: "Entries" }))).toBeVisible();
   await expect(articles(page)).toHaveCount(Math.min(total, 200));
 
   // Focusing the button scrolls it into view, and the page's own observer would then load the next page

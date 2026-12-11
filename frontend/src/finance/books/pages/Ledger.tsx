@@ -59,7 +59,7 @@ function Lines({ feed }: { feed: Feed }) {
     fetchNext: feed.fetchNextPage,
   });
   return (
-    <section aria-label="Lines" className="panel mx-6 mt-3 mb-6 px-[18px] pb-3">
+    <section aria-label="Lines" className="panel mt-3 mb-6 px-[18px] pb-3">
       {first && first.total === 0 ? (
         <p className="py-8 text-center text-muted">No entries in this account yet.</p>
       ) : (
@@ -134,7 +134,7 @@ function Ledger({ account }: { account: NonNullable<ReturnType<typeof findAccoun
         </Link>
       </PageHeader>
       <LoadFailed onPage keeping={first !== undefined} error={ledger.error} onRetry={() => void ledger.refetch()} />
-      <div className="mx-6 grid grid-cols-1 gap-3 md:grid-cols-[minmax(240px,320px)_1fr]">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(240px,320px)_1fr]">
         <Headline first={first} />
         <section aria-label="Balance by month" className="panel relative h-[220px] overflow-hidden">
           {months.data && months.data.length > 0 && <BalanceChart months={months.data} name={account.name} />}

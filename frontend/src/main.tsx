@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter } from "react-router";
+import { createBrowserRouter, RouterProvider } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 
@@ -21,6 +21,10 @@ import "./finance/tailwind.css";
 import { App } from "./App";
 import { SessionProvider } from "./auth/SessionProvider";
 
+// A data router, with one route that draws the app and its own <Routes>: the invoice draft's
+// "Leave without saving?" needs useBlocker, which only a data router has (R106).
+const router = createBrowserRouter([{ path: "*", element: <App /> }]);
+
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
 });
@@ -29,9 +33,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <SessionProvider>
-        <BrowserRouter>
-          <App />
-        </BrowserRouter>
+        <RouterProvider router={router} />
       </SessionProvider>
       <Toaster position="bottom-right" />
     </QueryClientProvider>
