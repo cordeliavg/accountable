@@ -648,6 +648,10 @@ Profit and loss, the Balance sheet, Aged balances, the cash flow and the dashboa
 - **The spec's citations of the course's codes**, converted by a guessed map: Q2 and Q3 (console, keyboard and focus) had become R42 (volumes), the quarter label `Q1 2026` `R42 2026`, H8 R37, and R154 cited R37 for expected revenue, which is R38. R154 also says now that each likely deal is rounded on its own.
 - **Harness:** `styles/cssVariables.test.ts` and `styles/tailwindTheme.test.ts` fail on a variable or a class this app's theme doesn't have, each seen to fail on the old theme; AGENTS.md's rules for copied code now cover the bottom padding, checking a screen against its own spec, and mapping the course's codes from their definitions; IMPROVE.md asks for screenshots again after a fix to a shared class.
 
+## 2026-12-11: The Copilot reads the books, intent (`docs/changes/copilot-books/`)
+
+On the `copilot-books` branch, from `reports`. The Copilot will answer about products, quotes, invoices, bills, the Journal, the reports, the cash flow and the company's details, through the course's books tools (`week2day5-end`) joined to this app's Copilot. The owner's decisions: it only reads the books, and the Copilot's own Test and Deploy, left after its Build, happen once at the end of this change. No code yet.
+
 ## Ideas for later
 
 - Import organizations, contacts and deals from an Excel or CSV file laid out in set columns (a template to download), so a team moving off spreadsheets doesn't retype its records. Import is out of the MVP (`docs/changes/mvp/intent.md`, spec R6).
