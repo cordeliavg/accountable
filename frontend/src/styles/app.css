@@ -136,6 +136,13 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 16px;
+  /* So it can give room back, through the search box, when the sections leave less. */
+  min-width: 0;
+}
+/* Only the search box gives way when the bar is short of room (R74); the Copilot button and the
+   initials keep their size. */
+.topbar-end > :not(.topsearch) {
+  flex: none;
 }
 
 /* Page */

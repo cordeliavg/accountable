@@ -53,7 +53,7 @@ The course's E20 to E24, bills' side of the dashboard's Money section, come with
 
 ### The bill page
 
-- **R139** A bill's page shows its bill number, its supplier as a link to the organization, its status chip, its total, the amount before tax and the tax, its category, its bill date, due date and paid date, its notes, and who added it and last changed it, as R49's line does. It has Edit, Mark paid or Mark unpaid, and Delete. There's no timeline. An address that couldn't be a bill, or names one that doesn't exist, says "This bill doesn't exist." with a link back to Bills.
+- **R139** A bill's page shows its bill number, its supplier as a link to the organization, its status chip, its total, the amount before tax and the tax, its category, its bill date, due date and paid date, its notes, and who added it and last changed it, as R49's line does. It has Edit, Mark paid or Mark unpaid, and Delete. There's no timeline. An address that couldn't be a bill, or names one that doesn't exist, says "This bill doesn't exist" with a link back to Bills.
   - It has an Accounting panel with the entries it made, its own and its paid entries, with the reversals and the entries that replaced them, oldest first, read when the page opens and again after Edit, Mark paid or Mark unpaid (R131).
 
 ### An organization's bills
@@ -78,6 +78,7 @@ The course's E20 to E24, bills' side of the dashboard's Money section, come with
 
 - The Bills table loads every bill and works in the browser, as Invoices' does, so it suits a few thousand bills, not the R42 volumes.
 - No purchase orders, receipts, approving bills, paying part of a bill, recurring bills or attaching a scan.
+- The bill form's supplier picker reads every organization, page after page, before it opens, as the deal pickers read their deals, so it suits hundreds or a few thousand organizations.
 - Bills aren't in the top bar's search; the Bills table has its own.
 - What we owe, the bills due in the next 30 days and spending by category aren't on the dashboard yet: they come with `reports`.
 - The Copilot doesn't know about bills yet.

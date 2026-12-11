@@ -116,7 +116,7 @@ The course's J13, the books' Cash against the dashboard's cash flow, comes with 
 
 ### The Accounting pages
 
-- **R128** The user menu (R50) has an Accounting group, between the themes and Company settings, with one link for now: Journal, opening `/accounting/journal`. `/accounting` alone opens the Journal. An account's ledger opens at `/accounting/accounts/cash`, with the account's key after `accounts/`, and has no link in the menu. Like Company settings, an Accounting page keeps the top bar and leaves no section marked as current. A ledger for a key that isn't one of the twelve accounts says "This account doesn't exist." with a link back to the Journal. Profit and loss, the Balance sheet and Aged balances join the group with `reports`.
+- **R128** The user menu (R50) has an Accounting group, between the themes and Company settings, with one link for now: Journal, opening `/accounting/journal`. `/accounting` alone opens the Journal. An account's ledger opens at `/accounting/accounts/cash`, with the account's key after `accounts/`, and has no link in the menu. Like Company settings, an Accounting page keeps the top bar and leaves no section marked as current. A ledger for a key that isn't one of the twelve accounts says "This account doesn't exist" with a link back to the Journal. Profit and loss, the Balance sheet and Aged balances join the group with `reports`.
 
 ### The Journal and the ledgers
 

@@ -14,7 +14,7 @@ Part of the [Accountable spec](../spec.md). The search box in the top bar, which
 
 ## Screen
 
-- The search box sits at the right of the top bar, just left of the initials button: 240px wide, with a search icon, the placeholder "Search", and the label "Search organizations, contacts, deals and products" for screen readers.
+- The search box sits at the right of the top bar, just left of the initials button: 240px wide, giving way down to 152px when the window is too narrow for the top bar's sections and it together, so the bar fits at 1,280px (R74), with a search icon, the placeholder "Search", and the label "Search organizations, contacts, deals and products" for screen readers.
 - The results list is a panel 400px wide, lined up with the box's right edge, in the `--raised` color, rounded 12px, with no outline and the dialog shadow. It's up to 480px tall and scrolls past that.
   - Group headings are small and muted, with their counts in mono.
   - Each result has its name in ink and its muted line under it. A deal's stage shows as its color dot and its name.

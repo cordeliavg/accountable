@@ -209,6 +209,17 @@ describe("a bill's page", () => {
     const dialog = within(await screen.findByRole("dialog", { name: "Edit bill" }));
     expect(((await dialog.findByLabelText("Bill number")) as HTMLInputElement).value).toBe("INV-0042");
   });
+
+  it("gives focus back to Edit when the form is closed by Escape (AGENTS.md)", async () => {
+    backend(SUBSCRIPTION, { [EVERY_ORGANIZATION]: onePage([{ id: 1, name: "Northwind Software" }]) });
+    show();
+    const opener = await screen.findByRole("button", { name: "Edit" });
+    await user().click(opener);
+    await screen.findByRole("dialog", { name: "Edit bill" });
+    await user().keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(opener).toHaveFocus();
+  });
 });
 
 describe("an address that leads nowhere", () => {

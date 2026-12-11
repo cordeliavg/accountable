@@ -1,7 +1,10 @@
 /* The top-bar search (search.md, Screen). */
 .topsearch {
   position: relative;
+  /* 240px, giving way down to 152px when the top bar's sections leave less, so the bar fits at
+     1,280px with Sales and Purchases (R52, R74). */
   width: 240px;
+  min-width: 152px;
 }
 .topsearch-icon {
   position: absolute;

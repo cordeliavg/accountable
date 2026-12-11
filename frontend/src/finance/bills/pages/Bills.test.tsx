@@ -4,7 +4,7 @@ import { MemoryRouter, useLocation } from "react-router";
 import { Toaster, toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { holdSaves, mockApi, user, type Call, queryDefaults, EVERY_ORGANIZATION, onePage } from "../../../test/finance";
+import { mockApi, user, type Call, queryDefaults, EVERY_ORGANIZATION, onePage } from "../../../test/finance";
 import type { BillRow, Category } from "../queries";
 import { Bills } from "./Bills";
 
@@ -266,9 +266,12 @@ describe("marking a bill paid from its row", () => {
 
     const dialog = within(await screen.findByRole("dialog", { name: "Mark bill NS-1 paid" }));
     expect((dialog.getByLabelText("Paid on") as HTMLInputElement).value).toBe("2026-10-31");
-    const release = holdSaves();
-    await user().dblClick(dialog.getByRole("button", { name: "Mark paid" }));
-    release();
+    // Both presses inside one act(), before the button redraws as disabled (AGENTS.md).
+    const yes = dialog.getByRole("button", { name: "Mark paid" });
+    act(() => {
+      yes.click();
+      yes.click();
+    });
 
     expect(await screen.findByText("Bill marked paid.")).toBeTruthy();
     expect(writes(calls)).toEqual([{ method: "PATCH", path: "/bills/1", body: { paid_on: "2026-10-31" } }]);
@@ -449,15 +452,35 @@ describe("quick presses and focus", () => {
     await waitFor(() => expect(writes(calls, "DELETE")).toHaveLength(1));
   });
 
+  it("puts the date back once however quickly Undo is pressed", async () => {
+    const calls = await showBills(BILLS, "/bills?status=all");
+    await user().click(
+      await screen.findByRole("button", { name: "Mark unpaid bill FD-1 from Fieldstone Development" }),
+    );
+    const undo = await screen.findByRole("button", { name: "Undo" });
+    act(() => {
+      undo.click();
+      undo.click();
+    });
+    expect(await screen.findByText("Bill marked paid.")).toBeTruthy();
+    // One to mark it unpaid, then one to put its date back.
+    expect(writes(calls, "PATCH")).toHaveLength(2);
+  });
+
   it.each([
-    ["Add bill", "dialog"],
-    ["Delete bill NS-1 from Northwind Software", "alertdialog"],
-  ])("gives focus back to %s when its dialog is closed by Escape", async (name, role) => {
+    ["Add bill", "dialog", "Escape"],
+    ["Add bill", "dialog", "Cancel"],
+    ["Delete bill NS-1 from Northwind Software", "alertdialog", "Escape"],
+    ["Delete bill NS-1 from Northwind Software", "alertdialog", "Cancel"],
+    ["Mark paid bill NS-1 from Northwind Software", "dialog", "Escape"],
+    ["Mark paid bill NS-1 from Northwind Software", "dialog", "Cancel"],
+  ])("gives focus back to %s when its %s is closed by %s", async (name, role, how) => {
     await showBills();
     const opener = await screen.findByRole("button", { name });
     await user().click(opener);
-    await screen.findByRole(role);
-    await user().keyboard("{Escape}");
+    const box = await screen.findByRole(role);
+    if (how === "Escape") await user().keyboard("{Escape}");
+    else await user().click(within(box).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole(role)).toBeNull());
     expect(opener).toHaveFocus();
   });

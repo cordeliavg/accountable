@@ -1,11 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 
 import { api } from "../lib/api";
-import type { CentsSum } from "../lib/money";
 import { useNotify } from "../lib/notify";
 import { useWrite, type Authorship } from "../lib/records";
-import { useToday } from "../lib/useToday";
 
 import type { Category } from "../components/charts/categories";
 
@@ -41,32 +39,6 @@ export type BillValues = {
   paid_on: string | null;
 };
 
-export type Figure = { total_cents: CentsSum; count: number };
-export type DueBill = {
-  id: number;
-  supplier: string;
-  bill_number: string;
-  due_date: string;
-  category: Category;
-  total_cents: number;
-};
-export type SpendingMonth = {
-  month: string;
-  label: string;
-  total_cents: CentsSum;
-  categories: Record<Category, CentsSum>;
-};
-
-/** The Money section's figures, worked out by the backend for its today (E20 to E23). */
-export type MoneyFigures = {
-  today: string;
-  owed: Figure;
-  overdue: Figure;
-  due: Figure & { bills: DueBill[] };
-  /** The last 12 months, oldest first. */
-  months: SpendingMonth[];
-};
-
 /** Long enough to reach Undo on the message from the keyboard, which doesn't pause it (E10). */
 export const UNPAID_MESSAGE_MS = 10_000;
 
@@ -92,20 +64,6 @@ export function useSaveBill(id?: number) {
       ? api<BillDetail>("/bills", { method: "POST", body: values })
       : api<BillDetail>(`/bills/${id}`, { method: "PATCH", body: values }),
   );
-}
-
-export function useMoney() {
-  const money = useQuery({ queryKey: ["bills", "dashboard"], queryFn: () => api<MoneyFigures>("/bills/dashboard") });
-
-  // The backend works the figures out for one day, so a new day means reading them again.
-  const today = useToday();
-  const figuresFor = money.data?.today;
-  const { refetch } = money;
-  useEffect(() => {
-    if (figuresFor !== undefined && figuresFor < today) void refetch();
-  }, [figuresFor, today, refetch]);
-
-  return money;
 }
 
 type PaidChange = { id: number; paid_on: string | null };

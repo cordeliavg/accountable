@@ -618,7 +618,17 @@ Bills from suppliers, copied from the course on the bridge, with their postings 
 - **Backend:** `bills/` copied (less the Money section's route and the cash flow's part); migration `0006_bills`; bills post their expense, Payable and payments in the same transaction, and a change, an unpaid or a delete reverses what it touched; a bill holds its supplier; six sample suppliers and their bills over 12 months, and four sample customers that send bills too, all already held by their invoices; SQLite's `lower()` now folds every language, so the Journal's search finds "École" for "école", as R129 said since `invoices`.
 - **Frontend:** `finance/bills/` copied; Purchases with Bills in the top bar; `/bills` and `/bills/:id`; the Bills panel on an organization's page; `--bar-soft` as a token.
 - **Tests:** backend 1,610, the books' four checks among them; Vitest 1,161; end to end, the course's `bills.spec.ts` (6) on suppliers of its own, and the sample counts updated. `npm run check`: all passed.
-- **Still to do:** Deploy; the Supabase by-hand check before the merge, with the earlier branches'.
+- **Deploy: review.** Nothing wrong in the postings, holds or seams. Each finding was confirmed first:
+  - The course's double-press tests for Save bill and Mark paid used `dblClick`, and passed with the form's guard taken out. They press twice in one `act()` now, as do new ones for editing and for Undo; all five fail without the guards.
+  - Focus tests covered one way of closing each dialog: they cover Escape and Cancel for Add bill, Delete and Mark paid, Escape for Edit, and Cancel for the organization's Add bill now.
+  - The Money section's queries and chart colours, copied but unused until `reports`, are gone; the spec names the supplier picker's limit, and the sample data's promise about aged balances waits for them.
+- **Deploy: ui-check.** No console errors, and every bills page lines up with the top bar:
+  - At 1,280px the top bar was 56px wider than the window with Purchases in it (measured: scrollWidth 1,336), against R74. The search box now gives way, from 240px down to 152px, only when there isn't room, and the Copilot button and initials keep their size: 1,280 fits and 1,440 is as it was. A new end-to-end test checks every section at 1,280 by 720, and fails without the fix (56px).
+  - The missing-record headings are quoted without a full stop in the spec, as the app and the other area files have them.
+  - Nits left as the course has them: the Category select's 37px, the long form at 720px tall, the panel's list cut at its foot, the chart's axis labels on the fill.
+- **Deploy: screenshots before and after** (from `invoices`, every section and record page that existed, light and dark, below the top bar): the same, apart from the Journal (the bills' entries) and Organizations (the six suppliers), as intended.
+- **Harness:** a test for the double-press or focus rule must be seen to fail without what it guards (AGENTS.md), seen in invoices and bills; three first sightings in "Seen once".
+- **Still to do:** the Supabase by-hand check before the merge, with the earlier branches'.
 
 ## Ideas for later
 

@@ -134,7 +134,7 @@ function FilterButtons({ filter, counts, update }: FilterButtonsProps) {
             type="button"
             aria-pressed={on}
             onClick={() => choose(option)}
-            className={`flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-semibold ${on ? "bg-sea-green text-midnight" : "hover:bg-page"}`}
+            className={`flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-semibold whitespace-nowrap ${on ? "bg-sea-green text-midnight" : "hover:bg-page"}`}
           >
             {FILTER_LABELS[option]}
             {counts && <span className="num font-normal"> ({counts[option]})</span>}

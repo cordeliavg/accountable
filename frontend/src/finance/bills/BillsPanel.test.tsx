@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { OrganizationDetail } from "../crm/queries";
@@ -122,5 +122,15 @@ describe("an organization's bills", () => {
     await user().click(panel().getByRole("button", { name: "Add bill" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Add bill" }));
     expect((await dialog.findByRole("combobox", { name: "Supplier" })).textContent).toBe("Kingsgate Properties");
+  });
+
+  it("gives focus back to Add bill when the form is cancelled (AGENTS.md)", async () => {
+    await showPanel(BILLS);
+    const opener = panel().getByRole("button", { name: "Add bill" });
+    await user().click(opener);
+    const dialog = await screen.findByRole("dialog", { name: "Add bill" });
+    await user().click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(opener).toHaveFocus();
   });
 });

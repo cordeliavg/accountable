@@ -1,8 +1,8 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { holdSaves, mockApi, renderApp, user, type Call, EVERY_ORGANIZATION, onePage } from "../../test/finance";
+import { mockApi, renderApp, user, type Call, EVERY_ORGANIZATION, onePage } from "../../test/finance";
 import { BillForm, dueDateFor, typedTotal } from "./BillForm";
 import type { Bill } from "./queries";
 
@@ -320,15 +320,30 @@ describe("saving", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("sends once however quickly Save is pressed", async () => {
+  // Both presses land inside one act(), before React redraws the button as disabled, so only the
+  // form's own guard can stop the second (AGENTS.md). A double click a tick apart wouldn't show it.
+  it("sends once however quickly Save is pressed, adding", async () => {
     const calls = api({ "POST /bills": () => ({ status: 201, body: BILL }) });
     renderApp(<BillForm onClose={vi.fn()} />);
     await ready();
     await fillIn();
-    const release = holdSaves();
     const button = screen.getByRole("button", { name: "Save bill" });
-    await user().dblClick(button);
-    release();
+    act(() => {
+      button.click();
+      button.click();
+    });
+    await waitFor(() => expect(sent(calls)).toHaveLength(1));
+  });
+
+  it("sends once however quickly Save is pressed, editing", async () => {
+    const calls = api({ "PATCH /bills/9": () => ({ body: BILL }) });
+    renderApp(<BillForm record={BILL} onClose={vi.fn()} />);
+    await ready();
+    const button = screen.getByRole("button", { name: "Save bill" });
+    act(() => {
+      button.click();
+      button.click();
+    });
     await waitFor(() => expect(sent(calls)).toHaveLength(1));
   });
 

@@ -5,8 +5,6 @@ export type CategoryStyle = {
   label: string;
   /** The round swatch's Tailwind class. */
   swatch: string;
-  /** The color for a chart's bars. */
-  fill: string;
 };
 
 /**
@@ -14,12 +12,12 @@ export type CategoryStyle = {
  * in the brand's order, and Other in the soft bar's quiet grey (E6).
  */
 export const CATEGORIES: CategoryStyle[] = [
-  { value: "software", label: "Software", swatch: "bg-sea-green", fill: "var(--color-sea-green)" },
-  { value: "contractors", label: "Contractors", swatch: "bg-marigold", fill: "var(--color-marigold)" },
-  { value: "travel", label: "Travel", swatch: "bg-coral", fill: "var(--color-coral)" },
-  { value: "office", label: "Office", swatch: "bg-cerulean", fill: "var(--color-cerulean)" },
-  { value: "marketing", label: "Marketing", swatch: "bg-raspberry", fill: "var(--color-raspberry)" },
-  { value: "other", label: "Other", swatch: "bg-bar-soft", fill: "var(--color-bar-soft)" },
+  { value: "software", label: "Software", swatch: "bg-sea-green" },
+  { value: "contractors", label: "Contractors", swatch: "bg-marigold" },
+  { value: "travel", label: "Travel", swatch: "bg-coral" },
+  { value: "office", label: "Office", swatch: "bg-cerulean" },
+  { value: "marketing", label: "Marketing", swatch: "bg-raspberry" },
+  { value: "other", label: "Other", swatch: "bg-bar-soft" },
 ];
 
 export function categoryStyle(category: Category): CategoryStyle {

@@ -68,3 +68,15 @@ test("the fonts load from the app itself", async ({ page }) => {
   expect(fontUrls.length).toBeGreaterThan(0);
   for (const url of fontUrls) expect(new URL(url).hostname).toBe("127.0.0.1");
 });
+
+test("at 1280 by 720 the top bar and every section fit, with nothing to scroll sideways (R74)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  for (const path of ["/", "/organizations", "/deals", "/pipeline", "/quotes", "/invoices", "/bills", "/products"]) {
+    await page.goto(path);
+    await expect(page.getByRole("navigation", { name: "Sections" })).toBeVisible();
+    const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(sideways, path).toBeLessThanOrEqual(0);
+    const initials = await page.getByRole("button", { name: /^Account: / }).boundingBox();
+    expect(initials!.x + initials!.width, path).toBeLessThanOrEqual(1280 - 32);
+  }
+});
