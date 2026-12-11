@@ -8,9 +8,11 @@ dependencies = [
     "email-validator>=2.4.0",
     "fastapi>=0.165.0",
     "httpx>=0.29.0",
+    "pillow>=13.0.0",
     "psycopg[binary]>=3.2",
     "pydantic>=2.14.4",
     "pyjwt[crypto]>=2.10",
+    "reportlab>=5.1.0",
     "sqlalchemy>=2.1.9",
     "uvicorn>=0.55.0",
 ]
@@ -28,6 +30,7 @@ filterwarnings = [
 
 [dependency-groups]
 dev = [
+    "pypdf>=6.21.4",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.6",

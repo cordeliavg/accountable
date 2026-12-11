@@ -6,8 +6,6 @@ stand-in for OpenRouter (R66), which needs no sign-in: the backend calls it the 
 OpenRouter.
 """
 
-from collections.abc import Mapping
-
 from fastapi import Depends, FastAPI
 
 from accountable.api import (
@@ -24,7 +22,6 @@ from accountable.api import (
     search,
     settings,
     stages,
-    testing,
 )
 from accountable.auth.keys import JwksKeys
 from accountable.auth.person import current_person
@@ -40,6 +37,8 @@ from accountable.fields import (
     NAME_MESSAGE,
     Cents,
     CentsSum,
+    Email,
+    ExactNumbersRoute,
     FieldError,
     Id,
     Name,
@@ -52,10 +51,6 @@ from accountable.fields import (
     Today,
     UtcTime,
 )
-
-# After the field types above: the books areas' code reads them from this module as it loads.
-from accountable.products import router as products
-from accountable.products import schemas as products_schemas
 
 ROUTERS = (
     organizations,
@@ -71,20 +66,7 @@ ROUTERS = (
     people,
     search,
     copilot,
-    products,
 )
-
-
-# The messages for each books area's fields, by the word its routes start with after /api,
-# such as "products". The CRM and products both have a description, and only the CRM's is
-# required, so a request that reached a books area's route gets that area's messages.
-AREA_MESSAGES: dict[str, Mapping[str, str]] = {"products": products_schemas.FIELD_MESSAGES}
-
-
-def area_messages(path: str) -> Mapping[str, str] | None:
-    """The messages of the books area whose route this path reached, or None for the CRM's routes."""
-    parts = path.split("/")
-    return AREA_MESSAGES.get(parts[2]) if len(parts) > 2 and parts[1] == "api" else None
 
 
 __all__ = [
@@ -93,6 +75,8 @@ __all__ = [
     "NAME_MESSAGE",
     "Cents",
     "CentsSum",
+    "Email",
+    "ExactNumbersRoute",
     "FieldError",
     "Id",
     "Name",
@@ -104,7 +88,6 @@ __all__ = [
     "Request",
     "Today",
     "UtcTime",
-    "area_messages",
     "mount",
 ]
 
@@ -120,7 +103,6 @@ def mount(app: FastAPI, config: Settings) -> None:
         app.state.keys = standin
         app.include_router(standin.router())
         app.include_router(app.state.openrouter_standin.router())
-        app.include_router(testing.router, dependencies=signed_in)
     else:
         app.state.keys = JwksKeys(config.supabase_url)
     for module in ROUTERS:

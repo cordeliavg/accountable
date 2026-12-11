@@ -7,10 +7,15 @@ environment or .env, so no test reaches Supabase (R5).
 """
 
 import shutil
+from collections.abc import Generator
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
 from datetime import date, datetime
+from typing import Any
 
 import pytest
-from sqlalchemy import insert
+from sqlalchemy import delete, insert, select, update
 
 from accountable import clock, db, records
 from accountable.auth.standin import ANA, PEOPLE
@@ -170,6 +175,14 @@ def api(client):
 
 
 @pytest.fixture
+def database(engine, monkeypatch):
+    """The course's `database`: db.reading() and db.writing() reach this test's own database with
+    no app running, from any thread too, as the course's tests of numbers taken at once need."""
+    monkeypatch.setattr(db, "current_engine", ContextVar("accountable_engine", default=engine))
+    return engine
+
+
+@pytest.fixture
 def sign_in_as(api):
     """Signs the api client in as another of the stand-in's people, by id, and returns it."""
 
@@ -180,8 +193,41 @@ def sign_in_as(api):
     return switch
 
 
+# The course's fixed day, for the tests copied from it whose dates, and recorded PDFs, are its own.
+COURSE_TODAY = date(2026, 10, 31)
+COURSE_NOW = datetime(2026, 10, 31, 15, 0, 0)
+
+
+@pytest.fixture
+def courses_day(fixed_clock):
+    """Makes this app's fixed clock the course's, so a test copied from it keeps its dates."""
+    fixed_clock.today, fixed_clock.now = COURSE_TODAY, COURSE_NOW
+
+
 class Make:
-    """Puts records straight in the database, so a test can focus on one thing."""
+    """Puts records straight in the database, so a test can focus on one thing. The CRM's records
+    go in through this app's own rules, by nobody, like the sample data, unless someone is named."""
+
+    def organization(self, name: str = "Harbor & Pine", **values) -> int:
+        with db.writing() as conn:
+            return make_org(conn, name, **values)
+
+    def contact(self, name: str = "Sam Carter", **values) -> int:
+        with db.writing() as conn:
+            return make_contact(conn, name, **values)
+
+    def deal(self, name: str = "Annual support", *, user_id: str | None = None, organization_id=None, **values) -> int:
+        """At New and worth $10,000.00 unless told otherwise. With no organization given, it has
+        none, as a deal whose organization was deleted on its own (R34): this app adds a deal only
+        with one, so it's added with one, which is then taken away."""
+        row = {"stage": "new", "value_cents": 1_000_000, "close_date": date(2026, 12, 1), **values}
+        with db.writing() as conn:
+            holder = organization_id or make_org(conn, f"Organization for {name}")
+            deal_id = make_deal(conn, name, organization_id=holder, by=user_id, **row)
+            if organization_id is None:
+                conn.execute(update(db.deals).where(db.deals.c.id == deal_id).values(organization_id=None))
+                conn.execute(delete(db.organizations).where(db.organizations.c.id == holder))
+            return deal_id
 
     def product(self, name: str = "Pro license", **values) -> int:
         """Active, by nobody, like the sample data, unless told otherwise."""
@@ -194,3 +240,78 @@ class Make:
 @pytest.fixture
 def make(api) -> Make:
     return Make()
+
+
+@pytest.fixture
+def deal_row(api):
+    def read(deal_id: int):
+        with db.reading() as conn:
+            return conn.execute(select(db.deals).where(db.deals.c.id == deal_id)).one()
+
+    return read
+
+
+@pytest.fixture
+def contact_row(api):
+    def read(contact_id: int):
+        with db.reading() as conn:
+            return conn.execute(select(db.contacts).where(db.contacts.c.id == contact_id)).one()
+
+    return read
+
+
+@dataclass
+class Billing:
+    """The course's: a won deal for Harbor & Pine, with Sam Carter as its main contact, three
+    products, and the company's details saved. Its invoices' helpers come with the invoices."""
+
+    api: Any
+    organization: int
+    contact: int
+    deal: int
+    products: dict[str, int]
+
+    @contextmanager
+    def on(self, day: date) -> Generator[None]:
+        """Today is this day for the requests inside."""
+        self.api.app.dependency_overrides[db.local_today] = lambda: day
+        try:
+            yield
+        finally:
+            self.api.app.dependency_overrides.pop(db.local_today, None)
+
+    def line(self, product: str, **values: Any) -> dict[str, Any]:
+        return {"product_id": self.products[product], **values}
+
+
+@pytest.fixture
+def billing(api, make, courses_day) -> Billing:
+    organization = make.organization("Harbor & Pine")
+    contact = make.contact("Sam Carter", email="sam@harbor.example", organization_id=organization)
+    deal = make.deal(
+        "Annual support", stage="won", close_date=COURSE_TODAY, organization_id=organization, main_contact_id=contact
+    )
+    products = {
+        "Pro license": make.product("Pro license", unit_price_cents=4950, description="One named user"),
+        "Annual support plan": make.product("Annual support plan", unit_price_cents=360000),
+        "Training day": make.product("Training day", unit_price_cents=125000, description="Up to 12 people"),
+    }
+    saved = api.patch(
+        "/api/company",
+        json={
+            "company_name": "Plainsong Systems",
+            "address": "48 Orchard Row\nBrooklyn, NY 11201",
+            "email": "accounts@plainsong.example",
+            "phone": "(718) 555-0142",
+            "tax_label": "Sales tax",
+            "tax_rate": "8.875",
+        },
+    )
+    assert saved.status_code == 200, saved.text
+    return Billing(api=api, organization=organization, contact=contact, deal=deal, products=products)
+
+
+@pytest.fixture
+def open_deal(billing, make) -> int:
+    """A deal in Proposal for Harbor & Pine, with Sam Carter as its main contact, which can take quotes."""
+    return make.deal("Renewal", stage="proposal", organization_id=billing.organization, main_contact_id=billing.contact)

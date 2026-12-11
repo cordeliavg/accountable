@@ -35,7 +35,7 @@ describe("the user menu (R50)", () => {
     expect(button).toHaveAttribute("title", "Account: Ana Ruiz");
   });
 
-  it("holds the name and email, the three themes with the current one ticked, and Sign out", async () => {
+  it("holds the name and email, the three themes with the current one ticked, Company settings, and Sign out", async () => {
     settingsApi("dark");
     renderWithProviders(<UserMenu />);
     const menu = await openMenu();
@@ -45,7 +45,21 @@ describe("the user menu (R50)", () => {
     const choices = within(menu).getAllByRole("menuitemradio");
     expect(choices.map((c) => c.textContent)).toEqual(["Light", "Dark", "System"]);
     await waitFor(() => expect(within(menu).getByRole("menuitemradio", { name: "Dark" })).toBeChecked());
-    expect(within(menu).getByRole("menuitem", { name: "Sign out" })).toBeInTheDocument();
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Company settings", "Sign out"]);
+  });
+
+  it("opens the company's settings page from Company settings (R76)", async () => {
+    settingsApi();
+    renderWithProviders(<UserMenu />);
+    const menu = await openMenu();
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Company settings" }));
+    // renderWithProviders shows "elsewhere" at any address but the one the menu was drawn at.
+    expect(await screen.findByTestId("elsewhere")).toBeInTheDocument();
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 
   it("shows only the email for someone with no display name", async () => {

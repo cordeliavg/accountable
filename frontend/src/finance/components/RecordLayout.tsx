@@ -119,6 +119,14 @@ export function LinkedList({
 export const NONE = <span className="text-muted">None</span>;
 
 /**
+ * The course's "Last changed by Dana Whitfield on Oct 30, 2026", in this app's words: who, with no
+ * date, as AddedBy says it (R49, R78). With nobody, there's no line.
+ */
+export function WhoAndWhen({ action, person }: { action: string; person: { name: string } | null; at?: string }) {
+  return person ? <p>{`${action} by ${person.name}`}</p> : null;
+}
+
+/**
  * Who added the record and who last changed it, for the foot of its details panel: this app's
  * own line (R49), such as "Added by Ana Ruiz · Last changed by Luis Ortega", or "From the
  * sample data".

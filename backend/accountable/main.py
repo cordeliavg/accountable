@@ -9,15 +9,17 @@ import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from accountable import clock, db
-from accountable.api import area_messages, mount
+from accountable import areas, clock, db
+from accountable.api import mount, testing
+from accountable.auth.person import current_person
+from accountable.company import sample_data as sample_company
 from accountable.config import Settings, get_settings
 from accountable.db import make_engine, write_transaction
 from accountable.errors import AppError, NotFound
@@ -134,8 +136,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if upgrade(engine):
             # No one's request asks for this, so the sample data counts from the computer's today.
             with write_transaction(engine) as conn, clock.zone(clock.computer_zone()):
+                # Only a new database gets the made-up company, never one that existed (R79).
+                # Before the sample data, whose sent quotes keep the company's details.
+                sample_company.fill(conn, clock.now())
                 load_sample_data(conn)
-            log.info("Created the tables, with the sample data")
+            log.info("Created the tables, with the sample data and a made-up company")
         app.state.engine = engine
         yield
         engine.dispose()
@@ -152,6 +157,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"ok": True}
 
     mount(app, settings)
+    areas.mount(app)
+    if settings.test_mode:
+        # After accountable.api is whole: the reset loads the books areas' sample data (areas.py).
+        app.include_router(testing.router, dependencies=[Depends(current_person)])
     if settings.frontend_dist is not None and (settings.frontend_dist / "index.html").is_file():
         serve_frontend(app, settings.frontend_dist)
 
@@ -161,7 +170,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.exception_handler(RequestValidationError)
     async def _validation_error(request: Request, exc: RequestValidationError):
-        messages = area_messages(request.url.path)
+        messages = areas.area_messages(request.url.path)
         errors = list(exc.errors())
         fields = field_errors(errors) if messages is None else field_messages(errors, messages)
         message = next(iter(fields.values()), "Check the highlighted fields")

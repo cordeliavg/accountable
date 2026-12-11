@@ -43,6 +43,8 @@
   --color-chip-info: var(--cerulean-deep);
   --color-chip-alert: var(--raspberry-deep);
   --color-archived: var(--field-quiet);
+  --color-paper: var(--paper);
+  --color-paper-muted: var(--paper-muted);
 
   --radius-panel: 16px;
   --radius-card: 10px;

@@ -1,4 +1,4 @@
-"""R2: migrations 0002 and 0003 upgrade a database from before them, keep its data, and leave it
+"""R2: migrations 0002, 0003 and 0004 upgrade a database from before them, keep its data, and leave it
 one that code from before still runs on."""
 
 from datetime import datetime
@@ -9,6 +9,7 @@ from alembic.config import Config
 from conftest import sqlite_url
 from sqlalchemy import column, insert, inspect, select, table, text
 
+from accountable.company.tables import company_logo, company_settings
 from accountable.db import activities, contacts, make_engine, organizations
 from accountable.migrate import MIGRATIONS, upgrade
 from accountable.products.tables import products
@@ -150,3 +151,60 @@ def test_0003_can_be_undone(database_at_0002):
 def _organization_names(engine):
     with engine.connect() as conn:
         return conn.execute(select(column("name")).select_from(table("organizations"))).scalars().all()
+
+
+@pytest.fixture
+def database_at_0003(tmp_path):
+    """A database at migration 0003, such as the team's before quotes, with rows as code from then wrote them."""
+    engine = make_engine(sqlite_url(tmp_path / "at-0003.db"))
+    migrate_to(engine, "0003")
+    with engine.begin() as conn:
+        insert_old_rows(conn)
+    yield engine
+    engine.dispose()
+
+
+QUOTES_TABLES = {"company_settings", "company_logo", "number_counters", "quotes", "quote_lines"}
+
+
+def test_0004_adds_the_quotes_tables_and_code_from_before_it_still_runs(database_at_0003):
+    assert upgrade(database_at_0003) is False
+    assert QUOTES_TABLES <= set(inspect(database_at_0003).get_table_names())
+    unique = {i["name"] for i in inspect(database_at_0003).get_indexes("quotes") if i["unique"]}
+    assert unique == {"ix_quotes_one_accepted_per_deal"}
+    with database_at_0003.begin() as conn:
+        insert_old_rows(conn, "Written by code from before 0004")
+    assert "Written by code from before 0004" in _organization_names(database_at_0003)
+
+
+def test_0004_gives_a_database_that_existed_the_defaults_never_the_made_up_company(database_at_0003):
+    """R79: the team's database starts with blank details, so no made-up name reaches a real quote."""
+    upgrade(database_at_0003)
+    with database_at_0003.connect() as conn:
+        [settings] = conn.execute(select(company_settings)).all()
+        logos = conn.execute(select(company_logo)).all()
+    assert dict(settings._mapping) | {"created_at": None, "updated_at": None} == {
+        "id": 1,
+        "company_name": None,
+        "address": None,
+        "email": None,
+        "phone": None,
+        "tax_label": "Sales tax",
+        "tax_rate": 0,
+        "payment_terms_days": 30,
+        "quote_prefix": "QT-",
+        "invoice_prefix": "INV-",
+        "invoice_design": "classic",
+        "accent_color": "#073B4C",
+        "created_at": None,
+        "updated_at": None,
+        "updated_by": None,
+    }
+    assert logos == []
+
+
+def test_0004_can_be_undone(database_at_0003):
+    upgrade(database_at_0003)
+    migrate_to(database_at_0003, "0003", direction="downgrade")
+    assert not QUOTES_TABLES & set(inspect(database_at_0003).get_table_names())
+    assert _organization_names(database_at_0003) == ["Old org"]

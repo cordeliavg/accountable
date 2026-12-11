@@ -593,6 +593,15 @@ table.data td.actionscol {
   height: 16px;
   accent-color: var(--sea-green-text);
 }
+/* Why a linked deal can't be ticked, such as its quotes (R97). */
+.checkreason {
+  color: var(--ink-muted);
+  font-size: 12.5px;
+}
+.option[data-disabled] {
+  cursor: default;
+  opacity: 0.7;
+}
 
 /* Delete dialog */
 .linkgroups {

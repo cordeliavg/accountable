@@ -9,11 +9,13 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
-from conftest import NOW, SUPABASE_URL, TODAY, sqlite_url
+from conftest import NOW, SUPABASE_URL, TODAY, settings_for, signed_in_client, sqlite_url
 from sqlalchemy import func, select
 
+from accountable.company.tables import company_settings
 from accountable.db import activities, contacts, deals, make_engine, organizations, user_settings, users
 from accountable.products.tables import products
+from accountable.quotes.tables import quotes
 from accountable.rules.dashboard import range_months
 from accountable.search import fold
 from accountable.seed import volume
@@ -340,3 +342,73 @@ def test_putting_the_sample_data_back_replaces_the_products(seeded):
     counts = load_sample_data(seeded, TODAY, NOW)
     assert counts["products"] == 12
     assert scalar(seeded, select(func.count()).select_from(products).where(products.c.name == "Renamed")) == 0
+
+
+# The sample quotes (R79, R97, docs/specs/sample-data.md)
+
+
+def sample_quotes(conn):
+    return conn.execute(select(quotes).order_by(quotes.c.id)).all()
+
+
+def test_the_sample_quotes_are_numbered_from_qt_0001_in_the_order_they_were_made(seeded):
+    rows = sample_quotes(seeded)
+    assert [row.number for row in rows] == [f"QT-{number:04d}" for number in range(1, len(rows) + 1)]
+    assert [row.created_at for row in rows] == sorted(row.created_at for row in rows)
+    assert {row.status for row in rows} == {"draft", "sent", "accepted", "declined"}
+
+
+def test_the_sample_quotes_have_no_person(seeded):
+    rows = seeded.execute(select(quotes.c.created_by, quotes.c.updated_by)).all()
+    assert rows and set(rows) == {(None, None)}
+
+
+def test_each_accepted_sample_quote_is_worth_its_won_deal_to_the_cent(seeded):
+    accepted = seeded.execute(
+        select(quotes.c.subtotal_cents, deals.c.value_cents, deals.c.stage)
+        .join(deals, quotes.c.deal_id == deals.c.id)
+        .where(quotes.c.status == "accepted")
+    ).all()
+    assert accepted and all(stage == "won" and subtotal == value for subtotal, value, stage in accepted)
+
+
+def test_the_sample_quotes_sit_on_open_deals_from_proposal_on_and_recent_wins(seeded):
+    stages = seeded.execute(select(quotes.c.status, deals.c.stage).join(deals, quotes.c.deal_id == deals.c.id)).all()
+    assert {stage for status, stage in stages if status != "accepted"} == {"proposal", "negotiation"}
+    assert all(quote_date <= TODAY for quote_date in seeded.execute(select(quotes.c.quote_date)).scalars())
+
+
+def test_the_seed_keeps_the_company_settings_and_its_sent_quotes_carry_them(conn):
+    conn.execute(company_settings.update().values(company_name="The team's own company"))
+    load_sample_data(conn, TODAY, NOW)
+    assert scalar(conn, select(company_settings.c.company_name)) == "The team's own company"
+    sent = conn.execute(select(quotes.c.company_name).where(quotes.c.status == "sent")).scalars().all()
+    assert sent and set(sent) == {"The team's own company"}
+
+
+def test_putting_the_sample_data_back_numbers_the_quotes_from_1_again(seeded):
+    first = [row.number for row in sample_quotes(seeded)]
+    counts = load_sample_data(seeded, TODAY, NOW)
+    assert [row.number for row in sample_quotes(seeded)] == first
+    assert counts["quotes"] == len(first)
+
+
+def test_a_new_database_starts_with_the_made_up_company(tmp_path):
+    with signed_in_client(settings_for(tmp_path / "new.db")) as client:
+        company = client.get("/api/company").json()
+        sent = next(row for row in client.get("/api/quotes").json() if row["status"] == "sent")
+        on_quote = client.get(f"/api/quotes/{sent['id']}").json()["company"]["name"]
+    assert (company["company_name"], company["invoice_design"], company["updated_by"]) == (
+        "Plainsong Systems",
+        "banner",
+        None,
+    )
+    assert company["logo"] == {"media_type": "image/png", "width": 600, "height": 200}
+    assert on_quote == "Plainsong Systems"
+
+
+def test_the_test_reset_puts_the_made_up_company_back(seeded_client):
+    seeded_client.patch("/api/company", json={"company_name": "Changed by a test", "invoice_design": "ledger"})
+    seeded_client.post("/api/test/reset")
+    company = seeded_client.get("/api/company").json()
+    assert (company["company_name"], company["invoice_design"]) == ("Plainsong Systems", "banner")

@@ -28,6 +28,9 @@
 
   --row-hover: #f7fafb;
   --field-quiet: #e9eef0;
+  /* A quote's or an invoice's sheet, white in both modes, as it prints (R83, R84). */
+  --paper: #ffffff;
+  --paper-muted: #4a6b76;
   --sea-green-soft: #dcf7ee;
   --marigold-soft: #fff3d6;
   --cerulean-soft: #e6f3f7;
@@ -91,6 +94,9 @@
 
   --row-hover: #0b1c22;
   --field-quiet: #14313b;
+  /* A quote's or an invoice's sheet, white in both modes, as it prints (R83, R84). */
+  --paper: #ffffff;
+  --paper-muted: #4a6b76;
   --sea-green-soft: #062a20;
   --marigold-soft: #2b2209;
   --cerulean-soft: #06293a;

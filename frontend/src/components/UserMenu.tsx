@@ -1,9 +1,10 @@
 /**
- * The user menu under the person's initials (R50): who they are, the theme (R45), and signing
- * out. Radix's dropdown menu gives it its keyboard: Enter, Space or the down arrow opens it,
+ * The user menu under the person's initials (R50): who they are, the theme (R45), the company's
+ * settings (R76), and signing out. Radix's dropdown menu gives it its keyboard: Enter, Space or the down arrow opens it,
  * the arrows move, Enter or Space chooses, and Escape closes it with focus back on the button.
  */
 import { DropdownMenu } from "radix-ui";
+import { useNavigate } from "react-router";
 import { useSaveTheme, useSettings } from "../api/hooks";
 import type { Theme } from "../api/types";
 import { initials, shownName } from "../auth/initials";
@@ -26,6 +27,7 @@ export function UserMenu() {
   const settings = useSettings();
   const saved = settings.data?.theme;
   const save = useSaveTheme();
+  const navigate = useNavigate();
   const retryIfFailed = (open: boolean) => {
     if (open && settings.isError) void settings.refetch();
   };
@@ -67,6 +69,10 @@ export function UserMenu() {
               </DropdownMenu.RadioItem>
             ))}
           </DropdownMenu.RadioGroup>
+          <DropdownMenu.Item className="usermenu-item usermenu-company" onSelect={() => navigate("/settings")}>
+            <Icon name="building" />
+            Company settings
+          </DropdownMenu.Item>
           <DropdownMenu.Item className="usermenu-item usermenu-signout" onSelect={() => void signOut()}>
             <Icon name="signout" />
             Sign out

@@ -147,4 +147,36 @@ Each step runs its own tests before the next starts, and `npm run check:quick` p
 
 ## Build notes
 
-Where the build differs from the plan above, and why. Filled in during the build.
+Where the build differs from the plan above, and why.
+
+**Owner's decisions during the build**
+
+- **A deal is worth up to $1 trillion** (`schemas.ValueCents`, R14), as a product's price and a quote's subtotal are, so an accepted quote's value always fits its deal's own form. It was $100 billion.
+- **Test files are left out of the rule that only `tokens.css` writes a color** (`tokens.test.ts`), as the course left them out: their colors are data, such as an accent color a person types.
+
+**Found while building**
+
+- **`deals.value_cents` was an INTEGER**, so on Postgres a deal over $21,474,836.47 failed to save, already before this change, and accepting a bigger quote would have too. `0004` makes it a BIGINT on Postgres (SQLite's integers already hold 64 bits), and `db.py` says so with `BigInteger().with_variant(Integer, "sqlite")`. Only Supabase can show it, in the by-hand check before the merge.
+- **`areas.py`, not `main.py`, joins the books areas** (routers, field messages, `NUMBERED`, `HOLDS`), and `main.py` mounts it and the test-only reset after `accountable.api` is whole. Ruff sorts the imports, and the books code reads `api.PathId` and the like as it loads, so importing it from inside `accountable.api` failed whenever a books module sorted before `fields`. Products had worked only because "products" sorts after "fields". `test_bridge.py` and the API spec follow it.
+- **The made-up company is written before the sample data**, on first start and in the reset, since the sample sent quotes keep the company's details. `company.sample_data.fill(conn, now)` takes no `today`, having no opening balance.
+- **The deal picker reads every open deal, page after page** (`finance/crm/queries.ts`), rather than sending what's typed as `q`: the course's `RecordPicker` searches its options in the browser, so giving it every open deal keeps it as copied.
+- **A missing quote or deal says "doesn't exist"**, as the spec and this app's other record pages say; the course's tests said "no longer exists".
+- **The quote PDFs' recorded pages need the course's versions**: `pypdf` 6.21.4 (added for the tests) and `reportlab` 5.1.0 are locked in `uv.lock`, since 7.3.1 and 5.1.3 read the same PDFs back split into lines differently.
+- **Colors on the copied screens:** the preview's sheet uses two new tokens, `--paper` and `--paper-muted`; the design cards' focus is this app's `--focus` ring; the color picker's background is `bg-[transparent]`. Without them Tailwind made no rule, since its theme has only this app's tokens.
+- **`DeleteDialog` is split** into the held deal's dialog, the choices, the linked records and the confirm button, to stay within ESLint's complexity of 15.
+- **The test-only `DELETE /api/test/products`** empties the quotes and their count first, since the sample quotes' lines hold their products.
+- **The Quotes panels** follow this app's linked lists: the deal's name under the number and the value at the end, and New quote as this app's secondary button, with no icon.
+- **"Company settings" in the user menu** has a building icon, added to `Icon.tsx`.
+
+**Tests changed from the course's, and why**
+
+- `test_company_settings.py`: 49 of its 65. Left out: the 13 on the opening balance (they come with the books), the 1 on the course's separate shared app (this app is one app), and the 2 checking a quote prefix against invoices' numbers (they come with the invoices). Its people are the stand-in's and its time this app's fixed clock.
+- `test_quotes.py`, `test_quote_pdf.py`, `test_quote_invoice_pdfs.py`: on the course's day (`courses_day`), so its dates and recorded pages stay as written. Accepting is checked against this app's move: the value to the cent, the stage change in the activities, the timeline with the deal. A 404 is checked by this app's shape. `test_quote_invoice_pdfs.py` holds the quotes' 5 tests only.
+- Vitest: the settings page and its unit tests lose the opening balance; "Last changed by" has no date (R78); the accepted messages show cents; `RecordPicker.test.tsx` stands in for the course's `OrganizationForm`; the New quote dialog's mock is this app's paged list of open deals.
+- End to end: `quotes.spec.ts` and `settings.spec.ts` name this app's sample deals, work the sample quotes' figures out from the API (their dates count from today), and check the logo on a quote's preview, with no invoices yet. `delete.spec.ts` uses an organization with no quotes for "Delete everything", ticks Ferrous Works' deal without quotes, and has a new test for R97.
+
+**Not done, or done another way**
+
+- `test_bridge.py` has no new tests: the exact rate is covered by `test_company_settings.py`'s number tests, and the holds on the app by `test_deletes.py`.
+- No test loads `shared/` from a fresh import (Risk 5): every backend test run imports it.
+- Step 10, by hand in the browser, is left for Deploy's ui-check, with the screenshots before and after.

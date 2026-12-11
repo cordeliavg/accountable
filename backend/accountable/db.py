@@ -9,6 +9,7 @@ from typing import TypedDict
 
 from sqlalchemy import (
     JSON,
+    BigInteger,
     Boolean,
     CheckConstraint,
     Column,
@@ -31,8 +32,11 @@ from sqlalchemy import (
 from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.sql.dml import Insert
 
-from accountable import clock
+from accountable import clock, config
 from accountable.config import is_sqlite, sqlite_path
+
+# The repo's root, where the books areas read the cases both sides run from shared/ (R81-R83).
+ROOT = config.ROOT
 
 metadata = MetaData()
 
@@ -100,7 +104,9 @@ deals = Table(
     Column("organization_id", Integer, ForeignKey("organizations.id")),
     Column("main_contact_id", Integer, ForeignKey("contacts.id")),
     Column("stage", String(20), nullable=False),
-    Column("value_cents", Integer, nullable=False),
+    # A BIGINT on Postgres, so a value past $21,474,836.47 fits (0004). SQLite's INTEGER
+    # already holds 64 bits, so it stays as 0001 made it.
+    Column("value_cents", BigInteger().with_variant(Integer, "sqlite"), nullable=False),
     Column("probability", Integer, nullable=False),
     Column("close_date", Date),
     Column("position", Float, nullable=False),

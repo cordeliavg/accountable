@@ -17,19 +17,27 @@ Whatever the mode, these rules always hold:
 - an activity with no link left is deleted, and counted, so the dialog can say so;
 - a deal kept elsewhere whose main contact is deleted loses its main contact (Risk 16);
 - contacts and deals kept from a deleted organization get no organization (Concern 1);
-- every row these rules change records the person whose delete it was as its last changer (R49).
+- every row these rules change records the person whose delete it was as its last changer (R49);
+- no delete removes a deal that another area's records hold, such as a deal with quotes (R97).
+  The areas say what holds what (`holds.py`), and the routes pass it in, so these rules never
+  name them. A deal that's held can't be deleted, and an organization's or a contact's choices
+  that would delete one are refused, with the reason the dialog shows.
 
-The caller runs `delete_record` inside one transaction, so a failure rolls it all back.
+The caller runs `delete_record` inside one transaction, under the write lock, so a failure rolls
+it all back, and a quote added while the dialog was open is seen.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from fastapi import HTTPException
 from sqlalchemy import delete, or_, select, true, update
 from sqlalchemy.engine import Connection
 
 from accountable.db import activities, contacts, deals, organizations
 from accountable.errors import ValidationFailed
+from accountable.holds import Hold, Holding, holding, listed, plural
 from accountable.records import USER_ACTIVITY_KINDS, changed, get_row
 
 Kind = Literal["organization", "contact", "deal"]
@@ -164,7 +172,37 @@ def _plan(conn: Connection, kind: Kind, record_id: int, mode: Mode, delete_ids) 
     return plan
 
 
-def _summary(kind: Kind, record_id: int, plan: Plan) -> dict[str, Any]:
+def _held_deals(conn: Connection, holds: Sequence[Hold], deal_ids: set[int]) -> dict[int, list[Holding]]:
+    """What holds each of these deals, for those that something holds (R97)."""
+    held = {deal_id: holding(conn, holds, deals, deal_id) for deal_id in sorted(deal_ids)}
+    return {deal_id: found for deal_id, found in held.items() if found}
+
+
+def _what(held_by: list[Holding]) -> str:
+    """ "2 quotes", or "2 quotes and 1 invoice"."""
+    return listed([plural(item.count, item.noun) for item in held_by])
+
+
+def _refusal(conn: Connection, kind: Kind, record_id: int, plan: Plan, held: dict[int, list[Holding]]) -> str | None:
+    """Why this delete can't go ahead, in the words the dialog shows, or None if it can (R97).
+
+    A held deal's own delete says what holds it. An organization's or a contact's names the
+    deals it would delete that are held, in the order the dialog lists them.
+    """
+    if not held:
+        return None
+    if kind == "deal":
+        return f"This deal has {_what(held[record_id])}, so it can't be deleted."
+    named = conn.execute(select(deals.c.id, deals.c.name).where(deals.c.id.in_(held)).order_by(deals.c.name_key))
+    first, *others = list(named)
+    if not others:
+        return f"{first.name} has {_what(held[first.id])}, so it can't be deleted."
+    nouns = listed(list(dict.fromkeys(plural(2, item.noun)[2:] for found in held.values() for item in found)))
+    rest = f"{len(others)} other deal" + ("s" if len(others) > 1 else "")
+    return f"{first.name} and {rest} have {nouns}, so they can't be deleted."
+
+
+def _summary(kind: Kind, record_id: int, plan: Plan, refused: str | None = None) -> dict[str, Any]:
     contacts_deleted = len(plan.contacts) - (1 if kind == "contact" else 0)
     deals_deleted = len(plan.deals) - (1 if kind == "deal" else 0)
     activities_deleted = len(plan.chosen_activities) + len(plan.orphaned_activities)
@@ -175,39 +213,66 @@ def _summary(kind: Kind, record_id: int, plan: Plan) -> dict[str, Any]:
         "activities_without_link": len(plan.orphaned_activities),
         "linked_records": contacts_deleted + deals_deleted + activities_deleted,
         "deals_losing_contact": plan.deals_losing_contact,
+        # Why this choice can't go ahead, or None (R97).
+        "refused": refused,
     }
 
 
-def links(conn: Connection, kind: Kind, record_id: int) -> dict[str, Any]:
-    """What a delete would affect, for the dialog: the linked records by kind, and
-    what "Delete everything" and "Delete only this record" would each do."""
+def _checked(conn: Connection, kind: Kind, record_id: int, plan: Plan, holds: Sequence[Hold]) -> dict[str, Any]:
+    """The plan's summary, with why it's refused if it would delete a held deal."""
+    held = _held_deals(conn, holds, plan.deals)
+    return _summary(kind, record_id, plan, _refusal(conn, kind, record_id, plan, held))
+
+
+def links(conn: Connection, kind: Kind, record_id: int, holds: Sequence[Hold] = ()) -> dict[str, Any]:
+    """What a delete would affect, for the dialog: the linked records by kind, what "Delete
+    everything" and "Delete only this record" would each do, and what holds the record or any of
+    its deals, so the dialog can say so and not offer what would delete them (R97)."""
     row = get_row(conn, TABLES[kind], record_id, LABELS[kind])
     groups = _linked(conn, kind, record_id)
+    held = _held_deals(conn, holds, {deal["id"] for deal in groups["deals"]})
+    for deal in groups["deals"]:
+        deal["held_by"] = [item.model_dump() for item in held.get(deal["id"], [])]
+    own = holding(conn, holds, TABLES[kind], record_id)
     return {
         "kind": kind,
         "id": record_id,
         "name": row["name"],
         "groups": groups,
         "has_links": any(groups[k] for k in GROUP_KEYS),
+        "held_by": [item.model_dump() for item in own],
         "effects": {
-            "all": _summary(kind, record_id, _plan(conn, kind, record_id, "all", None)),
-            "only": _summary(kind, record_id, _plan(conn, kind, record_id, "only", None)),
+            "all": _checked(conn, kind, record_id, _plan(conn, kind, record_id, "all", None), holds),
+            "only": _checked(conn, kind, record_id, _plan(conn, kind, record_id, "only", None), holds),
         },
     }
 
 
-def preview(conn: Connection, kind: Kind, record_id: int, mode: Mode, delete_ids=None) -> dict[str, Any]:
+def preview(
+    conn: Connection, kind: Kind, record_id: int, mode: Mode, delete_ids=None, holds: Sequence[Hold] = ()
+) -> dict[str, Any]:
     get_row(conn, TABLES[kind], record_id, LABELS[kind])
-    return _summary(kind, record_id, _plan(conn, kind, record_id, mode, delete_ids))
+    return _checked(conn, kind, record_id, _plan(conn, kind, record_id, mode, delete_ids), holds)
 
 
 def delete_record(
-    conn: Connection, kind: Kind, record_id: int, mode: Mode, delete_ids=None, *, by: str | None
+    conn: Connection,
+    kind: Kind,
+    record_id: int,
+    mode: Mode,
+    delete_ids=None,
+    *,
+    by: str | None,
+    holds: Sequence[Hold] = (),
 ) -> dict[str, Any]:
-    """Carries out the choice. Run it inside one transaction."""
+    """Carries out the choice. Run it inside one transaction, under the write lock, so nothing
+    can come to hold a deal between the check and the delete. A choice that would delete a held
+    deal is refused with a 409, in the words the dialog shows, and changes nothing (R97)."""
     row = get_row(conn, TABLES[kind], record_id, LABELS[kind])
     plan = _plan(conn, kind, record_id, mode, delete_ids)
-    summary = _summary(kind, record_id, plan)
+    summary = _checked(conn, kind, record_id, plan, holds)
+    if summary["refused"] is not None:
+        raise HTTPException(409, summary["refused"])
 
     gone = plan.chosen_activities | plan.orphaned_activities
     if gone:

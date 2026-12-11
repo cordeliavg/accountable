@@ -5,7 +5,7 @@
  * this app's error shape. The course's screens tell errors apart by `kind`, worked out here
  * from the status, and call paths without the /api the server's routes start with.
  */
-import { ApiError as ClientError, NETWORK_MESSAGE, api as request } from "../../api/client";
+import { ApiError as ClientError, NETWORK_MESSAGE, apiBlob, api as request } from "../../api/client";
 
 export type ApiErrorKind = "fields" | "missing" | "connection" | "server" | "signed-out";
 
@@ -42,11 +42,35 @@ type Options = {
   signal?: AbortSignal;
 };
 
+/** The course's error for one of this app's client's, told apart by its kind. */
+function courses(error: unknown): unknown {
+  return error instanceof ClientError ? new ApiError(kindOf(error.status), error.message, error.fields) : error;
+}
+
 export async function api<T>(path: string, options: Options = {}): Promise<T> {
   try {
     return await request<T>(`/api${path}`, options);
   } catch (error) {
-    if (error instanceof ClientError) throw new ApiError(kindOf(error.status), error.message, error.fields);
-    throw error;
+    throw courses(error);
   }
+}
+
+/** A file's bytes, such as a quote's PDF or the logo, signed in as `api` is. */
+export async function fetchFile(path: string): Promise<Blob> {
+  try {
+    return await apiBlob(`/api${path}`);
+  } catch (error) {
+    throw courses(error);
+  }
+}
+
+/** Saves a file from the API to the person's computer, under this name, as the course does. */
+export async function download(path: string, filename: string): Promise<void> {
+  const address = URL.createObjectURL(await fetchFile(path));
+  const link = document.createElement("a");
+  link.href = address;
+  link.download = filename;
+  link.click();
+  // Let go of the file once the click has handed it to the browser.
+  setTimeout(() => URL.revokeObjectURL(address));
 }

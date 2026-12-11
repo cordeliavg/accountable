@@ -1,9 +1,10 @@
-"""`npm run seed`: replaces every organization, contact, deal and activity with the sample
-data, for everyone using that database, after a confirmation (R4).
+"""`npm run seed`: replaces every organization, contact, deal, activity, product and quote with
+the sample data, for everyone using that database, after a confirmation (R4).
 
 On Supabase the confirmation is the project's ref, typed out, since it replaces the team's
 data. On a SQLite file it's `yes`. `--yes` skips the question, for the tests, and works
-only on SQLite. People and their settings are kept.
+only on SQLite. People and their settings are kept, and so are the company settings, the
+business's own details (R79).
 """
 
 import argparse
@@ -51,8 +52,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     print(
-        f"This replaces every organization, contact, deal and activity in {database_name(settings)} "
-        "with the sample data, for everyone using it. People and their settings are kept."
+        f"This replaces every organization, contact, deal, activity, product and quote in {database_name(settings)} "
+        "with the sample data, for everyone using it. People, their settings and the company settings are kept."
     )
     if not args.yes and not confirmed(settings):
         print("Nothing changed.")
@@ -65,8 +66,8 @@ def main(argv: list[str] | None = None) -> int:
         counts = load_sample_data(conn)
     engine.dispose()
     print(
-        f"Done: {counts['organizations']} organizations, {counts['contacts']} contacts, "
-        f"{counts['deals']} deals and {counts['activities']} activities."
+        f"Done: {counts['organizations']} organizations, {counts['contacts']} contacts, {counts['deals']} deals, "
+        f"{counts['activities']} activities, {counts['products']} products and {counts['quotes']} quotes."
     )
     return 0
 

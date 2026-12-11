@@ -14,6 +14,7 @@ const effects = (linked: number, without = 0, losing: { id: number; name: string
   activities_without_link: without,
   linked_records: linked,
   deals_losing_contact: losing,
+  refused: null as string | null,
 });
 
 const ACME_LINKS = {
@@ -26,13 +27,24 @@ const ACME_LINKS = {
       { id: 11, name: "Ana Lopez" },
       { id: 12, name: "Ben Ortiz" },
     ],
-    deals: [{ id: 21, name: "Acme rollout" }],
+    deals: [{ id: 21, name: "Acme rollout", held_by: [] as { noun: string; count: number }[] }],
     activities: [],
   },
+  held_by: [] as { noun: string; count: number }[],
   effects: { all: effects(6, 3, [{ id: 30, name: "Bluefin pilot" }]), only: effects(0) },
 };
 
-function Harness({ kind = "organizations" as const, id = 1, name = "Acme", onDeleted = vi.fn() }) {
+function Harness({
+  kind = "organizations",
+  id = 1,
+  name = "Acme",
+  onDeleted = vi.fn(),
+}: {
+  kind?: "organizations" | "contacts" | "deals";
+  id?: number;
+  name?: string;
+  onDeleted?: () => void;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -125,5 +137,100 @@ describe("DeleteDialog (R33, R35, Risk 16)", () => {
     expect(deletedMessage({ name: "Acme", linked_records: 4 })).toBe("Deleted Acme and 4 linked records");
     expect(deletedMessage({ name: "Acme", linked_records: 1 })).toBe("Deleted Acme and 1 linked record");
     expect(deletedMessage({ name: "Acme", linked_records: 0 })).toBe("Deleted Acme");
+  });
+});
+
+describe("a deal that quotes hold (R97)", () => {
+  const HELD_WORDS = "Acme rollout has 1 quote, so it can't be deleted.";
+
+  it("can't be deleted: the dialog says why and offers only Close", async () => {
+    const words = "This deal has 2 quotes, so it can't be deleted.";
+    const { calls } = mockApi(({ url }) =>
+      url.pathname === "/api/deals/5/links"
+        ? {
+            body: {
+              kind: "deal",
+              id: 5,
+              name: "Annual support",
+              has_links: false,
+              groups: { contacts: [], deals: [], activities: [] },
+              held_by: [{ noun: "quote", count: 2 }],
+              effects: { all: { ...effects(0), refused: words }, only: { ...effects(0), refused: words } },
+            },
+          }
+        : undefined,
+    );
+    renderWithProviders(<Harness kind="deals" id={5} name="Annual support" />);
+    await userEvent.click(screen.getByRole("button", { name: "Delete Annual support" }));
+    const dialog = await screen.findByRole("dialog", { name: "Annual support can't be deleted" });
+    expect(within(dialog).getByText(words)).toBeInTheDocument();
+    expect(
+      within(dialog)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(expect.arrayContaining(["Close"]));
+    expect(within(dialog).queryByRole("button", { name: /^Delete/ })).not.toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(calls.filter((call) => call.method === "POST")).toEqual([]);
+  });
+
+  it("on an organization, turns off Delete everything with the reason, and its held deals can't be ticked", async () => {
+    const links = {
+      ...ACME_LINKS,
+      groups: {
+        ...ACME_LINKS.groups,
+        deals: [{ id: 21, name: "Acme rollout", held_by: [{ noun: "quote", count: 1 }] }],
+      },
+      effects: { all: { ...ACME_LINKS.effects.all, refused: HELD_WORDS }, only: effects(0) },
+    };
+    const { calls } = mockApi(
+      ({ url }) => (url.pathname === "/api/organizations/1/links" ? { body: links } : undefined),
+      ({ method, body }) => {
+        if (method !== "POST") return undefined;
+        if ((body as { dry_run?: boolean }).dry_run) return { body: effects(0) };
+        return { body: { kind: "organization", id: 1, name: "Acme", ...effects(0) } };
+      },
+    );
+    const onDeleted = vi.fn();
+    renderWithProviders(<Harness onDeleted={onDeleted} />);
+    await userEvent.click(screen.getByRole("button", { name: "Delete Acme" }));
+    const dialog = await screen.findByRole("dialog", { name: "Delete Acme?" });
+
+    const everything = await within(dialog).findByRole("radio", { name: /Delete everything/ });
+    expect(everything).toBeDisabled();
+    expect(everything).toHaveTextContent(HELD_WORDS);
+
+    await userEvent.click(within(dialog).getByRole("radio", { name: /Choose which to delete/ }));
+    expect(within(dialog).getByRole("checkbox", { name: /Acme rollout/ })).toBeDisabled();
+    expect(within(dialog).getByText("has 1 quote, so it can't be deleted")).toBeInTheDocument();
+    expect(within(dialog).getByRole("checkbox", { name: "Ana Lopez" })).toBeEnabled();
+
+    await userEvent.click(within(dialog).getByRole("radio", { name: /Delete only this record/ }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete 1 record" }));
+    await waitFor(() => expect(onDeleted).toHaveBeenCalled());
+    expect(calls.find((call) => call.method === "POST" && !(call.body as { dry_run?: boolean }).dry_run)?.body).toEqual(
+      { mode: "only" },
+    );
+  });
+
+  it("shows the backend's words in the dialog when a teammate's quote stops the delete, and keeps it open", async () => {
+    mockApi(
+      ({ url }) => (url.pathname === "/api/organizations/1/links" ? { body: ACME_LINKS } : undefined),
+      ({ method }) =>
+        method === "POST"
+          ? { status: 409, body: { error: { code: "http_error", message: HELD_WORDS, fields: {} } } }
+          : undefined,
+    );
+    const onDeleted = vi.fn();
+    renderWithProviders(<Harness onDeleted={onDeleted} />);
+    await userEvent.click(screen.getByRole("button", { name: "Delete Acme" }));
+    const dialog = await screen.findByRole("dialog", { name: "Delete Acme?" });
+    await userEvent.click(await within(dialog).findByRole("radio", { name: /Delete everything/ }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete 7 records" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(HELD_WORDS);
+    expect(screen.getByRole("dialog", { name: "Delete Acme?" })).toBeInTheDocument();
+    expect(onDeleted).not.toHaveBeenCalled();
   });
 });

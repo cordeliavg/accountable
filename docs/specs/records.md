@@ -14,6 +14,7 @@ Part of the [Accountable spec](../spec.md). Their tables, their fields and valid
   - 25 rows per page, with paging. When a delete empties the last page, the table goes back to the new last page.
 
   The search, sort, page and filter are kept in the page's address, so a refresh keeps them.
+
 - **R8** Clicking a row's name opens the record's page.
 - **R9** The Contacts table has a status filter: All, Lead, Qualified or Customer. The Deals table has a stage filter: All or one of the six stages.
 - **R10** In the Deals table and on pipeline cards, an open deal whose expected close date is before today shows a "Late" badge.
@@ -28,8 +29,9 @@ Part of the [Accountable spec](../spec.md). Their tables, their fields and valid
   - Activity: type, description, and a contact or a deal.
 
   A deal left without an organization (Concern 1) shows "No organization" and asks for one the next time it's edited.
+
 - **R13** An email, when given, must be a valid address.
-- **R14** A value is a whole or decimal number of US dollars, 0 or more, with at most two decimal places. A probability is a whole number from 0 to 100.
+- **R14** A value is a whole or decimal number of US dollars, from 0 to $1 trillion, the most a quote can be worth (R81), with at most two decimal places. A probability is a whole number from 0 to 100.
 - **R15** A form shows its errors beside each field and keeps what the user typed. A form that's missing several required fields names all of them at once.
 
 ### Record pages

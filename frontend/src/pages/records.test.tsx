@@ -16,6 +16,7 @@ const NO_LINKS = (kind: string, id: number, name: string) => ({
     id,
     name,
     has_links: false,
+    held_by: [],
     groups: { contacts: [], deals: [], activities: [] },
     effects: { all: {}, only: {} },
   },

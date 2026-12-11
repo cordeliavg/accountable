@@ -5,6 +5,7 @@ Part of the [Accountable spec](../spec.md). The libraries the frontend, backend 
 The libraries are popular and well maintained. None of them is hand-rolled.
 
 **Frontend:**
+
 - React Router for pages.
 - TanStack Query for data and caching, including the board's optimistic moves.
 - TanStack Table for the tables.
@@ -18,8 +19,10 @@ The libraries are popular and well maintained. None of them is hand-rolled.
 - Tailwind CSS (version 4), for the screens that come from the course's code (Products now; quotes, invoices and bills later). They're written with its utility classes, so bringing it keeps them as they are instead of rewriting each one. Its theme points at this app's tokens and its base styles are left out (see [design](design.md)).
 - `lucide-react`, the icons those screens use.
 - `cmdk`, with Radix's Popover, for the course's searchable pickers: the deal to start a quote on, and Add product on a quote (R87, R88).
+- `date-fns`, which the course's quote page and sample invoice use to read and write their dates.
 
 **Backend:**
+
 - FastAPI and Pydantic, with `email-validator` for emails.
 - SQLAlchemy Core, with psycopg (version 3) as its Postgres driver.
 - Alembic.
@@ -30,6 +33,7 @@ The libraries are popular and well maintained. None of them is hand-rolled.
 The Copilot uses no AI library: OpenRouter's API is plain HTTP and JSON, in the shape of OpenAI's chat completions with tools. The frontend reads the answer's stream with the browser's own `fetch`.
 
 **Tests:**
+
 - Vitest and Testing Library.
-- pytest with FastAPI's test client.
+- pytest with FastAPI's test client, and `pypdf` to read back the text of the quotes' PDFs. The course's recorded pages (`backend/tests/characterization/`) were read back with `pypdf` 6.21.4 and drawn with `reportlab` 5.1.0, so `uv.lock` holds those versions: another version can split the same text into lines differently.
 - Playwright Test, using the installed Google Chrome.

@@ -1,17 +1,18 @@
-"""R42: with 5,000 contacts, 5,000 deals, 20,000 activities and 2,000 products, each answer
-takes under 1 second, taking the median of 5 runs."""
+"""R42: with 5,000 contacts, 5,000 deals, 20,000 activities, 2,000 products and 2,000 quotes,
+each answer takes under 1 second, taking the median of 5 runs."""
 
 import statistics
 import time
 
 import pytest
 from conftest import settings_for, signed_in_client, sqlite_url
-from sqlalchemy import insert
+from sqlalchemy import insert, select
 
 from accountable import clock
-from accountable.db import make_engine
+from accountable.db import deals, make_engine
 from accountable.migrate import upgrade
 from accountable.products.tables import name_key, products
+from accountable.quotes.tables import quote_lines, quotes
 from accountable.seed import volume
 
 LIMIT_SECONDS = 1.0
@@ -27,12 +28,43 @@ def big_client(tmp_path_factory):
     with engine.begin() as conn:
         volume.fill(conn, clock.today(), clock.now())
         conn.execute(insert(products), [_product(i) for i in range(PRODUCTS)])
+        _add_quotes(conn)
     engine.dispose()
     with signed_in_client(settings_for(path)) as client:
         yield client
 
 
 PRODUCTS = 2_000
+QUOTES = 2_000
+STATUSES = ("draft", "sent", "declined")
+
+
+def _add_quotes(conn) -> None:
+    """2,000 quotes of three lines each, spread over the deals, none accepted, so no deal has two."""
+    deal_ids = conn.execute(select(deals.c.id).order_by(deals.c.id).limit(QUOTES)).scalars().all()
+    product_id = conn.execute(select(products.c.id).limit(1)).scalar_one()
+    today, now = clock.today(), clock.now()
+    rows = [
+        {
+            "number": f"QT-{i + 1:04d}",
+            "deal_id": deal_ids[i % len(deal_ids)],
+            "status": STATUSES[i % len(STATUSES)],
+            "quote_date": today,
+            "valid_until": today,
+            "subtotal_cents": 3 * 4950,
+            "tax_rate": 8875,
+            "created_at": now,
+            "updated_at": now,
+        }
+        for i in range(QUOTES)
+    ]
+    conn.execute(insert(quotes), rows)
+    ids = conn.execute(select(quotes.c.id)).scalars().all()
+    line = {"product_id": product_id, "name": "A line", "quantity": 1, "unit_price_cents": 4950}
+    lines = [
+        {"quote_id": i, "position": p, **line, "created_at": now, "updated_at": now} for i in ids for p in (1, 2, 3)
+    ]
+    conn.execute(insert(quote_lines), lines)
 
 
 def _product(i: int) -> dict:
@@ -135,3 +167,10 @@ def test_the_products_list_with_two_thousand_products(big_client):
     reply = big_client.get("/api/products")
     assert len(reply.json()) == PRODUCTS
     assert median_seconds(lambda: big_client.get("/api/products")) < LIMIT_SECONDS
+
+
+def test_the_quotes_list_with_two_thousand_quotes(big_client):
+    """R100: the Quotes table reads every quote at once."""
+    reply = big_client.get("/api/quotes")
+    assert len(reply.json()) == QUOTES
+    assert median_seconds(lambda: big_client.get("/api/quotes")) < LIMIT_SECONDS

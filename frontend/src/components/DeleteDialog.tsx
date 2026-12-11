@@ -2,14 +2,19 @@
  * The delete dialog (R33-R35). With no linked records it offers Delete and Cancel.
  * With links, it lists them by kind and offers Delete everything, Delete only this
  * record, and Choose which to delete. The backend works out what each choice does.
+ *
+ * No delete removes a deal that quotes hold (R97): a held deal's dialog says why and offers
+ * only Close, and on an organization or a contact, Delete everything is off while it would
+ * delete one, with the reason, and those deals can't be ticked. A delete the backend refuses
+ * anyway, such as one sent while a teammate added a quote, shows its words in the dialog.
  */
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { RadioGroup } from "radix-ui";
 import { toast } from "sonner";
 import { Dialog } from "./Dialog";
 import { useDeleteRecord, useDeletePreview, useLinks } from "../api/hooks";
-import { errorMessage } from "../api/client";
-import type { DeleteChoice, DeleteEffects, DeleteMode, DeleteResult, Links, RecordKind } from "../api/types";
+import { ApiError, errorMessage } from "../api/client";
+import type { DeleteChoice, DeleteEffects, DeleteMode, DeleteResult, Holding, Links, RecordKind } from "../api/types";
 
 const KIND_WORD: Record<RecordKind, string> = { organizations: "organization", contacts: "contact", deals: "deal" };
 const GROUPS: { key: keyof Links["groups"]; label: string }[] = [
@@ -84,14 +89,21 @@ const OPTIONS: { value: DeleteMode; title: string; text: (name: string) => strin
   },
 ];
 
-/** The three choices for a record with links (R35). */
+/** "1 quote", "2 quotes", as the backend says them (holds.py). */
+function held(holding: Holding[]): string {
+  return holding.map(({ noun, count }) => `${count} ${noun}${count === 1 ? "" : "s"}`).join(" and ");
+}
+
+/** The three choices for a record with links (R35). A refused one is off, with its reason (R97). */
 function ModeOptions({
   name,
   mode,
+  refused,
   onChange,
 }: {
   name: string;
   mode: DeleteMode | "";
+  refused: Partial<Record<DeleteMode, string | null>>;
   onChange: (mode: DeleteMode) => void;
 }) {
   return (
@@ -101,19 +113,22 @@ function ModeOptions({
       value={mode}
       onValueChange={(value) => onChange(value as DeleteMode)}
     >
-      {OPTIONS.map((option) => (
-        <RadioGroup.Item key={option.value} value={option.value} className="option">
-          <span className="radio" aria-hidden="true">
-            <RadioGroup.Indicator asChild>
-              <span />
-            </RadioGroup.Indicator>
-          </span>
-          <span>
-            <b>{option.title}</b>
-            <small>{option.text(name)}</small>
-          </span>
-        </RadioGroup.Item>
-      ))}
+      {OPTIONS.map((option) => {
+        const reason = refused[option.value];
+        return (
+          <RadioGroup.Item key={option.value} value={option.value} className="option" disabled={Boolean(reason)}>
+            <span className="radio" aria-hidden="true">
+              <RadioGroup.Indicator asChild>
+                <span />
+              </RadioGroup.Indicator>
+            </span>
+            <span>
+              <b>{option.title}</b>
+              <small>{reason ?? option.text(name)}</small>
+            </span>
+          </RadioGroup.Item>
+        );
+      })}
     </RadioGroup.Root>
   );
 }
@@ -134,41 +149,116 @@ function Checklist({
       {GROUPS.filter((g) => data.groups[g.key].length > 0).map((g) => (
         <div key={g.key}>
           <h4>{g.label}</h4>
-          {data.groups[g.key].map((item) => (
-            <label key={item.id} className="checkrow">
-              <input
-                type="checkbox"
-                checked={(ticked[g.key] ?? []).includes(item.id)}
-                onChange={() => onToggle(g.key, item.id)}
-              />
-              {item.name}
-            </label>
-          ))}
+          {data.groups[g.key].map((item) => {
+            const holding = "held_by" in item ? item.held_by : [];
+            return (
+              <label key={item.id} className="checkrow">
+                <input
+                  type="checkbox"
+                  checked={(ticked[g.key] ?? []).includes(item.id)}
+                  disabled={holding.length > 0}
+                  onChange={() => onToggle(g.key, item.id)}
+                />
+                {item.name}
+                {holding.length > 0 ? (
+                  <small className="checkreason">has {held(holding)}, so it can't be deleted</small>
+                ) : null}
+              </label>
+            );
+          })}
         </div>
       ))}
     </fieldset>
   );
 }
 
-export function DeleteDialog({
-  kind,
-  id,
-  name,
-  open,
-  onOpenChange,
-  onDeleted,
+/** The linked records, by kind, as the dialog lists them before the choices. */
+function LinkGroups({ data }: { data: Links }) {
+  return (
+    <div className="linkgroups">
+      {GROUPS.filter((g) => data.groups[g.key].length > 0).map((g) => (
+        <div key={g.key}>
+          <h3>
+            {g.label} ({data.groups[g.key].length})
+          </h3>
+          <ul>
+            {data.groups[g.key].map((item) => (
+              <li key={item.id}>{item.name}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Delete with the number of records it deletes, once a choice is made, and off while it can't go ahead. */
+function ConfirmButton({
+  mode,
+  effects,
+  disabled,
+  onClick,
 }: {
+  mode: DeleteMode | "";
+  effects: DeleteEffects | undefined;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button type="button" className="btn danger" onClick={onClick} disabled={!mode || disabled}>
+      {mode ? confirmLabel(effects) : "Choose an option"}
+    </button>
+  );
+}
+
+type DialogProps = {
   kind: RecordKind;
   id: number;
   name: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onDeleted?: (result: DeleteResult) => void;
-}) {
-  const links = useLinks(kind, id, open);
+};
+
+/** A deal that quotes hold can't be deleted at all, whatever the choice: it says why, with only Close (R97). */
+function HeldDealDialog({ name, open, onOpenChange, data }: DialogProps & { data: Links }) {
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`${name} can't be deleted`}
+      description={data.effects.all.refused ?? `This deal has ${held(data.held_by)}, so it can't be deleted.`}
+    >
+      <div className="buttons">
+        <button type="button" className="btn secondary" onClick={() => onOpenChange(false)}>
+          Close
+        </button>
+      </div>
+    </Dialog>
+  );
+}
+
+export function DeleteDialog(props: DialogProps) {
+  const links = useLinks(props.kind, props.id, props.open);
+  const data = links.data;
+  if (props.kind === "deals" && data && data.held_by.length > 0) return <HeldDealDialog {...props} data={data} />;
+  return <DeleteChoices {...props} links={links} />;
+}
+
+function DeleteChoices({
+  kind,
+  id,
+  name,
+  open,
+  onOpenChange,
+  onDeleted,
+  links,
+}: DialogProps & { links: ReturnType<typeof useLinks> }) {
   const remove = useDeleteRecord(kind, id);
   const [mode, setMode] = useState<DeleteMode | "">("");
   const [ticked, setTicked] = useState<Record<string, number[]>>({});
+  // The backend's words for a delete it refused, such as a deal a teammate has just quoted (R97).
+  const [refusal, setRefusal] = useState<string | null>(null);
 
   // Each time the dialog opens, it starts with no choice made.
   const [wasOpen, setWasOpen] = useState(open);
@@ -177,6 +267,7 @@ export function DeleteDialog({
     if (open) {
       setMode("");
       setTicked({});
+      setRefusal(null);
     }
   }
 
@@ -194,6 +285,14 @@ export function DeleteDialog({
       return { ...old, [group]: list.includes(itemId) ? list.filter((x) => x !== itemId) : [...list, itemId] };
     });
 
+  const refused = (message: string) => {
+    // Something now holds a deal this would delete: say so here, and read the links again.
+    setRefusal(message);
+    setMode("");
+    setTicked({});
+    void links.refetch();
+  };
+
   const confirm = async () => {
     try {
       const result = await remove.mutateAsync(data?.has_links ? choice : { mode: "all" });
@@ -201,9 +300,60 @@ export function DeleteDialog({
       onOpenChange(false);
       onDeleted?.(result);
     } catch (error) {
-      toast.error(errorMessage(error));
+      if (error instanceof ApiError && error.status === 409) refused(error.message);
+      else toast.error(errorMessage(error));
     }
   };
+
+  const cancel = (
+    <button type="button" className="btn secondary" onClick={() => onOpenChange(false)}>
+      Cancel
+    </button>
+  );
+  let body: ReactNode;
+  if (links.isPending) body = <p className="loading">Loading what's linked…</p>;
+  else if (links.isError) {
+    body = (
+      <p className="formerror" role="alert">
+        {errorMessage(links.error)}
+      </p>
+    );
+  } else if (data?.has_links) {
+    body = (
+      <>
+        <LinkGroups data={data} />
+        <ModeOptions
+          name={name}
+          mode={mode}
+          refused={{ all: data.effects.all.refused, only: data.effects.only.refused }}
+          onChange={(chosen) => {
+            setMode(chosen);
+            setRefusal(null);
+          }}
+        />
+        {mode === "some" ? <Checklist data={data} ticked={ticked} onToggle={toggle} /> : null}
+        <Notes kind={kind} effects={effects} />
+        <div className="buttons">
+          {cancel}
+          <ConfirmButton
+            mode={mode}
+            effects={effects}
+            disabled={remove.isPending || Boolean(refusal ?? effects?.refused)}
+            onClick={confirm}
+          />
+        </div>
+      </>
+    );
+  } else {
+    body = (
+      <div className="buttons">
+        {cancel}
+        <button type="button" className="btn danger" onClick={confirm} disabled={remove.isPending}>
+          Delete
+        </button>
+      </div>
+    );
+  }
 
   return (
     <Dialog
@@ -213,50 +363,12 @@ export function DeleteDialog({
       wide={data?.has_links}
       description={dialogDescription(kind, name, data)}
     >
-      {links.isPending ? (
-        <p className="loading">Loading what's linked…</p>
-      ) : links.isError ? (
+      {refusal ? (
         <p className="formerror" role="alert">
-          {errorMessage(links.error)}
+          {refusal}
         </p>
-      ) : data && data.has_links ? (
-        <>
-          <div className="linkgroups">
-            {GROUPS.filter((g) => data.groups[g.key].length > 0).map((g) => (
-              <div key={g.key}>
-                <h3>
-                  {g.label} ({data.groups[g.key].length})
-                </h3>
-                <ul>
-                  {data.groups[g.key].map((item) => (
-                    <li key={item.id}>{item.name}</li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-          <ModeOptions name={name} mode={mode} onChange={setMode} />
-          {mode === "some" ? <Checklist data={data} ticked={ticked} onToggle={toggle} /> : null}
-          <Notes kind={kind} effects={effects} />
-          <div className="buttons">
-            <button type="button" className="btn secondary" onClick={() => onOpenChange(false)}>
-              Cancel
-            </button>
-            <button type="button" className="btn danger" onClick={confirm} disabled={!mode || remove.isPending}>
-              {mode ? confirmLabel(effects) : "Choose an option"}
-            </button>
-          </div>
-        </>
-      ) : (
-        <div className="buttons">
-          <button type="button" className="btn secondary" onClick={() => onOpenChange(false)}>
-            Cancel
-          </button>
-          <button type="button" className="btn danger" onClick={confirm} disabled={remove.isPending}>
-            Delete
-          </button>
-        </div>
-      )}
+      ) : null}
+      {body}
     </Dialog>
   );
 }

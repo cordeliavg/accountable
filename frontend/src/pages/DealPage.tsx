@@ -11,6 +11,7 @@ import { useDeal } from "../api/hooks";
 import { formatDate } from "../lib/format";
 import { isClosed } from "../lib/stages";
 import { AddedBy } from "../components/AddedBy";
+import { dealQuotesPanel } from "../finance/quotes/panels";
 import { PageState, RecordHead } from "./RecordShell";
 
 export function DealPage() {
@@ -53,50 +54,54 @@ export function DealPage() {
         }
       />
       <div className="recordgrid">
-        <section className="panel" aria-labelledby="deal-details">
-          <div className="ph">
-            <h2 id="deal-details">Details</h2>
-          </div>
-          <dl className="details">
-            <dt>Organization</dt>
-            <dd>
-              {d.organization ? (
-                <Link to={`/organizations/${d.organization.id}`}>{d.organization.name}</Link>
-              ) : (
-                "No organization"
-              )}
-            </dd>
-            <dt>Main contact</dt>
-            <dd>
-              {d.main_contact ? (
-                <Link to={`/contacts/${d.main_contact.id}`}>{d.main_contact.name}</Link>
-              ) : (
-                "No main contact"
-              )}
-            </dd>
-            <dt>Stage</dt>
-            <dd>
-              <StagePill stage={d.stage} />
-            </dd>
-            <dt>Value</dt>
-            <dd>
-              <Money cents={d.value_cents} withCents />
-            </dd>
-            <dt>Probability</dt>
-            <dd className="mono">{d.probability}%</dd>
-            <dt>Expected revenue</dt>
-            <dd>
-              <Money cents={Math.round((d.value_cents * d.probability) / 100)} withCents />
-            </dd>
-            <dt>{closed ? "Closed" : "Expected close"}</dt>
-            <dd>
-              <span className="mono">{formatDate(d.close_date)}</span> {d.late ? <LateBadge /> : null}
-            </dd>
-            <dt>Added</dt>
-            <dd>{formatDate(d.created_at.slice(0, 10))}</dd>
-          </dl>
-          <AddedBy record={d} />
-        </section>
+        <div className="stack16">
+          <section className="panel" aria-labelledby="deal-details">
+            <div className="ph">
+              <h2 id="deal-details">Details</h2>
+            </div>
+            <dl className="details">
+              <dt>Organization</dt>
+              <dd>
+                {d.organization ? (
+                  <Link to={`/organizations/${d.organization.id}`}>{d.organization.name}</Link>
+                ) : (
+                  "No organization"
+                )}
+              </dd>
+              <dt>Main contact</dt>
+              <dd>
+                {d.main_contact ? (
+                  <Link to={`/contacts/${d.main_contact.id}`}>{d.main_contact.name}</Link>
+                ) : (
+                  "No main contact"
+                )}
+              </dd>
+              <dt>Stage</dt>
+              <dd>
+                <StagePill stage={d.stage} />
+              </dd>
+              <dt>Value</dt>
+              <dd>
+                <Money cents={d.value_cents} withCents />
+              </dd>
+              <dt>Probability</dt>
+              <dd className="mono">{d.probability}%</dd>
+              <dt>Expected revenue</dt>
+              <dd>
+                <Money cents={Math.round((d.value_cents * d.probability) / 100)} withCents />
+              </dd>
+              <dt>{closed ? "Closed" : "Expected close"}</dt>
+              <dd>
+                <span className="mono">{formatDate(d.close_date)}</span> {d.late ? <LateBadge /> : null}
+              </dd>
+              <dt>Added</dt>
+              <dd>{formatDate(d.created_at.slice(0, 10))}</dd>
+            </dl>
+            <AddedBy record={d} />
+          </section>
+          {/* The deal's quotes, after its details (R18, R101). */}
+          <dealQuotesPanel.Panel record={{ id: d.id, name: d.name, stage: d.stage }} />
+        </div>
         <section className="panel" aria-labelledby="deal-timeline">
           <div className="ph">
             <h2 id="deal-timeline">Timeline</h2>

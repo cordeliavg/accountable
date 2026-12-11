@@ -17,28 +17,28 @@ The MVP's spec opened with eight concerns, and its plan listed risks. Code comme
 
 **Risks from the MVP build**
 
-| Risk | What the product does |
-|---|---|
-| 1 | The funnel always narrows: a deal counts at every open stage up to the furthest it reached, a won deal at every open stage and at Won, and a lost deal up to the stage it was lost from. |
-| 2 | Stage probabilities come from `GET /api/stages`; a probability typed in the same edit as a stage change is kept (R23). |
-| 3 | A deal created at Won or Lost is treated like a move (R25). |
-| 4 | The Deals table has a stage filter, used by "View all in Deals" (R9, R44). |
-| 6 | A click on a card opens the deal; a drag starts after 6px (R29). |
-| 7 | Names sort on the folded `name_key` ([data model](data-model.md)). |
-| 8 | At R42 size, drawing every card lagged, so each column draws 50 at a time (R44). |
-| 10 | End-to-end drags move the mouse in small steps (`e2e/drag.ts`), which dnd-kit needs. |
-| 11 | Totals change at once through an optimistic update, and a failed save restores the board (R28, R32). |
-| 12 | The seed empties and refills the tables in one transaction and never deletes the file. Scripts use no shell syntax, and paths are built with `pathlib`, for Windows (R4). |
-| 13 | A figure that can't be worked out is `null` and shows "–"; every month in a range is listed (R39). |
-| 14 | "Today" comes from `clock.py`, in the signed-in person's time zone (R56); tests fix it. |
-| 15 | `search_text` holds only a record's own fields, and searches join linked records ([data model](data-model.md)). |
-| 16 | "Delete everything" on an organization keeps deals at other organizations, without their main contact (R34). |
-| 17 | A column is renumbered when the gap between two cards falls below 1e-6 ([data model](data-model.md)). |
-| 18 | The API sends and receives whole cents, and more than two decimal places are refused (R14). |
-| 19 | Alembic in batch mode, one short transaction per request, and one writer at a time: WAL mode and `BEGIN IMMEDIATE` on SQLite, an advisory lock on Postgres ([data model](data-model.md)). |
-| 20 | `npm run dev` listens on 127.0.0.1 only, and the `Host` check accepts only this computer's names and the Render service's own (R1, R54, [API](api.md)). Every route but the health check needs a signed-in person (R47). |
-| 21 | Tests use their own servers and database, and `/api/test/reset` and the sign-in stand-in exist only in test mode, which refuses any database that isn't SQLite (R5, R55). |
-| 22 | The current month's dashed line is a second series that shares the previous month's point. |
+| Risk | What the product does                                                                                                                                                                                                    |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1    | The funnel always narrows: a deal counts at every open stage up to the furthest it reached, a won deal at every open stage and at Won, and a lost deal up to the stage it was lost from.                                 |
+| 2    | Stage probabilities come from `GET /api/stages`; a probability typed in the same edit as a stage change is kept (R23).                                                                                                   |
+| 3    | A deal created at Won or Lost is treated like a move (R25).                                                                                                                                                              |
+| 4    | The Deals table has a stage filter, used by "View all in Deals" (R9, R44).                                                                                                                                               |
+| 6    | A click on a card opens the deal; a drag starts after 6px (R29).                                                                                                                                                         |
+| 7    | Names sort on the folded `name_key` ([data model](data-model.md)).                                                                                                                                                       |
+| 8    | At R42 size, drawing every card lagged, so each column draws 50 at a time (R44).                                                                                                                                         |
+| 10   | End-to-end drags move the mouse in small steps (`e2e/drag.ts`), which dnd-kit needs.                                                                                                                                     |
+| 11   | Totals change at once through an optimistic update, and a failed save restores the board (R28, R32).                                                                                                                     |
+| 12   | The seed empties and refills the tables in one transaction and never deletes the file. Scripts use no shell syntax, and paths are built with `pathlib`, for Windows (R4).                                                |
+| 13   | A figure that can't be worked out is `null` and shows "–"; every month in a range is listed (R39).                                                                                                                       |
+| 14   | "Today" comes from `clock.py`, in the signed-in person's time zone (R56); tests fix it.                                                                                                                                  |
+| 15   | `search_text` holds only a record's own fields, and searches join linked records ([data model](data-model.md)).                                                                                                          |
+| 16   | "Delete everything" on an organization keeps deals at other organizations, without their main contact (R34).                                                                                                             |
+| 17   | A column is renumbered when the gap between two cards falls below 1e-6 ([data model](data-model.md)).                                                                                                                    |
+| 18   | The API sends and receives whole cents, and more than two decimal places are refused (R14).                                                                                                                              |
+| 19   | Alembic in batch mode, one short transaction per request, and one writer at a time: WAL mode and `BEGIN IMMEDIATE` on SQLite, an advisory lock on Postgres ([data model](data-model.md)).                                |
+| 20   | `npm run dev` listens on 127.0.0.1 only, and the `Host` check accepts only this computer's names and the Render service's own (R1, R54, [API](api.md)). Every route but the health check needs a signed-in person (R47). |
+| 21   | Tests use their own servers and database, and `/api/test/reset` and the sign-in stand-in exist only in test mode, which refuses any database that isn't SQLite (R5, R55).                                                |
+| 22   | The current month's dashed line is a second series that shares the previous month's point.                                                                                                                               |
 
 **Things to know about the books code**
 
@@ -47,3 +47,6 @@ The books areas' code comes from the course as it was written (see [API](api.md)
 - **Two "who" modules.** `who.py` (the course's) and `people.py` (this app's) both write `created_by` and `updated_by` and answer with `{id, name}` in the same shape (R49). Change one, and check the other.
 - **Two tables.** The course's `DataTable` (in `frontend/src/finance`) serves the books sections: 50 rows a page, searched, sorted and paged in the browser. This app's serves the CRM, paged by the server (R7, R42). The difference is in [products](products.md)' Known limits.
 - **Two ways to reach the database.** The books code opens its own transactions through `db.reading()` and `db.writing()`, beside the CRM's `Conn`. Both use the request's engine and the same write lock, so saves still run one at a time across both (R3).
+- **Two kinds of panel on a record page.** The Quotes panels on a deal's and an organization's page come from the course (`finance/quotes/panels.tsx`) but are drawn with this app's panel markup (`.panel`, `.ph`, `.linked`), since they sit beside the CRM's own panels. Change the CRM's panels' look, and check these follow.
+- **Holds on deletes.** What keeps a record from being deleted lives in the books areas (`holds.py`, each area's `HOLDS`, joined in `areas.py`), and this app's delete rules (`rules/deletes.py`) ask them before any plan is carried out, inside the delete's own transaction. A new area whose records point at a deal, an organization or a contact adds its `Hold`, or its records could block a delete with a database error rather than the dialog's words (R97). The database refuses such a delete too, since those foreign keys have no delete rule.
+- **`shared/` and the fonts are read when the backend loads.** `company/layout.py` and `company/fonts.py` read `shared/document-designs.json` and `shared/document-fonts.json` at import, so a missing file stops the backend starting rather than failing a download. Render builds from the whole repo, so both are there.

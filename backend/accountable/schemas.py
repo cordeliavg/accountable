@@ -10,6 +10,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 from accountable.errors import ValidationFailed
+from accountable.fields import MAX_CENTS
 
 Stage = Literal["new", "qualified", "proposal", "negotiation", "won", "lost"]
 Status = Literal["lead", "qualified", "customer"]
@@ -126,7 +127,9 @@ class ContactPatch(Body):
 
 # Deals
 
-ValueCents = Annotated[int, Field(ge=0, le=10**13)]
+# Up to $1 trillion, the most a product's price and a quote's subtotal can be, so a quote's
+# acceptance can always set its deal's value (R81, R94). A BIGINT on Postgres (0004).
+ValueCents = Annotated[int, Field(ge=0, le=MAX_CENTS)]
 Probability = Annotated[int, Field(ge=0, le=100)]
 
 

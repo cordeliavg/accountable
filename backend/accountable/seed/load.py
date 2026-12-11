@@ -1,8 +1,9 @@
 """Empties the record tables and loads the sample data, in one transaction: the CRM's, then
-the price list's, from the course (docs/specs/sample-data.md).
+the price list's and the quotes', from the course (docs/specs/sample-data.md).
 
-People and their settings are kept (R4, R51), and the sample rows have no person: they
-show "Sample data" (R49). It never deletes a SQLite database file, so it works while the
+People and their settings are kept (R4, R51), and so are the company settings, which are the
+business's details, not sample records (R79). The sample rows have no person: they show
+"Sample data" (R49). It never deletes a SQLite database file, so it works while the
 app has it open, on every system (Risk 12). Used by first start, `npm run seed` and the tests.
 """
 
@@ -13,9 +14,12 @@ from sqlalchemy import func, select
 from sqlalchemy.engine import Connection
 
 from accountable import clock
+from accountable.company.tables import number_counters
 from accountable.db import activities, contacts, deals, insert_one, organizations
 from accountable.products import sample_data as sample_products
 from accountable.products.tables import products
+from accountable.quotes import sample_data as sample_quotes
+from accountable.quotes.tables import quote_lines, quotes
 from accountable.search import fold, search_text
 from accountable.seed.sample_data import (
     CLOSED_DEALS,
@@ -40,11 +44,13 @@ def _between(start: date, end: date, fraction: float) -> date:
 
 
 def load_sample_data(conn: Connection, today: date | None = None, now: datetime | None = None) -> dict[str, int]:
-    for table in (products, activities, deals, contacts, organizations):
+    # Quotes first: each holds its deal and its products. The count starts again at QT-0001.
+    for table in (quote_lines, quotes, number_counters, products, activities, deals, contacts, organizations):
         conn.execute(table.delete())
     today = today or clock.today()
     _Loader(conn, today, now or clock.now()).load()
     sample_products.fill(conn, today)
+    sample_quotes.fill(conn, today)
     return counts(conn)
 
 
@@ -274,4 +280,5 @@ def counts(conn: Connection) -> dict[str, int]:
         "activities": n(activities, activities.c.kind.in_(("note", "call", "email"))),
         "stage_and_status_changes": n(activities, activities.c.kind.in_(("stage_change", "status_change"))),
         "products": n(products),
+        "quotes": n(quotes),
     }

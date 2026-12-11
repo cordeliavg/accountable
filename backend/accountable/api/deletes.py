@@ -6,6 +6,7 @@ from fastapi import APIRouter
 
 from accountable.api.common import Conn
 from accountable.auth.person import CurrentPerson
+from accountable.holds import Holds
 from accountable.rules import deletes
 from accountable.schemas import DeleteIn
 
@@ -15,12 +16,13 @@ KINDS: dict[KindPath, deletes.Kind] = {"organizations": "organization", "contact
 
 
 @router.get("/{kind}/{record_id}/links")
-def read_links(kind: KindPath, record_id: int, conn: Conn):
-    return deletes.links(conn, KINDS[kind], record_id)
+def read_links(kind: KindPath, record_id: int, conn: Conn, holds: Holds):
+    return deletes.links(conn, KINDS[kind], record_id, holds)
 
 
 @router.post("/{kind}/{record_id}/delete")
-def delete(kind: KindPath, record_id: int, body: DeleteIn, conn: Conn, person: CurrentPerson):
+def delete(kind: KindPath, record_id: int, body: DeleteIn, conn: Conn, person: CurrentPerson, holds: Holds):
+    """Whatever holds a deal, such as its quotes, is read from the app's holds (R97)."""
     if body.dry_run:
-        return deletes.preview(conn, KINDS[kind], record_id, body.mode, body.delete_ids)
-    return deletes.delete_record(conn, KINDS[kind], record_id, body.mode, body.delete_ids, by=person.id)
+        return deletes.preview(conn, KINDS[kind], record_id, body.mode, body.delete_ids, holds)
+    return deletes.delete_record(conn, KINDS[kind], record_id, body.mode, body.delete_ids, by=person.id, holds=holds)

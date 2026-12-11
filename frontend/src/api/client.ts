@@ -148,6 +148,13 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
   return data as T;
 }
 
+/** A file, such as a quote's PDF or the logo: signed in like `api`, renewing the session once on a 401. */
+export async function apiBlob(path: string): Promise<Blob> {
+  const response = await sendSignedIn(path, {});
+  if (!response.ok) throw errorFrom(response.status, await readJson(response));
+  return response.blob();
+}
+
 /**
  * Sends a POST whose answer is a stream of JSON lines, and gives each line as it arrives,
  * however the chunks split them (R58). Signed in like `api`, renewing the session once on a 401.

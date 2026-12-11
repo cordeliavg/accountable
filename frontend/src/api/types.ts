@@ -145,14 +145,25 @@ export interface DeleteEffects {
   activities_without_link: number;
   linked_records: number;
   deals_losing_contact: Ref[];
+  /** Why this choice can't go ahead, such as a deal it would delete having quotes, or null (R97). */
+  refused: string | null;
+}
+
+/** How many records of one kind, such as quotes, hold a record, so it can't be deleted (R97). */
+export interface Holding {
+  noun: string;
+  count: number;
 }
 
 export interface Links {
   kind: "organization" | "contact" | "deal";
   id: number;
   name: string;
-  groups: { contacts: Ref[]; deals: Ref[]; activities: Ref[] };
+  /** A linked deal says what holds it, if anything does, so it can't be ticked (R97). */
+  groups: { contacts: Ref[]; deals: (Ref & { held_by: Holding[] })[]; activities: Ref[] };
   has_links: boolean;
+  /** What holds the record itself, such as a deal's quotes (R97). */
+  held_by: Holding[];
   effects: { all: DeleteEffects; only: DeleteEffects };
 }
 

@@ -4,24 +4,24 @@ Part of the [Accountable spec](../spec.md). The prices offered to a customer on 
 
 The code comes from the course's own line of the app (`week2day4-end`, where these requirements were Q5 to Q37), brought in as it is and joined to this app where they meet (see [API](api.md), "Where the books code meets this app"). Its comments still cite the course's numbers:
 
-| Course | Here |
-| --- | --- |
-| Q5, Q6, Q7 | R86 |
-| Q8, Q9, Q10 | R87 |
-| Q11, Q12, Q13, Q14 | R88 |
-| Q15, Q16, Q17 | R89 |
-| Q18 | R90 |
-| Q19 | R91 |
-| Q20 | R92 |
-| Q21 | R93 |
-| Q22, Q23 | R94 |
-| Q24 | R95 |
-| Q25 | R96 |
-| Q26, Q27 | R97 |
-| Q28, Q29 | R98 |
-| Q30, Q31, Q32 | R99 (and R83) |
-| Q33, Q34, Q35 | R100 |
-| Q36, Q37 | R101 |
+| Course             | Here          |
+| ------------------ | ------------- |
+| Q5, Q6, Q7         | R86           |
+| Q8, Q9, Q10        | R87           |
+| Q11, Q12, Q13, Q14 | R88           |
+| Q15, Q16, Q17      | R89           |
+| Q18                | R90           |
+| Q19                | R91           |
+| Q20                | R92           |
+| Q21                | R93           |
+| Q22, Q23           | R94           |
+| Q24                | R95           |
+| Q25                | R96           |
+| Q26, Q27           | R97           |
+| Q28, Q29           | R98           |
+| Q30, Q31, Q32      | R99 (and R83) |
+| Q33, Q34, Q35      | R100          |
+| Q36, Q37           | R101          |
 
 The course's Q38, Create invoice on an accepted quote, comes with invoices.
 
@@ -32,11 +32,11 @@ The course's Q38, Create invoice on an accepted quote, comes with invoices.
 - **R86** A quote holds the prices offered to a customer on one deal: lines from the price list (R67), each with a quantity and a price, added up, with the tax from the company settings (R75). Quotes is under **Sales** in the top bar, before Products (R74), at `/quotes`. Each quote has its own page, and the pages of deals and organizations list their quotes (R101).
   - A quote is a draft, sent, accepted or declined. Statuses only move forward, so a mistake is fixed by copying the quote (R96), and nothing moves a quote back.
 
-    | Status | Can become | By |
-    |---|---|---|
-    | Draft | Sent or declined | Mark as sent (R92), Decline (R95) |
-    | Sent | Accepted or declined | Accept (R94), Decline (R95) |
-    | Accepted, Declined | Nothing | |
+    | Status             | Can become           | By                                |
+    | ------------------ | -------------------- | --------------------------------- |
+    | Draft              | Sent or declined     | Mark as sent (R92), Decline (R95) |
+    | Sent               | Accepted or declined | Accept (R94), Decline (R95)       |
+    | Accepted, Declined | Nothing              |                                   |
 
   - A sent quote shows as **Expired** from the day after its valid-until date, everywhere a status shows: its page, the Quotes table, the figures above it and the panels. On the valid-until date itself it's still Sent, as a deal due today isn't late (R10). Expired is worked out from the person's today (R56) and never saved, so an expired quote can still be accepted or declined: the team decides whether to honor a late yes.
 
@@ -53,11 +53,11 @@ The course's Q38, Create invoice on an accepted quote, comes with invoices.
   - While the quote is a draft, a line's description, quantity and unit price can be changed, and a line can be removed. Its name stays the product's. Lines keep the order they were added in.
   - A line keeps the product's name as it was when the line was added, and the description and price it has on the quote, so a later change to the product, or archiving it, never changes a quote. The backend takes a new line's name from the product, never from the request.
 
-    | Field | Rule | Message beside the field |
-    |---|---|---|
-    | Description | Optional, over as many lines as it needs. Starts as the product's description | |
-    | Quantity | Required. A whole number from 1 to 1,000,000, with commas allowed when typed (R81) | Enter a whole number from 1 to 1,000,000 |
-    | Unit price | Required. Dollars and cents from $0.00 to $1 trillion, typed as a product's price is (R69) | Enter a price in dollars and cents, such as 49.50 |
+    | Field       | Rule                                                                                       | Message beside the field                          |
+    | ----------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+    | Description | Optional, over as many lines as it needs. Starts as the product's description              |                                                   |
+    | Quantity    | Required. A whole number from 1 to 1,000,000, with commas allowed when typed (R81)         | Enter a whole number from 1 to 1,000,000          |
+    | Unit price  | Required. Dollars and cents from $0.00 to $1 trillion, typed as a product's price is (R69) | Enter a price in dollars and cents, such as 49.50 |
 
   - A quote has at most 100 lines, with "Keep the quote to 100 lines or fewer", and a subtotal of at most $1 trillion, with "Keep the subtotal to $1 trillion or less" (R81). The page checks both before it saves, and so does the backend.
 
@@ -79,13 +79,13 @@ The course's Q38, Create invoice on an accepted quote, comes with invoices.
   - A save that changes nothing isn't a change (R49). While someone is typing, a teammate's newer save to the same draft doesn't overwrite what they've typed, as on the Company settings page (R78), and the last save wins. Leaving the page drops anything not yet saved.
 - **R92** Mark as sent, on a draft, asks first: "Mark QT-0004 as sent? It can't be changed after this. To change it later, copy it to a new draft." It saves anything typed first, then sends, so what's sent is what's on screen. Sending fixes the company's details (R99), the tax (R89) and Prepared for (R90) on the quote, records the day it was sent, and shows "Quote sent." It's refused, leaving the quote a draft with what was typed saved, when:
 
-  | When | Message |
-  |---|---|
-  | The deal is closed | This deal is closed, so its quotes can't be sent. |
-  | The deal has no organization | Give the deal an organization before sending its quote. |
-  | The quote has no lines | Add a line before sending the quote. |
+  | When                                 | Message                                                    |
+  | ------------------------------------ | ---------------------------------------------------------- |
+  | The deal is closed                   | This deal is closed, so its quotes can't be sent.          |
+  | The deal has no organization         | Give the deal an organization before sending its quote.    |
+  | The quote has no lines               | Add a line before sending the quote.                       |
   | The valid-until date is before today | Choose a valid-until date from today on. (beside the date) |
-  | No company name is saved (R79) | Add the company's name in Company settings first. |
+  | No company name is saved (R79)       | Add the company's name in Company settings first.          |
 
 - **R93** Only a draft can be changed. A sent, accepted or declined quote's page shows the quote with no form, and the API refuses any change to its valid-until date or its lines with a 409: "QT-0004 has been sent, so it can't be changed. Copy it to make a new draft.", with accepted or declined in place of sent.
   - A teammate's save to a draft that was sent while they were editing it is refused with the same words, and what they typed stays on screen, even when the page reads the quote again.
@@ -110,7 +110,7 @@ The course's Q38, Create invoice on an accepted quote, comes with invoices.
 ### No deleting
 
 - **R97** Quotes are never deleted, so their numbers never have gaps. Neither the app nor the API has a way to delete one. `npm run seed` puts them back with the rest of the sample data (R4).
-  - A quote holds its deal, so no delete may remove a deal that has quotes, whichever record it starts from (R33, R34). A deal with quotes can't be deleted: its delete dialog is titled "Annual support can't be deleted", says "This deal has 2 quotes, so it can't be deleted.", and offers only Close. On an organization or a contact, "Delete everything" is refused while any deal it would delete has quotes, with the same kind of words, and in "Choose which to delete" those deals can't be ticked; "Delete only this record" still works. A delete that gets past the dialog, such as one sent while a teammate adds a quote, is refused with the same words.
+  - A quote holds its deal, so no delete may remove a deal that has quotes, whichever record it starts from (R33, R34). A deal with quotes can't be deleted: its delete dialog is titled "Annual support can't be deleted", says "This deal has 2 quotes, so it can't be deleted.", and offers only Close. On an organization or a contact, "Delete everything" is off while any deal it would delete has quotes, with the reason in place of its description, such as "Renewal has 1 quote, so it can't be deleted.", or "Renewal and 2 other deals have quotes, so they can't be deleted."; in "Choose which to delete" those deals can't be ticked, each saying "has 1 quote, so it can't be deleted"; "Delete only this record" still works. A delete that gets past the dialog, such as one sent while a teammate adds a quote, is refused with the same words, which the dialog shows, and it then reads the links again.
   - Quotes don't hold the deal's organization or main contact. When either is deleted or unlinked, the deal and its quotes stay: drafts then leave it out of Prepared for, and can't be sent until the deal has an organization again, and sent quotes keep theirs.
 
 ### The quote page
@@ -145,12 +145,12 @@ The course's Q38, Create invoice on an accepted quote, comes with invoices.
 - **Status chips.** Fully round, like the Archived chip, in the course's tones, each already one of the books screens' chip tones: Draft quiet (the page color with muted text, or the panel color where the chip sits on the page, as beside the quote's number); Sent in Cerulean Deep with white text, for waiting on someone; Accepted in Sea Green with Midnight text; Expired and Declined in Raspberry Deep with white text, as Late and Lost are.
 - **Quote page.** The title is the quote's number in JetBrains Mono, with its status chip after it, or "New quote" before the first save. The deal's name sits under the title as a link. The buttons sit at the right of the title:
 
-  | Status | Main button | Other buttons |
-  |---|---|---|
-  | Draft | Save quote | Mark as sent, Decline, Copy to new draft, Download PDF |
-  | Sent or expired | Accept | Decline, Copy to new draft, Download PDF |
-  | Accepted | | Copy to new draft, Download PDF |
-  | Declined | | Copy to new draft, Download PDF |
+  | Status          | Main button | Other buttons                                          |
+  | --------------- | ----------- | ------------------------------------------------------ |
+  | Draft           | Save quote  | Mark as sent, Decline, Copy to new draft, Download PDF |
+  | Sent or expired | Accept      | Decline, Copy to new draft, Download PDF               |
+  | Accepted        |             | Copy to new draft, Download PDF                        |
+  | Declined        |             | Copy to new draft, Download PDF                        |
 
   Copy to new draft shows only while the deal is open. A new draft has Save quote alone. The main button is Sea Green with Midnight text, and the others are secondary buttons. Decline isn't a delete, so it isn't Raspberry.
 
@@ -159,6 +159,7 @@ The course's Q38, Create invoice on an accepted quote, comes with invoices.
   - Right, the rest of the width: the preview, R84's document at the column's width, its pages one under another with 24px between. It stays in view while the form scrolls. Its pages are white paper, in dark mode too. The page reads the company settings with the quote, for the look, and if they can't be read it says so with Try again.
 
   Enter in a one-line box saves, and in a description box it starts a new line. The dialogs for Mark as sent, Accept, Decline and the deal picker are the app's usual dialogs, and their main buttons read Mark as sent, Accept quote, Decline quote and Continue. At 1280 by 720, the title, buttons and first line fit without scrolling.
+
 - **The quote document.** Drawn in the company's design (R84), with a quote's words in the document's places: "Quote" as its title; Date and Valid until as its dates; "Prepared for" over the organization, the contact and their email, each on its own line, with any blank left out, and the heading left out too when there's nobody; and Subtotal, the tax labeled as R89 says, and Total. A draft is marked DRAFT under its title, and a new draft has "Draft" where its number goes until it's first saved. The foot of each page has the number and the page, such as "QT-0004, page 1 of 2".
 - **Panels.** Short linked lists, as the deal's and organization's other panels are, under the details panel.
 - The screens come from the course's code and use Tailwind's classes on this app's tokens, like Products (see [design](design.md)).

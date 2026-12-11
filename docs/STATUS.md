@@ -524,7 +524,18 @@ The second books change, from `products`, on the same bridge.
   - Accepting sets the deal's value to the cent, since a deal's value has cents here.
   - `npm run seed` leaves the company settings as they are, since it can run on the team's database.
   - The "Last changed by" line has no date, as R49's lines don't.
-- `plan.md` written: what is copied, what the bridge adds (accepting through this app's move to Won, the holds on deletes, `/api/company` and the `["company"]` query key, the made-up company written only on a new database), in 11 steps. Next: the build.
+- `plan.md` written: what is copied, what the bridge adds (accepting through this app's move to Won, the holds on deletes, `/api/company` and the `["company"]` query key, the made-up company written only on a new database), in 11 steps.
+
+## 2026-12-10: Quotes, the build (`docs/changes/quotes/`)
+
+Company settings and quotes, copied from the course on the bridge, as `plan.md` says. Its build notes list each difference from the plan.
+
+- **Backend:** `company/` and `quotes/` copied, with `holds.py`; migration `0004_quotes` (five tables, the default company row, RLS, and `deals.value_cents` as a BIGINT on Postgres); `areas.py` joins the books areas to the app; accepting a quote moves the deal through `stages.move_deal` and sets its value to the cent; the delete rules ask the holds, so no delete removes a deal with quotes (R97); 22 sample quotes on this app's deals, numbered from QT-0001; the made-up company on a new database and in the tests' reset only.
+- **Frontend:** `finance/company/`, `finance/quotes/` and the course's pickers and helpers copied; the routes `/settings`, `/quotes`, `/quotes/new` and `/quotes/:id`; Quotes in Sales; Company settings in the user menu; the Quotes panels on deal and organization pages; the delete dialog's R97 cases.
+- **The owner's decisions:** a deal is worth up to $1 trillion, as a quote can be; test files are left out of the rule that only `tokens.css` writes a color.
+- **Found and fixed:** a deal over $21,474,836.47 couldn't be saved on Postgres (an INTEGER column), before this change too.
+- **Tests:** backend 1,052 (the course's company, numbers, fonts, layout, quotes and PDF tests, and new ones for deletes, the migration, the seed, the deal limit and the speed of 2,000 quotes); Vitest, with the course's company and quotes tests; end to end, the course's `quotes.spec.ts` (9) and `settings.spec.ts` (8), and `delete.spec.ts` adapted to R97.
+- **Still to do:** Deploy (the reviewer, ui-check with screenshots before and after in both modes, the harness round); before the merge, on Supabase by hand: the migration, a quote added, sent, accepted on a deal over $21.4 million, and its PDF downloaded.
 
 ## Ideas for later
 

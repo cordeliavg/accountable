@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { connectSession, NETWORK_MESSAGE } from "../../api/client";
-import { api, ApiError, CONNECTION_MESSAGE, kindOf } from "./api";
+import { api, ApiError, CONNECTION_MESSAGE, download, fetchFile, kindOf } from "./api";
 
 type Sent = { url: string; headers: Record<string, string> };
 
@@ -106,5 +106,63 @@ describe("the course's API client", () => {
     const error = await failure(api("/products", { signal: stop.signal }));
     expect(error).not.toBeInstanceOf(ApiError);
     expect((error as Error).name).toBe("AbortError");
+  });
+});
+
+describe("files: a quote's PDF and the logo (R85, R99)", () => {
+  it("reads a file's bytes under /api, with the token, renewing the session once on a 401", async () => {
+    const renew = vi.fn(async () => "renewed-token");
+    disconnect = connectSession({ token: () => "old-token", renew, expire: () => {} });
+    const sent: Sent[] = [];
+    const replies = [new Response(null, { status: 401 }), new Response("%PDF-1.4", { status: 200 })];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit = {}) => {
+        sent.push({ url, headers: init.headers as Record<string, string> });
+        return replies.shift() as Response;
+      }),
+    );
+    const file = await fetchFile("/quotes/4/pdf");
+    expect(await file.text()).toBe("%PDF-1.4");
+    expect(renew).toHaveBeenCalledTimes(1);
+    expect(sent.map((request) => [request.url, request.headers.Authorization])).toEqual([
+      ["/api/quotes/4/pdf", "Bearer old-token"],
+      ["/api/quotes/4/pdf", "Bearer renewed-token"],
+    ]);
+  });
+
+  it("gives a refused file the course's kind of error, with this app's words", async () => {
+    answer({
+      status: 409,
+      body: { error: { code: "http_error", message: "Add the company's name in Company settings first.", fields: {} } },
+    });
+    const error = await failure(fetchFile("/quotes/4/pdf"));
+    expect([error.kind, error.message]).toEqual(["server", "Add the company's name in Company settings first."]);
+  });
+
+  it("saves a download under its name, and lets go of the file afterwards", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("%PDF-1.4", { status: 200 })),
+    );
+    const address = "blob:quote";
+    const made = vi.spyOn(URL, "createObjectURL").mockReturnValue(address);
+    const revoked = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    const clicked = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      expect([this.href, this.download]).toEqual([address, "QT-0004.pdf"]);
+    });
+    try {
+      await download("/quotes/4/pdf", "QT-0004.pdf");
+      expect(clicked).toHaveBeenCalledTimes(1);
+      expect(made).toHaveBeenCalledTimes(1);
+      vi.runAllTimers();
+      expect(revoked).toHaveBeenCalledWith(address);
+    } finally {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    }
   });
 });

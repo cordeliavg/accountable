@@ -184,6 +184,24 @@ def test_deal_create_read_update(client):
     assert updated["timeline"][0]["details"] == {"from": "new", "to": "proposal"}
 
 
+def test_a_deal_is_worth_up_to_a_trillion_dollars_as_a_quote_can_be(client):
+    """R81, R94: an accepted quote can make its deal worth up to $1 trillion, so the deal's own form
+    takes that much too, and a save of its other fields still works."""
+    deal = make_deal(client, "Enterprise", value_cents=100_000_000_000_000)
+    assert deal["value_cents"] == 100_000_000_000_000
+    renamed = client.patch(
+        f"/api/deals/{deal['id']}", json={"name": "Enterprise renewal", "value_cents": deal["value_cents"]}
+    )
+    assert renamed.status_code == 200, renamed.text
+    org = make_org(client, "Bigger")["id"]
+    refused = client.post(
+        "/api/deals",
+        json={"name": "Too much", "organization_id": org, "stage": "new", "value_cents": 100_000_000_000_001},
+    )
+    assert refused.status_code == 422
+    assert set(error_of(refused)["fields"]) == {"value_cents"}
+
+
 def test_deal_stage_filter(seeded_client):
     for stage in ("new", "won", "lost"):
         items = seeded_client.get("/api/deals", params={"stage": stage, "page_size": 100}).json()["items"]

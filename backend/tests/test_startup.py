@@ -1,5 +1,6 @@
 """R2, R3 and Risk 20: first start, restarts, and listening on this computer only."""
 
+import importlib
 import json
 import os
 import socket
@@ -55,6 +56,8 @@ def test_a_change_is_still_there_after_a_restart(tmp_path):
 
 
 def test_the_migration_matches_the_tables_in_code(db_path):
+    # Every table the app has: the CRM's, in db.py, and each books area's, which areas.py loads.
+    importlib.import_module("accountable.areas")
     engine = make_engine(sqlite_url(db_path))
     with engine.connect() as conn:
         diff = compare_metadata(MigrationContext.configure(conn), metadata)

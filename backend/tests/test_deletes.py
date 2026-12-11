@@ -1,12 +1,15 @@
-"""R33-R35, Concerns 1 and 2, Risk 16: deleting records and their links."""
+"""R33-R35, R97, Concerns 1 and 2, Risk 16: deleting records and their links, and the deals quotes hold."""
 
 import pytest
-from conftest import make_activity, make_contact, make_deal, make_org
-from sqlalchemy import func, select
+from conftest import error_of, make_activity, make_contact, make_deal, make_org
+from sqlalchemy import delete, func, select
 from sqlalchemy.engine import Connection
+from sqlalchemy.exc import IntegrityError
 
+from accountable import areas, db
 from accountable.db import activities, contacts, deals, organizations
 from accountable.errors import ValidationFailed
+from accountable.quotes.tables import quotes
 from accountable.rules import deletes, stages
 
 
@@ -247,3 +250,129 @@ def test_a_failure_part_way_through_rolls_back_the_whole_delete(engine, monkeypa
         assert count(conn, organizations) == 1
         assert count(conn, contacts) == 1
         assert count(conn, deals) == 1
+
+
+# R97: a quote holds its deal, whichever record the delete starts from.
+
+
+def add_quote(api, deal: int) -> int:
+    reply = api.post("/api/quotes", json={"deal_id": deal})
+    assert reply.status_code == 201, reply.text
+    return reply.json()["id"]
+
+
+def delete_through_api(api, path: str, mode: str, delete_ids=None):
+    return api.post(f"{path}/delete", json={"mode": mode, "delete_ids": delete_ids or {}})
+
+
+def quote_count() -> int:
+    with db.reading() as conn:
+        return count(conn, quotes)
+
+
+def test_quotes_hold_deals_on_the_app(api):
+    assert api.app.state.holds == list(areas.HOLDS)
+    assert [(hold.held, hold.noun) for hold in api.app.state.holds] == [(deals, "quote")]
+
+
+def test_a_deal_with_quotes_cant_be_deleted_whatever_the_choice(api, make):
+    deal = make.deal("Annual support", stage="proposal")
+    add_quote(api, deal)
+    add_quote(api, deal)
+    words = "This deal has 2 quotes, so it can't be deleted."
+
+    links = api.get(f"/api/deals/{deal}/links").json()
+    assert links["held_by"] == [{"noun": "quote", "count": 2}]
+    assert (links["effects"]["all"]["refused"], links["effects"]["only"]["refused"]) == (words, words)
+    for mode in ("all", "only", "some"):
+        refused = delete_through_api(api, f"/api/deals/{deal}", mode)
+        assert (refused.status_code, error_of(refused)["message"]) == (409, words), mode
+    assert api.get(f"/api/deals/{deal}").status_code == 200
+    assert quote_count() == 2
+
+
+def test_an_organization_cant_delete_its_deals_with_quotes_but_can_delete_only_itself(api, make, deal_row):
+    organization = make.organization("Harbor & Pine")
+    held = make.deal("Renewal", stage="proposal", organization_id=organization)
+    free = make.deal("Kiosks", stage="new", organization_id=organization)
+    quote = add_quote(api, held)
+    path = f"/api/organizations/{organization}"
+    words = "Renewal has 1 quote, so it can't be deleted."
+
+    links = api.get(f"{path}/links").json()
+    assert links["held_by"] == []
+    assert {deal["name"]: deal["held_by"] for deal in links["groups"]["deals"]} == {
+        "Kiosks": [],
+        "Renewal": [{"noun": "quote", "count": 1}],
+    }
+    assert (links["effects"]["all"]["refused"], links["effects"]["only"]["refused"]) == (words, None)
+    for mode, ticked in (("all", None), ("some", {"deals": [held, free]}), ("some", {"deals": [held]})):
+        refused = delete_through_api(api, path, mode, ticked)
+        assert (refused.status_code, error_of(refused)["message"]) == (409, words), (mode, ticked)
+    assert api.get(path).status_code == 200
+
+    assert delete_through_api(api, path, "some", {"deals": [free]}).status_code == 200
+    assert api.get(f"/api/deals/{free}").status_code == 404
+    assert deal_row(held).organization_id is None
+    assert api.get(f"/api/quotes/{quote}").json()["prepared_for"]["organization"] is None
+
+
+def test_only_this_organization_leaves_its_deals_and_their_quotes(api, make, deal_row):
+    organization = make.organization("Harbor & Pine")
+    held = make.deal("Renewal", stage="proposal", organization_id=organization)
+    add_quote(api, held)
+    assert delete_through_api(api, f"/api/organizations/{organization}", "only").status_code == 200
+    assert deal_row(held).organization_id is None
+    assert quote_count() == 1
+
+
+def test_two_held_deals_are_named_together(api, make):
+    organization = make.organization("Harbor & Pine")
+    for name in ("Renewal", "Kiosks", "Upgrade"):
+        add_quote(api, make.deal(name, stage="proposal", organization_id=organization))
+    links = api.get(f"/api/organizations/{organization}/links").json()
+    assert links["effects"]["all"]["refused"] == "Kiosks and 2 other deals have quotes, so they can't be deleted."
+
+
+def test_a_contact_cant_delete_the_deals_they_lead_with_quotes_but_can_delete_only_themselves(api, make, deal_row):
+    organization = make.organization("Harbor & Pine")
+    contact = make.contact("Sam Carter", organization_id=organization)
+    held = make.deal("Renewal", stage="proposal", organization_id=organization, main_contact_id=contact)
+    add_quote(api, held)
+    path = f"/api/contacts/{contact}"
+
+    refused = delete_through_api(api, path, "all")
+    assert (refused.status_code, error_of(refused)["message"]) == (409, "Renewal has 1 quote, so it can't be deleted.")
+    assert delete_through_api(api, path, "only").status_code == 200
+    assert deal_row(held).main_contact_id is None
+    assert quote_count() == 1
+
+
+def test_a_quote_added_after_the_dialog_opened_is_caught_by_the_delete(api, make):
+    deal = make.deal("Renewal", stage="proposal")
+    assert api.get(f"/api/deals/{deal}/links").json()["effects"]["all"]["refused"] is None
+    add_quote(api, deal)  # a teammate's, while the dialog is open
+    refused = delete_through_api(api, f"/api/deals/{deal}", "all")
+    assert (refused.status_code, error_of(refused)["message"]) == (
+        409,
+        "This deal has 1 quote, so it can't be deleted.",
+    )
+    assert quote_count() == 1
+
+
+def test_the_preview_of_a_choice_says_why_its_refused(api, make):
+    organization = make.organization("Harbor & Pine")
+    held = make.deal("Renewal", stage="proposal", organization_id=organization)
+    add_quote(api, held)
+    preview = api.post(
+        f"/api/organizations/{organization}/delete",
+        json={"mode": "some", "delete_ids": {"deals": [held]}, "dry_run": True},
+    )
+    assert preview.json()["refused"] == "Renewal has 1 quote, so it can't be deleted."
+
+
+def test_the_database_refuses_a_held_delete_that_gets_past_the_rules(api, make):
+    deal = make.deal("Renewal", stage="proposal")
+    add_quote(api, deal)
+    with pytest.raises(IntegrityError), db.writing() as conn:
+        conn.execute(delete(deals).where(deals.c.id == deal))

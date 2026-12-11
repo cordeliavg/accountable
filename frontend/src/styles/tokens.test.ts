@@ -175,11 +175,13 @@ describe("colors stay in tokens.css", () => {
     });
   }
 
+  // The rule is for the code that draws the screens. Tests are left out, as the course left them
+  // out: their colors are data, such as an accent color a person types, and this file's own test
+  // below needs sample colors (the owner's decision, docs/changes/quotes/plan.md, Build notes).
+  const isTest = (file: string) => /\.test\.tsx?$/.test(file);
+
   it("no other file in src writes a color out", () => {
-    // This file is left out too: its own test below needs sample colors.
-    const files = sourceFiles(SRC).filter(
-      (file) => file !== path.join(STYLES, "tokens.css") && file !== path.join(STYLES, "tokens.test.ts"),
-    );
+    const files = sourceFiles(SRC).filter((file) => file !== path.join(STYLES, "tokens.css") && !isTest(file));
     expect(files.map((file) => path.relative(SRC, file))).toEqual(
       expect.arrayContaining([
         "styles/app.css",
@@ -204,7 +206,7 @@ describe("colors stay in tokens.css", () => {
     const NOT_COLORS =
       /^(left|right|center|justify|start|end|wrap|nowrap|ellipsis|clip|separate|collapse|spacing|none)$/;
     const used = sourceFiles(path.join(SRC, "finance"))
-      .filter((file) => file.endsWith(".tsx"))
+      .filter((file) => file.endsWith(".tsx") && !isTest(file))
       .flatMap((file) => [
         ...readFileSync(file, "utf8").matchAll(
           /\b(?:bg|text|border|fill|stroke|ring|outline|decoration)-([a-z][a-z-]*[a-z])\b/g,

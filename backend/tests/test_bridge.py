@@ -13,7 +13,7 @@ import pytest
 from conftest import NOW, TODAY
 from sqlalchemy import func, insert, select
 
-from accountable import api, clock, db, sample, users, who
+from accountable import api, areas, clock, db, sample, users, who
 from accountable.auth import CurrentUser
 from accountable.auth.standin import ANA
 from accountable.fields import field_messages
@@ -129,10 +129,10 @@ def test_a_field_error_answers_in_this_apps_error_shape(probe):
 
 
 def test_a_books_routes_messages_are_its_areas_and_the_crms_stay_its_own(monkeypatch):
-    monkeypatch.setitem(api.AREA_MESSAGES, "products", {"name": "Enter a name"})
-    assert api.area_messages("/api/products/7") == {"name": "Enter a name"}
-    assert api.area_messages("/api/organizations") is None
-    assert api.area_messages("/health") is None
+    monkeypatch.setitem(areas.AREA_MESSAGES, "products", {"name": "Enter a name"})
+    assert areas.area_messages("/api/products/7") == {"name": "Enter a name"}
+    assert areas.area_messages("/api/organizations") is None
+    assert areas.area_messages("/health") is None
 
 
 def test_a_field_inside_a_list_is_keyed_by_its_place():

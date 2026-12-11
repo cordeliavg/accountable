@@ -17,6 +17,10 @@ import { DealPage } from "./pages/DealPage";
 import { PipelinePage } from "./pages/PipelinePage";
 import { Products } from "./finance/products/pages/Products";
 import { Product } from "./finance/products/pages/Product";
+import { SettingsPage } from "./finance/company/SettingsPage";
+import { SampleInvoice } from "./finance/invoices/SampleInvoice";
+import { NewDraft, Quote } from "./finance/quotes/pages/Quote";
+import { Quotes } from "./finance/quotes/pages/Quotes";
 import { CopilotPanel } from "./copilot/CopilotPanel";
 import { CopilotProvider, useCopilot } from "./copilot/CopilotProvider";
 
@@ -52,7 +56,7 @@ function Books({ page }: { page: ReactNode }) {
 }
 
 /** A record's own page, which fits beside the Copilot panel; the dashboard, tables and board don't. */
-const RECORD_PAGE = /^\/(organizations|contacts|deals|products)\/[^/]+/;
+const RECORD_PAGE = /^\/(organizations|contacts|deals|products|quotes)\/[^/]+/;
 
 /** The page, and the Copilot panel beside it when it's open; the page narrows to make room (R57). */
 function Workspace() {
@@ -75,6 +79,10 @@ function Workspace() {
             <Route path="/pipeline" element={<PipelinePage />} />
             <Route path="/products" element={<Books page={<Products />} />} />
             <Route path="/products/:id" element={<Books page={<Product />} />} />
+            <Route path="/quotes" element={<Books page={<Quotes />} />} />
+            <Route path="/quotes/new" element={<Books page={<NewDraft />} />} />
+            <Route path="/quotes/:id" element={<Books page={<Quote />} />} />
+            <Route path="/settings" element={<Books page={<SettingsPage preview={SampleInvoice} />} />} />
             <Route path="*" element={<Placeholder title="Page not found" />} />
           </Routes>
         </main>

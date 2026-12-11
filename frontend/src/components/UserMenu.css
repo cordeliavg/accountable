@@ -76,6 +76,10 @@
   display: flex;
   color: var(--sea-green-text);
 }
+.usermenu-company,
 .usermenu-signout {
   margin-top: 12px;
+}
+.usermenu-company + .usermenu-signout {
+  margin-top: 0;
 }

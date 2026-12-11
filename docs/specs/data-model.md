@@ -9,11 +9,12 @@ Postgres on Supabase for the app. SQLite, in WAL mode with foreign keys on, for 
 **contacts:** `id`, `name` (required), `email`, `phone`, `job_title`, `organization_id` (may be null), `status` (`lead`, `qualified` or `customer`; default `lead`), `created_at`, `updated_at`, `created_by`, `updated_by`.
 
 **deals:**
+
 - `id`, `name` (required);
 - `organization_id` (null only after Concern 1);
 - `main_contact_id` (may be null);
 - `stage` (`new`, `qualified`, `proposal`, `negotiation`, `won` or `lost`);
-- `value_cents`;
+- `value_cents` (0 to 10^14, so up to $1 trillion, as an accepted quote can set it, R94; a BIGINT on Postgres since migration 0004, since an INTEGER there stops at $21,474,836.47);
 - `probability` (0–100);
 - `close_date` (the expected date while open, the actual date once closed; required once closed);
 - `position` (a real number that orders cards within a column);
@@ -28,6 +29,7 @@ Postgres on Supabase for the app. SQLite, in WAL mode with foreign keys on, for 
 **number_counters:** `id`, `kind` (`quote` or `invoice`, unique), `last_number`, `created_at`, `updated_at`. A number is taken by adding one to its kind's count inside the document's own save, under the write lock (R80).
 
 **quotes:**
+
 - `id`, `number` (such as `QT-0004`), `deal_id` (required, pointing at `deals`), `status` (`draft`, `sent`, `accepted` or `declined`), `quote_date`, `valid_until`, `subtotal_cents` (a big integer);
 - `company_name`, `company_address`, `company_email`, `company_phone`, `tax_label`, `tax_rate` and `prepared_for_organization`, `prepared_for_contact`, `prepared_for_email`: fixed when the quote is sent, or declined as a draft, and blank on a draft, which follows the settings and the deal (R89, R90);
 - `sent_on`, `decided_on`;
@@ -38,6 +40,7 @@ A unique index on `deal_id` where `status` is `accepted` keeps a deal to one acc
 **quote_lines:** `id`, `quote_id` (deleted with its quote), `position`, `product_id` (pointing at `products`), `name`, `description`, `quantity`, `unit_price_cents` (a big integer), `created_at`, `updated_at`, with an index on `quote_id, position`. A line keeps the product's name as it was when it was added (R88).
 
 **activities:**
+
 - `id`;
 - `kind` (`note`, `call`, `email`, `stage_change` or `status_change`);
 - `description` (for notes, calls and emails);
@@ -56,6 +59,7 @@ A unique index on `deal_id` where `status` is `accepted` keeps a deal to one acc
 **settings:** `key`, `value`, the shared `dashboard_range` and `color_mode` from before people had their own. Nothing reads or writes it any more. It stays until a later change removes it, so code from before this change still runs on the migrated database (R2).
 
 Organizations, contacts and deals also keep:
+
 - a `name_key`, the folded name (lower case, no accents), so names sort as people expect: "Álvaro", "beta", "Zulu";
 - a `search_text`, a folded copy of their own text fields, so searching needs no raw SQL. The top-bar search matches on `name_key` (R52). Searches that match a linked record's name join to that record, so a rename is found at once.
 
