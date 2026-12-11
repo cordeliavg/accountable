@@ -1,11 +1,11 @@
-"""The bills routes and their queries (E1 to E19, here R133-R141). The Money section's route
-(E20 to E24) comes with `reports`.
+"""The bills routes, the Money section's figures, and their queries (E1 to E24, here R133-R141
+and R225-R229).
 
 Replies never say whether a bill is overdue: the page works that out from the due date
 and its own today, so a bill turns overdue at midnight with nobody saving it (E8).
 """
 
-from collections.abc import Generator, Mapping
+from collections.abc import Generator, Iterable, Mapping, Sequence
 from contextlib import contextmanager
 from datetime import date, timedelta
 from typing import Annotated, Any
@@ -17,13 +17,16 @@ from sqlalchemy.exc import IntegrityError
 from accountable import api, db, who
 from accountable.auth import CurrentUser
 from accountable.bills import books, schemas
-from accountable.bills.tables import bill_number_key, bills
+from accountable.bills.tables import CATEGORIES, bill_number_key, bills
 from accountable.db import organizations
+from accountable.months import last_months, month_key
 
 router = APIRouter(prefix="/api/bills")
 
 # Fixed, not the company's payment terms, which are what our customers get (E5).
 DUE_AFTER = timedelta(days=30)
+# The Money section's timeline runs from today to this many days on, both days included (E22).
+DUE_WITHIN = timedelta(days=30)
 
 # Worked out in every query, so a total can never disagree with its parts (E4).
 _total = (bills.c.amount_cents + bills.c.tax_cents).label("total_cents")
@@ -148,6 +151,67 @@ def add_bill(body: schemas.BillCreate, user: CurrentUser, now: api.Now, today: a
         supplier = conn.scalar(select(organizations.c.name).where(organizations.c.id == bill["organization_id"]))
         books.added(conn, new_id, bill, supplier, user, now)
         return _detail(_get(conn, new_id))
+
+
+# The Money section (E20 to E23). Declared before /{bill_id}, so "dashboard" is never read as an id.
+
+
+def _figure(owing: Sequence[Row]) -> schemas.Figure:
+    return schemas.Figure(total_cents=sum(bill.total_cents for bill in owing), count=len(owing))
+
+
+def spending(dated: Iterable[Row], today: date) -> list[schemas.SpendingMonth]:
+    """Each of the last 12 months' bills by category, in the month of their bill date, paid or not (E23).
+
+    Folded here rather than grouped by the database, because grouping by month needs date
+    functions that differ between SQLite and Postgres. A bill dated after this month is left out.
+    """
+    months = [
+        schemas.SpendingMonth(
+            month=month.key, label=month.label, total_cents=0, categories=dict.fromkeys(CATEGORIES, 0)
+        )
+        for month in last_months(today)
+    ]
+    by_month = {month.month: month for month in months}
+    for bill in dated:
+        month = by_month.get(month_key(bill.bill_date))
+        if month is not None:
+            month.total_cents += bill.total_cents
+            month.categories[bill.category] += bill.total_cents
+    return months
+
+
+@router.get("/dashboard")
+def money(today: api.Today) -> schemas.Money:
+    """What we owe, what's overdue and what's due in the next 30 days, from one read of the
+    unpaid bills, and the 12 months' spending from a second, with tax counted in each (E20)."""
+    since = date.fromisoformat(f"{last_months(today)[0].key}-01")
+    with db.reading() as conn:
+        unpaid = conn.execute(
+            select(
+                bills.c.id,
+                organizations.c.name.label("supplier"),
+                bills.c.bill_number,
+                bills.c.due_date,
+                bills.c.category,
+                _total,
+            )
+            .join(organizations, organizations.c.id == bills.c.organization_id)
+            .where(bills.c.paid_on.is_(None))
+            .order_by(bills.c.due_date, bills.c.id)
+        ).all()
+        dated = conn.execute(
+            select(bills.c.bill_date, bills.c.category, _total).where(bills.c.bill_date >= since)
+        ).all()
+
+    due = [bill for bill in unpaid if today <= bill.due_date <= today + DUE_WITHIN]
+    return schemas.Money(
+        today=today,
+        owed=_figure(unpaid),
+        overdue=_figure([bill for bill in unpaid if bill.due_date < today]),
+        due=schemas.Due(**_figure(due).model_dump(), bills=[schemas.DueBill(**bill._mapping) for bill in due]),
+        months=spending(dated, today),
+    )
 
 
 @router.get("/{bill_id}")

@@ -14,7 +14,7 @@ from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import Connection, exists, func, or_, select
 
 from accountable import api, db, months
-from accountable.books import accounts, schemas
+from accountable.books import accounts, profit_and_loss, schemas
 from accountable.books.tables import BILL, BILL_PAYMENT, journal_entries, journal_lines
 from accountable.labels import AppLabels, names_of
 from accountable.search import holding
@@ -75,8 +75,8 @@ def _month_range(today: date, first: str | None, last: str | None) -> list[month
     return months.between(start, end)
 
 
-def _daily(conn: Connection, start: date, end: date) -> dict[date, _Totals]:
-    rows = conn.execute(
+def _daily(conn: Connection, start: date, end: date, only: Sequence[str] = ()) -> dict[date, _Totals]:
+    query = (
         select(
             journal_entries.c.entry_date,
             journal_lines.c.account,
@@ -86,7 +86,10 @@ def _daily(conn: Connection, start: date, end: date) -> dict[date, _Totals]:
         .join(journal_entries, journal_entries.c.id == journal_lines.c.entry_id)
         .where(journal_entries.c.entry_date >= start, journal_entries.c.entry_date <= end)
         .group_by(journal_entries.c.entry_date, journal_lines.c.account)
-    ).all()
+    )
+    if only:
+        query = query.where(journal_lines.c.account.in_(only))
+    rows = conn.execute(query).all()
     days: dict[date, _Totals] = defaultdict(dict)
     for day, account, debits, credits in rows:
         days[day][account] = (int(debits), int(credits))
@@ -175,15 +178,19 @@ def _page_of(
     limit: int,
     offset: int,
     *,
+    counted: bool = False,
     order: Sequence = (journal_entries.c.entry_date.desc(), journal_entries.c.id),
 ):
-    """One page of entries, newest first and then by id unless `order` says otherwise, with who made each and the entry reversing it."""
+    """One page of entries, newest first and then by id unless `order` says otherwise, with who made each and the entry reversing it.
+    With `counted`, each row also has `matching`, how many entries match in all, from the same read."""
     columns = [
         journal_entries,
         _reversal.c.id.label("reversed_by_id"),
         users.c.display_name.label("created_by_name"),
         users.c.email.label("created_by_email"),
     ]
+    if counted:
+        columns.append(func.count().over().label("matching"))
     return conn.execute(
         select(*columns)
         .outerjoin(_reversal, _reversal.c.reverses_id == journal_entries.c.id)
@@ -196,7 +203,7 @@ def _page_of(
 
 
 def _entry_fields(row, lines: list[schemas.Line], names: dict[tuple[str, int], str]) -> dict:
-    fields = {key: value for key, value in row._mapping.items() if key != "created_by"}
+    fields = {key: value for key, value in row._mapping.items() if key not in ("created_by", "matching")}
     return {
         **fields,
         "created_by": person(row.created_by, row.created_by_name, row.created_by_email),
@@ -237,6 +244,49 @@ def entries(
     return schemas.Entries(
         total=total,
         entries=[schemas.Entry(**_entry_fields(row, lines[row.id], names)) for row in page],
+    )
+
+
+def _folded(lines: list[schemas.Line]) -> dict[str, tuple[int, int]]:
+    totals: dict[str, tuple[int, int]] = {}
+    for line in lines:
+        debits, credits = totals.get(line.account, (0, 0))
+        totals[line.account] = (debits + line.debit_cents, credits + line.credit_cents)
+    return totals
+
+
+@router.get("/profit-and-loss/entries")
+def figure_entries(
+    labels: AppLabels,
+    figure: schemas.FigureQuery,
+    first: Annotated[date, Query(alias="from")],
+    last: Annotated[date, Query(alias="to")],
+    limit: schemas.Limit = schemas.DEFAULT_LIMIT,
+    offset: schemas.Offset = 0,
+) -> schemas.FigureEntries:
+    """The entries behind one figure of the statement, each with its amount on the figure (X13).
+
+    An entry is behind a figure if it has a line in one of the figure's accounts, and its amount is
+    what those lines add to the figure, so the amounts of every page add up to `total`, the figure.
+    """
+    wanted = profit_and_loss.figure_accounts(figure)
+    conditions = _matching(wanted, first, last)
+    with db.reading() as conn:
+        page = _page_of(conn, conditions, limit, offset, counted=True)
+        total = _totals(conn, first, last)
+        lines = _lines_of(conn, [row.id for row in page])
+        names = names_of(conn, labels, [(row.kind, row.source_id) for row in page])
+    return schemas.FigureEntries(
+        figure=figure,
+        count=page[0].matching if page else 0,
+        total=profit_and_loss.amount_of(figure, total),
+        entries=[
+            schemas.FigureEntry(
+                **_entry_fields(row, lines[row.id], names),
+                amount=profit_and_loss.amount_of(figure, _folded(lines[row.id])),
+            )
+            for row in page
+        ],
     )
 
 
@@ -340,3 +390,113 @@ def _lines_of(conn: Connection, entry_ids: list[int]) -> dict[int, list[schemas.
             schemas.Line(account=row.account, debit_cents=row.debit_cents, credit_cents=row.credit_cents)
         )
     return found
+
+
+def _totals(conn: Connection, first: date, last: date) -> _Totals:
+    """Revenue's and each expense account's debits and credits over the entries dated in the range."""
+    rows = conn.execute(
+        select(
+            journal_lines.c.account,
+            func.sum(journal_lines.c.debit_cents),
+            func.sum(journal_lines.c.credit_cents),
+        )
+        .join(journal_entries, journal_entries.c.id == journal_lines.c.entry_id)
+        .where(
+            journal_entries.c.entry_date >= first,
+            journal_entries.c.entry_date <= last,
+            journal_lines.c.account.in_(profit_and_loss.ACCOUNTS),
+        )
+        .group_by(journal_lines.c.account)
+    )
+    return {account: (int(debits), int(credits)) for account, debits, credits in rows}
+
+
+def _earliest(conn: Connection) -> date | None:
+    """The day of the books' earliest entry on Revenue or an expense account (X5)."""
+    return conn.execute(
+        select(func.min(journal_entries.c.entry_date))
+        .join(journal_lines, journal_lines.c.entry_id == journal_entries.c.id)
+        .where(journal_lines.c.account.in_(profit_and_loss.ACCOUNTS))
+    ).scalar_one()
+
+
+def _amounts(found: profit_and_loss.Figures) -> dict:
+    return {
+        "revenue_cents": found.revenue,
+        "categories": [
+            schemas.CategoryAmount(category=accounts.category_of(key), name=accounts.BY_KEY[key].name, cents=cents)
+            for key, cents in zip(accounts.EXPENSE_ACCOUNTS, found.categories, strict=True)
+        ],
+        "expenses_cents": found.expenses,
+        "profit_cents": found.profit,
+        "margin_tenths": found.margin,
+    }
+
+
+def _change(found: profit_and_loss.Change) -> schemas.Change:
+    return schemas.Change(kind=found.kind, value=found.value)
+
+
+def _changes(found: profit_and_loss.Changes) -> schemas.Changes:
+    return schemas.Changes(
+        revenue=_change(found.revenue),
+        categories=[_change(each) for each in found.categories],
+        expenses=_change(found.expenses),
+        profit=_change(found.profit),
+        margin=_change(found.margin),
+    )
+
+
+def _period_figures(period: profit_and_loss.Period, found: profit_and_loss.Figures) -> dict:
+    return {"kind": period.kind, "label": period.label, "first": period.first, "last": period.last, **_amounts(found)}
+
+
+@router.get("/profit-and-loss")
+def profit_and_loss_page(
+    today: api.Today,
+    period: schemas.PeriodQuery = "month",
+    on: Annotated[date | None, Query()] = None,
+) -> schemas.ProfitAndLoss:
+    """The whole Profit and loss page in four reads (X16, X18): the last 12 months, the period and the one
+    before it, and the earliest entry. Everything is added up from the books' entries (X1)."""
+    if on is not None and on > today:
+        raise api.FieldError({"on": schemas.FUTURE_MESSAGE})
+    shown = profit_and_loss.period_containing(period, on or today)
+    earlier = profit_and_loss.before(shown)
+    later = profit_and_loss.after(shown)
+    wanted = months.last_months(today)
+    with db.reading() as conn:
+        days = _daily(conn, wanted[0].first_day, wanted[-1].last_day, profit_and_loss.ACCOUNTS)
+        now_totals = _totals(conn, shown.first, shown.last)
+        before_totals = _totals(conn, earlier.first, earlier.last) if earlier else {}
+        earliest = _earliest(conn)
+    by_month: dict[str, dict[str, tuple[int, int]]] = {month.key: {} for month in wanted}
+    for day, totals in days.items():
+        into = by_month[months.month_key(day)]
+        for key, (debits, credits) in totals.items():
+            old = into.get(key, (0, 0))
+            into[key] = (old[0] + debits, old[1] + credits)
+    now = profit_and_loss.figures_of(now_totals)
+    previous = profit_and_loss.figures_of(before_totals)
+    return schemas.ProfitAndLoss(
+        today=today,
+        months=[
+            schemas.ChartMonth(
+                month=month.key,
+                label=month.label,
+                year=month.year,
+                first=month.first_day,
+                last=month.last_day,
+                **_amounts(profit_and_loss.figures_of(by_month[month.key])),
+            )
+            for month in wanted
+        ],
+        period=schemas.ShownPeriod(
+            **_period_figures(shown, now),
+            current=shown.first <= today <= shown.last,
+            back_on=earlier.first if earlier and earliest is not None and earliest < shown.first else None,
+            forward_on=later.first if later and later.first <= today else None,
+            changes=_changes(profit_and_loss.changes_between(previous, now)),
+        ),
+        previous=schemas.PeriodFigures(**_period_figures(earlier, previous)) if earlier else None,
+    )

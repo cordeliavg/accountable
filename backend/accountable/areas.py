@@ -12,21 +12,29 @@ from types import ModuleType
 
 from fastapi import Depends, FastAPI
 
+from accountable import crm_cash
+from accountable.aging import router as aging
+from accountable.aging import schemas as aging_schemas
 from accountable.auth.person import current_person
+from accountable.bills import cash as bills_cash
 from accountable.bills import labels as bills_labels
 from accountable.bills import router as bills
 from accountable.bills import schemas as bills_schemas
 from accountable.bills import tables as bills_tables
 from accountable.books import router as books
 from accountable.books import schemas as books_schemas
+from accountable.cash import Cash
+from accountable.cashflow import router as cashflow
+from accountable.cashflow import schemas as cashflow_schemas
 from accountable.company import router as company
 from accountable.company import schemas as company_schemas
 from accountable.company.documents import Numbered
 from accountable.holds import Hold
+from accountable.invoices import cash as invoices_cash
 from accountable.invoices import labels as invoices_labels
 from accountable.invoices import schemas as invoices_schemas
 from accountable.invoices import tables as invoices_tables
-from accountable.invoices.routers import invoices, payments, pdf
+from accountable.invoices.routers import invoices, money, payments, pdf
 from accountable.labels import Labels
 from accountable.products import router as products
 from accountable.products import schemas as products_schemas
@@ -34,7 +42,20 @@ from accountable.quotes import router as quotes
 from accountable.quotes import schemas as quotes_schemas
 from accountable.quotes import tables as quotes_tables
 
-ROUTERS: tuple[ModuleType, ...] = (products, company, quotes, invoices, payments, pdf, bills, books)
+# Money's route comes before the invoices', so /api/invoices/money is never read as an invoice's id.
+ROUTERS: tuple[ModuleType, ...] = (
+    products,
+    company,
+    quotes,
+    money,
+    invoices,
+    payments,
+    pdf,
+    bills,
+    books,
+    cashflow,
+    aging,
+)
 
 # The messages for each books area's fields, by the word its routes start with after /api,
 # such as "products". The CRM and products both have a description, and only the CRM's is
@@ -46,6 +67,8 @@ AREA_MESSAGES: dict[str, Mapping[str, str]] = {
     "invoices": invoices_schemas.FIELD_MESSAGES,
     "bills": bills_schemas.FIELD_MESSAGES,
     "books": books_schemas.FIELD_MESSAGES,
+    "cash-flow": cashflow_schemas.FIELD_MESSAGES,
+    "aged-balances": aging_schemas.FIELD_MESSAGES,
 }
 
 # Where each area keeps the numbers its documents take, so the company settings can check a
@@ -54,6 +77,10 @@ NUMBERED: tuple[Numbered, ...] = (*quotes_tables.NUMBERED, *invoices_tables.NUMB
 
 # What holds a record of another area, so no delete leaves it pointing at nothing (R97).
 HOLDS: tuple[Hold, ...] = (*quotes_tables.HOLDS, *invoices_tables.HOLDS, *bills_tables.HOLDS)
+
+# The money each area moves or expects, for the cash flow (R142-R163): invoices' money in, bills'
+# money out, and the open deals as the likely deals.
+CASH: tuple[Cash, ...] = (invoices_cash.CASH, bills_cash.CASH, crm_cash.CASH)
 
 # What each area calls its records, by the kind of books entry they post, so the books name
 # them without reading the area's tables (R127). A payment has no name of its own.
@@ -75,5 +102,6 @@ def mount(app: FastAPI) -> None:
     app.state.numbered = list(NUMBERED)
     app.state.holds = list(HOLDS)
     app.state.labels = dict(LABELS)
+    app.state.cash = list(CASH)
     for module in ROUTERS:
         app.include_router(module.router, dependencies=[Depends(current_person)])

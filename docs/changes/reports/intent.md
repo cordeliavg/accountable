@@ -26,7 +26,7 @@ The fifth and last of the books changes (see `docs/changes/products/intent.md`, 
 
 1. **The Money section goes under this app's dashboard**, which keeps its own figures and charts above it, as the course placed its Money section under its own sales charts.
 2. **The Accounting group lists Profit and loss, Balance sheet, Journal and Aged balances**, in the course's order, and `/accounting` opens Profit and loss, as in the course.
-3. **The likely deals are this app's open deals**, each at its own probability and its value in cents, rounded to whole dollars as this app's expected revenue is (R36's terms), so the cash flow's likely deals agree with the dashboard's expected revenue.
+3. **The likely deals are this app's open deals**, each at its own probability and its value in cents, to the cent, as this app's expected revenue is worked out (`money.expected_cents`), so the cash flow's likely deals agree with the dashboard's expected revenue, where the course rounded each to whole dollars.
 
 ## Constraints
 

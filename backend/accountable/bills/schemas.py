@@ -96,3 +96,46 @@ class BillRow(BaseModel):
 
 class BillDetail(BillRow, Authorship):
     pass
+
+
+# The Money section (E20 to E23). Each bill is at most $2 trillion, which a JavaScript number
+# holds exactly, but 46 of them can pass 2**53 cents, so every sum here is sent as digits.
+
+
+class Figure(BaseModel):
+    total_cents: api.CentsSum
+    count: int
+
+
+class DueBill(BaseModel):
+    id: int
+    supplier: str
+    bill_number: str
+    due_date: date
+    category: Category
+    total_cents: int
+
+
+class Due(Figure):
+    bills: list[DueBill]
+    """In due date order."""
+
+
+class SpendingMonth(BaseModel):
+    month: str
+    """Such as "2026-10"."""
+    label: str
+    """Such as "Oct"."""
+    total_cents: api.CentsSum
+    categories: dict[Category, api.CentsSum]
+    """A total in cents for each of the six."""
+
+
+class Money(BaseModel):
+    today: date
+    """The backend's, so the page can tell when the day has passed it (E20)."""
+    owed: Figure
+    overdue: Figure
+    due: Due
+    months: list[SpendingMonth]
+    """The last 12, oldest first."""

@@ -219,6 +219,16 @@ BOOKS_REQUESTS = [
     ("/api/books/entries", {"account": "revenue", "from": "2026-01-01", "offset": 5_000}),
     ("/api/books/accounts/receivable/ledger", {}),
     ("/api/books/accounts/receivable/ledger", {"offset": 9_900}),
+    # The reports and the Money section (R182, R200, R220, R229, R163), which read the books or the
+    # records they come from.
+    ("/api/books/profit-and-loss", {}),
+    ("/api/books/profit-and-loss", {"period": "year"}),
+    ("/api/books/profit-and-loss/entries", {"figure": "revenue", "from": "2026-01-01", "to": "2026-12-31"}),
+    ("/api/aged-balances/customers", {}),
+    ("/api/aged-balances/suppliers", {}),
+    ("/api/cash-flow", {}),
+    ("/api/invoices/money", {}),
+    ("/api/bills/dashboard", {}),
 ]
 
 
