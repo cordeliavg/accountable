@@ -42,7 +42,7 @@ Part of the [Accountable spec](../spec.md). Signing in and out, the people who u
 - **R50** The right end of the top bar has a round button showing the person's initials. Its label, which is also its tooltip, is "Account: Ana Ruiz", or the email when there's no display name. It opens the user menu, which holds:
   - the person's name and email, or the email alone when there's no display name;
   - "Theme", with three choices, Light, Dark and System, and the current one ticked (R45);
-  - "Accounting", a group with the Journal (R128);
+  - "Accounting", a group with Profit and loss, Balance sheet, Journal and Aged balances (R128);
   - "Company settings", which opens the company's settings page (R76);
   - "Sign out".
 

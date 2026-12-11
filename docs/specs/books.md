@@ -20,7 +20,7 @@ The code comes from the course's own line of the app (`week2day4-end`, where the
 | J19           | R131 |
 | J20, J21, J22 | R132 |
 
-The course's J13, the books' Cash against the dashboard's cash flow, comes with the cash flow in `reports`. Bills' own rules for posting are in [bills](bills.md) (R141).
+The course's J13, the books' Cash against the dashboard's cash flow, is in [cash flow](cash-flow.md) (R157). Bills' own rules for posting are in [bills](bills.md) (R141).
 
 ## Requirements
 
@@ -116,7 +116,7 @@ The course's J13, the books' Cash against the dashboard's cash flow, comes with 
 
 ### The Accounting pages
 
-- **R128** The user menu (R50) has an Accounting group, between the themes and Company settings, with one link for now: Journal, opening `/accounting/journal`. `/accounting` alone opens the Journal. An account's ledger opens at `/accounting/accounts/cash`, with the account's key after `accounts/`, and has no link in the menu. Like Company settings, an Accounting page keeps the top bar and leaves no section marked as current. A ledger for a key that isn't one of the twelve accounts says "This account doesn't exist" with a link back to the Journal. Profit and loss, the Balance sheet and Aged balances join the group with `reports`.
+- **R128** The user menu (R50) has an Accounting group, between the themes and Company settings, with four links, in this order: Profit and loss, Balance sheet, Journal and Aged balances, opening `/accounting/profit-and-loss` (R164), `/accounting/balance-sheet` (R183), `/accounting/journal` and `/accounting/aged-balances` (R201). `/accounting` alone opens Profit and loss. Any other address under `/accounting` says the page doesn't exist. An account's ledger opens at `/accounting/accounts/cash`, with the account's key after `accounts/`, and has no link in the menu. Like Company settings, an Accounting page keeps the top bar and leaves no section marked as current. A ledger for a key that isn't one of the twelve accounts says "This account doesn't exist" with a link back to the Journal.
 
 ### The Journal and the ledgers
 
@@ -142,7 +142,7 @@ Everything here is read only (R123). No page, panel or button adds, changes, rev
 - **Journal page.** The title "Journal" at the top left, with "230 entries" beside it in muted ink. Under it one toolbar panel: a search box with a search icon and the placeholder "Search description or document", an account select reading "All accounts", From and To dates and, only while a filter is set, "Clear filters". Then one panel holding the entries, 24px apart. After the last loaded entry, "Showing 100 of 230 entries" in muted ink and Load more, a secondary button, while more remain. The first load shows grey placeholder entries in the shapes of real ones.
 - **Ledger page.** The title is the account's name, with its type beside it in muted ink, and "All entries", a link back to the Journal, at the right. Under it two panels side by side: the balance, as the headline figure in JetBrains Mono, with "after 87 lines, last on Oct 30, 2026" under it in muted ink; and the chart, a line of the balance at each of the last 12 months' ends in the dashboard's chart style and tooltip, this month's segment dashed and labeled "so far", with a table behind it for screen readers. Below, the lines panel: Date, Description, Document, Debit, Credit and Balance, the money columns right-aligned in JetBrains Mono, the header row sticking to the top while it scrolls.
 - **Accounting panels.** On an invoice's page and a bill's page, a panel headed "Accounting" in the page's panel style, at the foot of the left column below the Payments panel on an invoice, and below the notes in the right column on a bill, holding the invoice's entries in the Entries layout, oldest first, with no who-and-when line. With none, "No entries." in muted ink. A payment's is the same, opened by the Accounting button on its row, with no heading. A failed read says so in the panel with Try again, and doesn't take the rest of the page with it.
-- **Accounting in the user menu.** Under the themes, "Accounting" is a label in muted ink, in the same style as "Theme", over its link, with no icon or check mark, as tall as a theme's row. Choosing it closes the menu and opens the page. The arrow keys, Enter, Space and Escape work as for the rest of the menu.
+- **Accounting in the user menu.** Under the themes, "Accounting" is a label in muted ink, in the same style as "Theme", over its four links, with no icons or check marks, each as tall as a theme's row. Choosing it closes the menu and opens the page. The arrow keys, Enter, Space and Escape work as for the rest of the menu.
 - The screens come from the course's code and use Tailwind's classes on this app's tokens (see [design](design.md)), and line up with the top bar as every page does.
 
 ## Known limits
@@ -150,5 +150,4 @@ Everything here is read only (R123). No page, panel or button adds, changes, rev
 - The chart of accounts is fixed, and there's no entering, editing or exporting entries by hand.
 - No closing a year, tax returns, or claiming back tax.
 - No bank accounts of the books' own, bank feeds or reconciling with a bank statement.
-- The reports (Profit and loss, the Balance sheet, Aged balances) and the cash flow come with `reports`.
 - What only Postgres does in the books (the window function for running balances, the case-blind search, the sums as `numeric`) is checked by hand on Supabase before a merge (see [testing](testing.md)).

@@ -21,7 +21,7 @@ Part of the [Accountable spec](../spec.md). The landing page: its range, its fig
   - the pipeline visual;
   - recent activity (the last 10 timeline entries of any kind);
   - follow-ups (every one not yet done, overdue first, then by date). The follow-ups list shows the first 8 with "Show all (N)", which expands the list in place, and each has a "Done" checkbox.
-- **R39** Every dashboard figure matches the data. When the user returns to the dashboard after marking a deal won or adding a follow-up, the dashboard shows the change. Every month in the range is shown, with 0 where nothing happened, and a figure that can't be worked out (such as a win rate with no closed deals) shows "–".
+- **R39** Below the dashboard's own part, the Money section shows the cash flow and the money owed both ways ([the Money section](money.md), R224); the range picker doesn't change it. Every dashboard figure matches the data. When the user returns to the dashboard after marking a deal won or adding a follow-up, the dashboard shows the change. Every month in the range is shown, with 0 where nothing happened, and a figure that can't be worked out (such as a win rate with no closed deals) shows "–".
 
 ## Screen
 

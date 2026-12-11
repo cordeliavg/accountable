@@ -25,7 +25,7 @@ The code comes from the course's own line of the app (`week2day4-end`, where the
 | V35                                                      | R117           |
 | V36, V37, V38                                            | R118           |
 
-The course's V29 to V32, invoices' side of the dashboard's Money section, come with `reports`, beside bills' side and the cash flow.
+The course's V29 to V31, invoices' side of the dashboard's Money section, are in [the Money section](money.md) (R221 to R223).
 
 ## Requirements
 
@@ -160,5 +160,4 @@ The course's V29 to V32, invoices' side of the dashboard's Money section, come w
 - No emailing, payment reminders, online payment or recurring invoices: an invoice reaches the customer as a downloaded PDF.
 - No invoicing part of a quote, a deposit, or one invoice for several quotes.
 - Invoices aren't in the top bar's search; the Invoices table has its own.
-- What customers owe and the payments by month aren't on the dashboard yet: they come with `reports`.
 - The Copilot doesn't know about invoices yet.

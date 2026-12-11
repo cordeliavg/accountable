@@ -128,7 +128,7 @@ The code comes from the course's own line of the app (`week2day4-end`, where the
     | As of | Optional, but needed when there's an opening balance. A date, not after today | With an amount but no date: Choose the date of the opening balance. After today: The date can't be in the future |
 
   - It's the first entry in the books (R122): saving one debits Cash and credits Owner's equity, dated its date, in the same transaction as the save (R124), and the entry names whoever saved. Changing its amount or its date reverses that entry and posts a new one, and clearing it only reverses, each reversal dated as the entry it reverses (R123). A save that leaves the opening balance as it was posts nothing, and an opening balance of $0.00 posts no entry. An amount below zero swaps the two sides, so Cash goes down.
-  - The made-up company of a new database (R79) has an opening balance of $40,000.00 on the first day of the month eleven months before this one, the first of the last 12 months, so the sample books start with cash. The dashboard's cash flow will count from it, with `reports`.
+  - The made-up company of a new database (R79) has an opening balance of $40,000.00 on the first day of the month eleven months before this one, the first of the last 12 months, so the sample books start with cash, and the dashboard's cash flow counts from it (R150).
 
 ## Screens
 

@@ -16,7 +16,7 @@ The code comes from the course's own line of the app (`week2day4-end`, where the
 | E19                   | R140 |
 | E25                   | R141 |
 
-The course's E20 to E24, bills' side of the dashboard's Money section, come with `reports`.
+The course's E20 to E24, bills' side of the dashboard's Money section, are in [the Money section](money.md) (R225 to R229).
 
 ## Requirements
 
@@ -80,5 +80,4 @@ The course's E20 to E24, bills' side of the dashboard's Money section, come with
 - No purchase orders, receipts, approving bills, paying part of a bill, recurring bills or attaching a scan.
 - The bill form's supplier picker reads every organization, page after page, before it opens, as the deal pickers read their deals, so it suits hundreds or a few thousand organizations.
 - Bills aren't in the top bar's search; the Bills table has its own.
-- What we owe, the bills due in the next 30 days and spending by category aren't on the dashboard yet: they come with `reports`.
 - The Copilot doesn't know about bills yet.
