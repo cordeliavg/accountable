@@ -204,7 +204,7 @@ describe("colors stay in tokens.css", () => {
     for (const token of mapped.values()) expect(TOKENS_CSS).toContain(`${token}:`);
     // Tailwind makes no rule for a color it has no name for, so the element would go unstyled.
     const NOT_COLORS =
-      /^(left|right|center|justify|start|end|wrap|nowrap|ellipsis|clip|separate|collapse|spacing|none)$/;
+      /^(left|right|center|justify|start|end|wrap|nowrap|ellipsis|clip|separate|collapse|spacing|spacing-[xy]|none)$/;
     const used = sourceFiles(path.join(SRC, "finance"))
       .filter((file) => file.endsWith(".tsx") && !isTest(file))
       .flatMap((file) => [

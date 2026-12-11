@@ -295,7 +295,7 @@ function AddLine({ onAdd }: { onAdd: (line: DraftLineValues) => void }) {
       <Popover.Content
         align="start"
         sideOffset={4}
-        className="z-50 w-[380px] rounded-card bg-raised p-1.5 shadow-(--shadow-popover)"
+        className="z-50 w-[380px] rounded-card bg-raised p-1.5 shadow-(--shadow-dialog)"
       >
         <Command shouldFilter={false} label="Products">
           <Command.Input value={search} onValueChange={setSearch} placeholder="Search products" className="input h-9" />

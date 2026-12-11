@@ -35,7 +35,7 @@ describe("the user menu (R50)", () => {
     expect(button).toHaveAttribute("title", "Account: Ana Ruiz");
   });
 
-  it("holds the name and email, the three themes with the current one ticked, Accounting's Journal, Company settings, and Sign out", async () => {
+  it("holds the name and email, the three themes with the current one ticked, the four Accounting pages, Company settings, and Sign out", async () => {
     settingsApi("dark");
     renderWithProviders(<UserMenu />);
     const menu = await openMenu();
@@ -49,10 +49,10 @@ describe("the user menu (R50)", () => {
       within(menu)
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
-    ).toEqual(["Journal", "Company settings", "Sign out"]);
+    ).toEqual(["Profit and loss", "Balance sheet", "Journal", "Aged balances", "Company settings", "Sign out"]);
   });
 
-  it("groups the Journal under Accounting, and opens it (R128)", async () => {
+  it("groups the four Accounting pages, in order, and opens one (R128)", async () => {
     settingsApi();
     renderWithProviders(<UserMenu />);
     const menu = await openMenu();
@@ -61,7 +61,7 @@ describe("the user menu (R50)", () => {
       within(group)
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
-    ).toEqual(["Journal"]);
+    ).toEqual(["Profit and loss", "Balance sheet", "Journal", "Aged balances"]);
     await userEvent.click(within(group).getByRole("menuitem", { name: "Journal" }));
     expect(await screen.findByTestId("elsewhere")).toBeInTheDocument();
     expect(screen.queryByRole("menu")).toBeNull();

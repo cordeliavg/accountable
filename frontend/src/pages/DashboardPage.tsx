@@ -1,4 +1,8 @@
 import { useDashboard, useSaveRange, useSettings } from "../api/hooks";
+import { BillsMoney } from "../finance/bills/charts/MoneySection";
+import { CashFlowRow } from "../finance/cashflow/CashFlowRow";
+import { MoneySection } from "../finance/components/MoneySection";
+import { InvoicesMoney } from "../finance/invoices/MoneySection";
 import type { RangeKey } from "../api/types";
 import { FollowUps } from "./dashboard/FollowUps";
 import { Funnel } from "./dashboard/Funnel";
@@ -51,6 +55,13 @@ export function DashboardPage() {
       <div className="grid2">
         <FollowUps items={data.follow_ups} />
         <RecentActivity entries={data.recent_activity} />
+      </div>
+      {/* Below the dashboard's own part: the cash flow, then what's owed both ways (R224). */}
+      <div className="finance">
+        <MoneySection lead={<CashFlowRow />}>
+          <InvoicesMoney />
+          <BillsMoney />
+        </MoneySection>
       </div>
     </>
   );

@@ -21,7 +21,10 @@ import { SettingsPage } from "./finance/company/SettingsPage";
 import { SampleInvoice } from "./finance/invoices/SampleInvoice";
 import { Bill } from "./finance/bills/pages/Bill";
 import { Bills } from "./finance/bills/pages/Bills";
+import { AgedBalances } from "./finance/aging/AgedBalances";
+import { BalanceSheet } from "./finance/books/pages/BalanceSheet";
 import { Journal } from "./finance/books/pages/Journal";
+import { ProfitAndLoss } from "./finance/books/pages/ProfitAndLoss";
 import { LedgerPage } from "./finance/books/pages/Ledger";
 import { Invoice } from "./finance/invoices/pages/Invoice";
 import { Invoices } from "./finance/invoices/pages/Invoices";
@@ -96,9 +99,12 @@ function Workspace() {
             <Route path="/invoices/:id" element={<Books page={<Invoice />} />} />
             <Route path="/bills" element={<Books page={<Bills />} />} />
             <Route path="/bills/:id" element={<Books page={<Bill />} />} />
-            {/* The Accounting pages (R128): the Journal for now, and each account's ledger. */}
-            <Route path="/accounting" element={<Navigate to="/accounting/journal" replace />} />
+            {/* The Accounting pages (R128), and each account's ledger. */}
+            <Route path="/accounting" element={<Navigate to="/accounting/profit-and-loss" replace />} />
+            <Route path="/accounting/profit-and-loss" element={<Books page={<ProfitAndLoss />} />} />
+            <Route path="/accounting/balance-sheet" element={<Books page={<BalanceSheet />} />} />
             <Route path="/accounting/journal" element={<Books page={<Journal />} />} />
+            <Route path="/accounting/aged-balances" element={<Books page={<AgedBalances />} />} />
             <Route path="/accounting/accounts/:key" element={<Books page={<LedgerPage />} />} />
             <Route path="/settings" element={<Books page={<SettingsPage preview={SampleInvoice} />} />} />
             <Route path="*" element={<Placeholder title="Page not found" />} />

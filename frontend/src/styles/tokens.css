@@ -33,6 +33,11 @@
   --paper-muted: #4a6b76;
   /* A quiet grey for a chart's least-loud series, such as bills' Other category (R135), as the course has it. */
   --bar-soft: #839da5;
+  /* The reports' charts (the course's): a forecast's paler bars, and the oldest money owed. */
+  --chart-sea-green-soft: #83ebd0;
+  --chart-coral-soft: #fbc6b5;
+  --chart-marigold-soft: #ffe0a2;
+  --deep-raspberry: #a31d45;
   --sea-green-soft: #dcf7ee;
   --marigold-soft: #fff3d6;
   --cerulean-soft: #e6f3f7;
@@ -62,6 +67,8 @@
   --shadow-card: 0 1px 2px rgba(7, 59, 76, 0.06);
   --shadow-lift: 0 14px 30px rgba(7, 59, 76, 0.2);
   --shadow-dialog: 0 24px 60px rgba(7, 59, 76, 0.25);
+  /* A chart's tooltip, lighter than a dialog's, as the course draws it. */
+  --shadow-tooltip: 0 6px 20px rgba(7, 59, 76, 0.18);
   --focus: 0 0 0 3px rgba(12, 113, 145, 0.55);
 
   --font-sans: "Instrument Sans", system-ui, sans-serif;
@@ -100,6 +107,10 @@
   --paper: #ffffff;
   --paper-muted: #4a6b76;
   --bar-soft: #6c858e;
+  --chart-sea-green-soft: #098470;
+  --chart-coral-soft: #815f56;
+  --chart-marigold-soft: #857a43;
+  --deep-raspberry: #c23560;
   --sea-green-soft: #062a20;
   --marigold-soft: #2b2209;
   --cerulean-soft: #06293a;
@@ -129,5 +140,6 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.5);
   --shadow-lift: 0 14px 30px rgba(0, 0, 0, 0.6);
   --shadow-dialog: 0 24px 60px rgba(0, 0, 0, 0.6);
+  --shadow-tooltip: 0 6px 20px rgb(0 0 0 / 40%);
   --focus: 0 0 0 3px rgba(94, 195, 230, 0.7);
 }
