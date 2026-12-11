@@ -15,8 +15,7 @@ export const SECTIONS = [
 ] as const;
 
 /**
- * The groups after the CRM's sections (R74), each with the sections built so far. Purchases comes
- * with Bills.
+ * The groups after the CRM's sections (R74): Sales, and Purchases with Bills.
  */
 export const GROUPS = [
   {
@@ -27,6 +26,7 @@ export const GROUPS = [
       { to: "/products", label: "Products" },
     ],
   },
+  { label: "Purchases", sections: [{ to: "/bills", label: "Bills" }] },
 ] as const;
 
 type Group = (typeof GROUPS)[number];

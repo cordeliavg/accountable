@@ -29,6 +29,7 @@
   --color-muted: var(--ink-muted);
   --color-line: var(--line);
   --color-grid: var(--grid);
+  --color-bar-soft: var(--bar-soft);
   --color-row-hover: var(--row-hover);
   --color-veil: var(--overlay);
   /* Text on a bright fill, and on a strong one, the same in both modes. */

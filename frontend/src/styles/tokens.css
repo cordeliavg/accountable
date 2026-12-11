@@ -31,6 +31,8 @@
   /* A quote's or an invoice's sheet, white in both modes, as it prints (R83, R84). */
   --paper: #ffffff;
   --paper-muted: #4a6b76;
+  /* A quiet grey for a chart's least-loud series, such as bills' Other category (R135), as the course has it. */
+  --bar-soft: #839da5;
   --sea-green-soft: #dcf7ee;
   --marigold-soft: #fff3d6;
   --cerulean-soft: #e6f3f7;
@@ -97,6 +99,7 @@
   /* A quote's or an invoice's sheet, white in both modes, as it prints (R83, R84). */
   --paper: #ffffff;
   --paper-muted: #4a6b76;
+  --bar-soft: #6c858e;
   --sea-green-soft: #062a20;
   --marigold-soft: #2b2209;
   --cerulean-soft: #06293a;

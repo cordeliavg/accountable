@@ -9,7 +9,7 @@
  */
 import { useQuery } from "@tanstack/react-query";
 
-import type { DealRow, Page } from "../../api/types";
+import type { DealRow, OrganizationRow as CrmOrganizationRow, Page } from "../../api/types";
 import type { StageKey } from "../../lib/stages";
 import { api } from "../lib/api";
 
@@ -52,4 +52,23 @@ export function useDeals() {
 /** Every won deal, for the deal picker of New invoice (R104). */
 export function useWonDeals() {
   return useQuery({ queryKey: ["won deals"], queryFn: () => everyDeal("stage=won") });
+}
+
+/** An organization as the supplier picker lists it (R138). */
+export type OrganizationRow = { id: number; name: string };
+
+function organizationsPage(page: number) {
+  return api<Page<CrmOrganizationRow>>(`/organizations?sort=name&page=${page}&page_size=${PAGE_SIZE}`);
+}
+
+async function everyOrganization(): Promise<OrganizationRow[]> {
+  const first = await organizationsPage(1);
+  const pages = Math.ceil(first.total / PAGE_SIZE);
+  const rest = await Promise.all(Array.from({ length: Math.max(pages - 1, 0) }, (_, at) => organizationsPage(at + 2)));
+  return [first, ...rest].flatMap((page) => page.items.map(({ id, name }) => ({ id, name })));
+}
+
+/** Every organization, for the bill form's supplier picker, read page after page as the deal pickers are. */
+export function useOrganizations() {
+  return useQuery({ queryKey: ["every organization"], queryFn: everyOrganization });
 }

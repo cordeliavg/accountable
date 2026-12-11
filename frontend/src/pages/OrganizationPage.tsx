@@ -11,6 +11,7 @@ import { OrganizationForm } from "../components/forms/OrganizationForm";
 import { useOrganization } from "../api/hooks";
 import { formatDate } from "../lib/format";
 import { AddedBy } from "../components/AddedBy";
+import { BillsPanel } from "../finance/bills/BillsPanel";
 import { OrganizationInvoices } from "../finance/invoices/panels";
 import { organizationQuotesPanel } from "../finance/quotes/panels";
 import { PageState, RecordHead } from "./RecordShell";
@@ -126,6 +127,8 @@ export function OrganizationPage() {
           <organizationQuotesPanel.Panel record={{ id: o.id, name: o.name }} />
           {/* Its invoices, after the quotes (R113). */}
           <OrganizationInvoices record={{ id: o.id, name: o.name }} />
+          {/* The bills it has sent as a supplier, after its invoices (R140). */}
+          <BillsPanel record={{ id: o.id, name: o.name }} />
         </div>
       </div>
       <OrganizationForm open={dialog === "edit"} onOpenChange={close} organization={o} />

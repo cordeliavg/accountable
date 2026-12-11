@@ -89,3 +89,11 @@ export function user() {
 export function SignedIn({ children }: { children: ReactNode }) {
   return useSession().status === "signed_in" ? children : null;
 }
+
+/** The first page of every organization, as the bill form's supplier picker reads them (finance/crm/queries.ts). */
+export const EVERY_ORGANIZATION = "GET /organizations?sort=name&page=1&page_size=100";
+
+/** Rows as this app's paged lists send them, all on one page. */
+export function onePage<T>(items: T[]) {
+  return { items, total: items.length, page: 1, page_size: 100 };
+}

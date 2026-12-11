@@ -96,6 +96,21 @@ describe("TopBar", () => {
     expect(await screen.findByTestId("elsewhere")).toBeInTheDocument();
   });
 
+  it("puts Bills under Purchases, after Sales (R74, R133)", async () => {
+    settingsApi("light");
+    renderTopBar();
+    const groups = screen.getAllByRole("button", { name: /^(Sales|Purchases)$/ }).map((button) => button.textContent);
+    expect(groups).toEqual(["Sales", "Purchases"]);
+    screen.getByRole("button", { name: "Purchases" }).focus();
+    await userEvent.keyboard("{Enter}");
+    const menu = await screen.findByRole("menu");
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Bills"]);
+  });
+
   it("shows Sales as the filled pill while one of its sections is open, and marks the section (R74)", async () => {
     settingsApi("light");
     renderWithProviders(

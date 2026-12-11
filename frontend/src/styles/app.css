@@ -788,6 +788,18 @@ table.data td.actionscol {
 .linked .lt a.draft {
   color: var(--ink-muted);
 }
+/* A long linked list, such as a supplier's bills, shows about 8 rows and scrolls (R140). */
+.linked.scrolls {
+  max-height: 440px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+/* What an organization's unpaid bills come to, under the Bills panel's heading (R140). */
+.bills-owed {
+  color: var(--ink-muted);
+  font-size: 13px;
+  margin: -4px 0 4px;
+}
 .emptyline {
   color: var(--ink-muted);
   padding: 6px 0;

@@ -19,6 +19,8 @@ import { Products } from "./finance/products/pages/Products";
 import { Product } from "./finance/products/pages/Product";
 import { SettingsPage } from "./finance/company/SettingsPage";
 import { SampleInvoice } from "./finance/invoices/SampleInvoice";
+import { Bill } from "./finance/bills/pages/Bill";
+import { Bills } from "./finance/bills/pages/Bills";
 import { Journal } from "./finance/books/pages/Journal";
 import { LedgerPage } from "./finance/books/pages/Ledger";
 import { Invoice } from "./finance/invoices/pages/Invoice";
@@ -61,7 +63,7 @@ function Books({ page }: { page: ReactNode }) {
 }
 
 /** A record's own page, which fits beside the Copilot panel; the dashboard, tables and board don't. */
-const RECORD_PAGE = /^\/(organizations|contacts|deals|products|quotes|invoices)\/[^/]+/;
+const RECORD_PAGE = /^\/(organizations|contacts|deals|products|quotes|invoices|bills)\/[^/]+/;
 
 /** The page, and the Copilot panel beside it when it's open; the page narrows to make room (R57). */
 function Workspace() {
@@ -92,6 +94,8 @@ function Workspace() {
             />
             <Route path="/invoices" element={<Books page={<Invoices />} />} />
             <Route path="/invoices/:id" element={<Books page={<Invoice />} />} />
+            <Route path="/bills" element={<Books page={<Bills />} />} />
+            <Route path="/bills/:id" element={<Books page={<Bill />} />} />
             {/* The Accounting pages (R128): the Journal for now, and each account's ledger. */}
             <Route path="/accounting" element={<Navigate to="/accounting/journal" replace />} />
             <Route path="/accounting/journal" element={<Books page={<Journal />} />} />
