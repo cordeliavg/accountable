@@ -405,7 +405,7 @@ function AddProduct({ onAdd }: { onAdd: (product: Product) => void }) {
         id={listId}
         align="start"
         sideOffset={4}
-        className="z-50 w-[380px] rounded-card bg-raised p-1.5 shadow-(--shadow-popover)"
+        className="z-50 w-[380px] rounded-card bg-raised p-1.5 shadow-(--shadow-dialog)"
       >
         <Command shouldFilter={false} label="Add product">
           <Command.Input value={search} onValueChange={setSearch} placeholder="Search products" className="input h-9" />

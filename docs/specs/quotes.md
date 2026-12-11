@@ -168,5 +168,8 @@ The course's Q38, Create invoice on an accepted quote, comes with invoices.
 
 - The Quotes table loads every quote and works in the browser, as Products' does (R70), so it suits hundreds or a few thousand quotes, not the R42 volumes.
 - A quote's look follows the company settings as they are when it's drawn (R99), so a sent quote's PDF made today may look different from the one the customer got, with the same words and figures.
+- The New quote dialog's deal picker loads every open deal too, page after page, and finds them in the browser, so it suits the same volumes.
+- `npm run seed` on a database whose company settings were never saved gives sent sample quotes with a blank company, although the app itself refuses to send one (R89). The first start of a new database writes the made-up company, so only the team's database, seeded by hand, can show it.
+- What only Postgres does is checked by hand on Supabase before a merge (see [testing](testing.md)): the one-accepted-per-deal index, deals worth more than $21,474,836.47 now that `deals.value_cents` is a BIGINT there, and the sums over it (the dashboard's figures, the Deals list total and an organization's open deals), which Postgres gives as `numeric` and the JSON sends as whole numbers.
 - There's no Create invoice yet: it comes with invoices.
 - The Copilot doesn't know about quotes yet.

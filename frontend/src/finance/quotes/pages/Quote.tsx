@@ -121,10 +121,10 @@ function ClosedDeal({ deal }: { deal: DealLink }) {
   return (
     <>
       <title>New quote | Accountable</title>
-      <div className="px-6 pt-3 pb-2.5">
+      <div className="mb-5">
         <h1>This deal is closed, so it can&apos;t take a new quote.</h1>
       </div>
-      <div className="px-6">
+      <div>
         <Link to={`/deals/${deal.id}`} className="link">
           Back to {deal.name}
         </Link>
@@ -138,7 +138,7 @@ type HeaderProps = { title: string; number?: boolean; chip?: ReactNode; deal: De
 /** The quote's number in JetBrains Mono, or "New quote", its chip, its deal under it, and its buttons. */
 function QuoteHeader({ title, number, chip, deal, children }: HeaderProps) {
   return (
-    <div className="flex flex-none items-start gap-[18px] px-6 pt-3 pb-2.5">
+    <div className="mb-5 flex min-h-11 flex-none items-start gap-[18px]">
       <title>{`${title} | Accountable`}</title>
       <div className="min-w-0">
         <div className="flex items-center gap-3">
@@ -161,7 +161,7 @@ function QuoteHeader({ title, number, chip, deal, children }: HeaderProps) {
  */
 function QuoteColumns({ side, preview }: { side: ReactNode; preview: ReactNode }) {
   return (
-    <div className="grid grid-cols-[minmax(0,480px)_minmax(0,1fr)] items-start gap-3 px-5 pb-4">
+    <div className="grid grid-cols-[minmax(0,480px)_minmax(0,1fr)] items-start gap-3 pb-4">
       <div className="flex min-w-0 flex-col gap-3">{side}</div>
       <div
         data-testid="preview-scroll"
@@ -313,14 +313,20 @@ function CommonButtons({ quote, saveFirst }: CommonProps) {
   const copy = useCopyQuote();
   const notify = useNotify();
   const navigate = useNavigate();
+  // A second quick press can land before the button redraws as disabled, and each copy takes a number.
+  const copying = useRef(false);
 
   async function copyQuote() {
+    if (copying.current) return;
+    copying.current = true;
     try {
       const made = await copy.mutateAsync(quote.id);
       navigate(`/quotes/${made.id}`);
       notify.success(`Copied to ${made.number}.`);
     } catch (error) {
       notify.error(error instanceof Error ? error.message : "Something went wrong.");
+    } finally {
+      copying.current = false;
     }
   }
 
@@ -387,7 +393,7 @@ function ChangedMeanwhile({ quote, onLetGo }: { quote: QuoteDetail; onLetGo: () 
         chip={<QuoteStatusChip status={shownStatus(quote, today)} onPage />}
         deal={quote.deal}
       />
-      <div role="alert" className="panel mx-5 mb-2.5 flex flex-none items-center justify-between gap-3 py-2 pr-2 pl-4">
+      <div role="alert" className="panel mb-2.5 flex flex-none items-center justify-between gap-3 py-2 pr-2 pl-4">
         <p>
           {quote.number} has been {quote.status}, so it can&apos;t be changed. Copy it to make a new draft.
         </p>

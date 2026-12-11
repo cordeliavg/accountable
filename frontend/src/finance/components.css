@@ -17,6 +17,17 @@
   color: inherit;
   cursor: pointer;
 }
+:where(.finance) :where(h1, h2, h3, h4, h5, h6, p, ol, ul, dl, dd, figure, blockquote, fieldset, legend, hr, pre) {
+  margin: 0;
+  padding: 0;
+}
+:where(.finance) :where(ol, ul, menu) {
+  list-style: none;
+}
+:where(.finance) :where(fieldset) {
+  min-width: 0;
+  border: 0;
+}
 :where(.finance) a:not(.link) {
   color: inherit;
 }

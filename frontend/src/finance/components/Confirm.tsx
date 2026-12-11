@@ -19,6 +19,9 @@ type Props = {
 /** Asks before something that can't be undone, such as a delete or sending a quote. */
 export function Confirm({ title, message, confirmLabel, tone, refused, disabled, onConfirm, onClose }: Props) {
   const confirming = useRef(false);
+  // Read on the first render, before Radix moves focus into the dialog. Radix gives focus back only
+  // to an AlertDialog.Trigger, and these open from the page's own buttons, as FormDialog's do.
+  const opener = useRef(document.activeElement instanceof HTMLElement ? document.activeElement : null);
 
   async function confirm() {
     // The button only disables once the page redraws, which a quick second press can beat.
@@ -35,7 +38,13 @@ export function Confirm({ title, message, confirmLabel, tone, refused, disabled,
     <AlertDialog.Root open onOpenChange={(open) => !open && onClose()}>
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="fixed inset-0 z-40 grid animate-fade-in place-items-center bg-veil p-6">
-          <AlertDialog.Content className="w-full max-w-[460px] rounded-panel bg-raised p-6 shadow-(--shadow-dialog)">
+          <AlertDialog.Content
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              if (opener.current?.isConnected) opener.current.focus();
+            }}
+            className="w-full max-w-[460px] rounded-panel bg-raised p-6 shadow-(--shadow-dialog)"
+          >
             <AlertDialog.Title className="line-clamp-2 text-[20px] leading-7 font-semibold break-words">
               {title}
             </AlertDialog.Title>

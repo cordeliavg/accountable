@@ -178,6 +178,11 @@ def _held_deals(conn: Connection, holds: Sequence[Hold], deal_ids: set[int]) -> 
     return {deal_id: found for deal_id, found in held.items() if found}
 
 
+def _many(noun: str) -> str:
+    """The noun for more than one, "quotes" or "activities", spelled as plural() spells it."""
+    return plural(2, noun).removeprefix("2 ")
+
+
 def _what(held_by: list[Holding]) -> str:
     """ "2 quotes", or "2 quotes and 1 invoice"."""
     return listed([plural(item.count, item.noun) for item in held_by])
@@ -197,7 +202,7 @@ def _refusal(conn: Connection, kind: Kind, record_id: int, plan: Plan, held: dic
     first, *others = list(named)
     if not others:
         return f"{first.name} has {_what(held[first.id])}, so it can't be deleted."
-    nouns = listed(list(dict.fromkeys(plural(2, item.noun)[2:] for found in held.values() for item in found)))
+    nouns = listed(list(dict.fromkeys(_many(item.noun) for found in held.values() for item in found)))
     rest = f"{len(others)} other deal" + ("s" if len(others) > 1 else "")
     return f"{first.name} and {rest} have {nouns}, so they can't be deleted."
 

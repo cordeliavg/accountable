@@ -17,9 +17,12 @@ from typing import Any
 from sqlalchemy.engine import Connection
 
 from accountable import clock
+from accountable.company.tables import number_counters
 from accountable.config import ROOT, is_sqlite, sqlite_path
 from accountable.db import activities, contacts, deals, make_engine, organizations
 from accountable.migrate import upgrade
+from accountable.products.tables import products
+from accountable.quotes.tables import quote_lines, quotes
 from accountable.search import fold, search_text
 
 CONTACTS = 5_000
@@ -122,7 +125,8 @@ def check_path(path: Path) -> Path:
 
 def fill(conn: Connection, today: date, now: datetime, seed: int = 42) -> None:
     rng = random.Random(seed)
-    for table in (activities, deals, contacts, organizations):
+    # In the order load_sample_data clears them: quotes hold deals (R97).
+    for table in (quote_lines, quotes, number_counters, products, activities, deals, contacts, organizations):
         conn.execute(table.delete())
 
     org_rows = []

@@ -70,7 +70,7 @@ export function RecordPicker({ id, label, noun, value, options, placeholder, inv
         id={popupId}
         align="start"
         sideOffset={4}
-        className="z-50 w-[var(--radix-popover-trigger-width)] rounded-card bg-raised p-1.5 shadow-(--shadow-popover)"
+        className="z-50 w-[var(--radix-popover-trigger-width)] rounded-card bg-raised p-1.5 shadow-(--shadow-dialog)"
       >
         <Command shouldFilter={false} label={label}>
           <Command.Input

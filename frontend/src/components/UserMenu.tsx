@@ -1,7 +1,8 @@
 /**
  * The user menu under the person's initials (R50): who they are, the theme (R45), the company's
- * settings (R76), and signing out. Radix's dropdown menu gives it its keyboard: Enter, Space or the down arrow opens it,
- * the arrows move, Enter or Space chooses, and Escape closes it with focus back on the button.
+ * settings (R76), and signing out. Radix's dropdown menu gives it its keyboard: Enter, Space or
+ * the down arrow opens it, the arrows move, Enter or Space chooses, and Escape closes it with
+ * focus back on the button.
  */
 import { DropdownMenu } from "radix-ui";
 import { useNavigate } from "react-router";

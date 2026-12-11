@@ -10,7 +10,7 @@ Run this at Deploy, after the review fixes and before the merge.
 5. Record in `docs/STATUS.md` what this round changed in the harness.
 6. Improve this file, so that the next round makes a better change. Keep this as the last step.
 
-A claim about layout, from the reviewer or ui-check, is confirmed by measuring it in the running app (a bounding box, a computed style, a scroll width) before it's counted or fixed: in `products`, one such claim held and one didn't.
+A claim from the reviewer or ui-check is confirmed by running it before it's counted or fixed: a claim about layout by measuring it in the running app (a bounding box, a computed style, a scroll width), any other by a test that fails before the fix, or by running the code it names. In `products`, ui-check said the tables couldn't scroll sideways beside the Copilot, and `main` has `overflow-x: auto`. In `quotes`, the reviewer said Postgres's sums would come back as `Decimal`, and FastAPI's encoder turns a whole `Decimal` into a whole number in the JSON, while its findings on Copy to new draft, the held deal's dialog and `seed/volume.py` each had a test fail before the fix.
 
 ## Seen once
 
@@ -24,6 +24,9 @@ A claim about layout, from the reviewer or ui-check, is confirmed by measuring i
 - One class name with two meanings: the course's `num` (mono figures) and this app's `td.num` (a right-aligned figure column). Brought in globally, it turned the CRM tables' figure headings mono. Before-and-after screenshots of every section caught it (`products`).
 - A Tailwind `@theme` variable named after the token it reads (`--font-sans: var(--font-sans)`), which Tailwind writes on `:root`: a cycle that would have taken every screen's fonts away. Reading the built CSS caught it (`products`).
 - A CSS rule with no effect: `.navmenu`'s width lost to `.usermenu`'s, same specificity, in a file loaded later. The reviewer flagged it; measuring the open menu confirmed it (`products`).
-- Copied dialogs that left focus on `body` after Escape: Radix gives focus back only to a `Dialog.Trigger`, and the course's dialogs open from their own buttons. ui-check caught it (`products`).
 - A checkbox drawn by hand in Sea Green, about 1.7:1 on white when ticked, instead of the browser's own in Sea Green Text. ui-check caught it (`products`).
-- A ui-check finding marked "Broken" that measuring disproved: it said the tables couldn't scroll sideways beside the Copilot, but `main` has `overflow-x: auto` (`products`).
+- A column type that held on SQLite and not on Postgres: `deals.value_cents` was an INTEGER, so on Postgres a deal over $21,474,836.47 couldn't be saved, before `quotes` too. Found by reading the column types when the cap rose to $1 trillion; `0004` makes it a BIGINT. Only the by-hand check on Supabase can show it (`quotes`).
+- Load order that hung on ruff's import sort: books modules imported from inside `accountable.api` failed whenever one sorted before `fields`, and products had worked only because "products" sorts after "fields". `areas.py` now joins them after the package is whole (`quotes`).
+- A list of tables to clear that missed the new ones: `seed/volume.py` still cleared only the CRM tables, so filling a file that had quotes hit their foreign key. The reviewer flagged it; a test reproduced it (`quotes`).
+- A CSS variable the copied code reads that isn't a token here: the course's `--shadow-popover`, so the deal picker and the Add product list had no shadow. ui-check caught it; the computed `box-shadow` was `none`, and a search of every `--name` under `frontend/src/finance` against the ones defined found no other (`quotes`).
+- Browser styles the `.finance` reset didn't replace: it covered buttons and links, enough for products, and quotes' markup brought a fieldset (its groove border), an `ol` (40px padding and numbers) and paragraphs (14px margins). ui-check caught them; the reset now covers what preflight did for those elements (`quotes`).

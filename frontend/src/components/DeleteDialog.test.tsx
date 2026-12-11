@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -76,6 +76,32 @@ describe("DeleteDialog (R33, R35, Risk 16)", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(onDeleted).toHaveBeenCalled());
     expect(calls.find((c) => c.method === "POST")?.body).toEqual({ mode: "all" });
+  });
+
+  it("deletes once however quickly Delete is pressed", async () => {
+    const { calls } = mockApi(
+      ({ url }) =>
+        url.pathname === "/api/organizations/1/links"
+          ? { body: { ...ACME_LINKS, has_links: false, groups: { contacts: [], deals: [], activities: [] } } }
+          : undefined,
+      ({ method, url }) =>
+        method === "POST" && url.pathname === "/api/organizations/1/delete"
+          ? { body: { kind: "organization", id: 1, name: "Acme", ...effects(0) } }
+          : undefined,
+    );
+    const onDeleted = vi.fn();
+    renderWithProviders(<Harness onDeleted={onDeleted} />);
+    await userEvent.click(screen.getByRole("button", { name: "Delete Acme" }));
+    const dialog = await screen.findByRole("dialog", { name: "Delete Acme?" });
+    await within(dialog).findByText(/It can't be undone/);
+    const remove = within(dialog).getByRole("button", { name: "Delete" });
+    // Both presses land before React redraws the button as disabled.
+    act(() => {
+      remove.click();
+      remove.click();
+    });
+    await waitFor(() => expect(onDeleted).toHaveBeenCalled());
+    expect(calls.filter((c) => c.method === "POST")).toHaveLength(1);
   });
 
   it("with links lists them by kind, with three choices and an unticked checklist", async () => {
@@ -173,6 +199,36 @@ describe("a deal that quotes hold (R97)", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(calls.filter((call) => call.method === "POST")).toEqual([]);
+  });
+
+  // The loading dialog gives way to this one once the links arrive, so it can't take the opener
+  // from whatever has focus when it opens.
+  it.each([
+    ["Escape", () => userEvent.keyboard("{Escape}")],
+    ["Close", () => userEvent.click(screen.getByRole("button", { name: "Close" }))],
+  ])("gives focus back to the button that opened it, on %s", async (_how, close) => {
+    mockApi(({ url }) =>
+      url.pathname === "/api/deals/5/links"
+        ? {
+            body: {
+              kind: "deal",
+              id: 5,
+              name: "Annual support",
+              has_links: false,
+              groups: { contacts: [], deals: [], activities: [] },
+              held_by: [{ noun: "quote", count: 2 }],
+              effects: { all: effects(0), only: effects(0) },
+            },
+          }
+        : undefined,
+    );
+    renderWithProviders(<Harness kind="deals" id={5} name="Annual support" />);
+    const opener = screen.getByRole("button", { name: "Delete Annual support" });
+    await userEvent.click(opener);
+    await screen.findByRole("dialog", { name: "Annual support can't be deleted" });
+    await close();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(opener).toHaveFocus();
   });
 
   it("on an organization, turns off Delete everything with the reason, and its held deals can't be ticked", async () => {

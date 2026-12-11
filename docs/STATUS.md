@@ -17,7 +17,6 @@ Needs Node 24 or later (26 here), npm, and uv. uv brings Python 3.12 by itself.
 
 Windows: the scripts use no shell syntax and paths are built with `pathlib`, but this Mac couldn't test Windows.
 
-
 ## 2026-12-02: Intent agreed
 
 `docs/intent.md` was updated after an interview with the owner: delete options for linked records, default stage probabilities, what Won and Lost do automatically, how activities reach timelines, Won and Lost columns on the board, a selectable dashboard range, and an English/Spanish interface. Second round: Spanish dates, numbers and sample data, required fields, and reopening Won or Lost deals. The business and its scale are left open on purpose. No code yet.
@@ -65,6 +64,7 @@ Speed (R42), median of 5 on this Mac with 5,000 contacts, 5,000 deals and 20,000
 Organizations, Contacts and Deals are tables on TanStack Table 9 with search (200 ms after typing stops), sorting by heading, paging of 25, empty states, the status filter on Contacts, the stage filter on Deals and the Late badge. Each table's search, sort, page and filter live in the address, so a refresh keeps them. The four forms use React Hook Form and Zod and show errors beside each field, from the browser's checks or the server's. The record pages show linked records, the timeline, Log activity with "Also show on the contact's timeline", and the "Show deal activity" switch. The delete dialog shows the linked records by kind and the three choices; the backend works out what each choice does, including for "Choose which to delete" (with `dry_run`).
 
 Found and fixed along the way:
+
 - Vite 8 refuses to start a second dev server for the same project, so the end-to-end tests would fail while `npm run dev` was open. Their frontend now starts with Vite's own `--bypass-lock`.
 - Radix gives focus back only to its own trigger button, and our dialogs open from ordinary buttons, so `Dialog` now remembers what had focus and returns it.
 - After a delete, refreshing every query asked again for the deleted record and logged a 404 in the console. The deleted record's own queries are now left out of that refresh.
@@ -77,6 +77,7 @@ The board follows mockup D: the header boxes, six columns with their counts, val
 **Risk 8, measured before building the rest** (Chrome on this Mac, the R42 volume database, 3,333 open deals). Drawing every card lagged: a drag took 0.8 s to start, the slowest 5% of frames took 200 ms (the slowest 0.7 s), and a drop took 1 s. With the sample data the same board ran at a steady 60 fps. **The owner chose to show the first 50 cards of each column, with "Show 50 more"**. Totals and search still cover every deal. With that, at full size: the board loads in 0.35–0.7 s, a drag starts in 125 ms, the slowest 5% of frames take 67 ms, and a drop takes 0.37 s including dnd-kit's 250 ms drop animation. This changes Concern 5 a little: every open deal is still on the board, but past the first 50 of a column it sits behind "Show more". `docs/spec.md` records it.
 
 Found and fixed along the way:
+
 - Dragging a card into Won looped ("Maximum update depth exceeded"): a Won card is shorter, so the target under the pointer flipped between two columns. The board now uses dnd-kit's own guard for lists in several columns (pointer-based detection, holding the last target for a frame after a column change). The keyboard keeps the nearest-corners detection, since it moves one step at a time.
 - `board.ts` and `Board.tsx` clash on a case-insensitive disk, so the helpers are in `boardMoves.ts`.
 
@@ -117,6 +118,7 @@ Also fixed: sample notes on a deal with no main contact began "the team wants…
 ## 2026-12-02: App compared with mockup D
 
 Playwright captured the app and `docs/mockups/d-combined/` at 1440px in Chrome and measured matching elements on both. The pipeline already matched within 2px. On the dashboard:
+
 - The hero's greeting and headline figure used a 1.2 line height where the mockup uses 1.45, so the hero was 17px shorter.
 - Panels in the same row had different heights (`align-items: start`).
 - The revenue chart was 270px tall, not 315px.
@@ -127,6 +129,7 @@ Playwright captured the app and `docs/mockups/d-combined/` at 1440px in Chrome a
 - The chart note said "Dec so far" for "December so far".
 
 All are fixed, and `docs/screenshots/` has new captures. Left as they are on purpose:
+
 - The figures, which come from the spec's sample data (about 50 deals), not the mockup's made-up numbers.
 - Recent activity shows 10 entries, as the spec asks, with a line naming the deal and contact.
 - "Show all (11)" gives the count.
@@ -138,11 +141,13 @@ All are fixed, and `docs/screenshots/` has new captures. Left as they are on pur
 ## 2026-12-03: Review, its fixes, and the build's decisions confirmed
 
 **Review.** `mvp` was reviewed against `main` with the review policy, in its three passes: bugs, security, and spec.md and plan.md. It found one Important problem, one smaller one, a plan out of date and six decisions waiting for the owner. Checked and sound:
+
 - **Security:** both servers listen only on 127.0.0.1, the reset endpoint exists only in test mode, and database queries use parameters. There's no raw HTML in the frontend, errors don't send internal details to the browser, and `.env` and `data/` stay out of git. A cross-site form or `text/plain` request can't write anything (422).
 - **Rules and screens:** the stage rules, card order, deletes, dashboard figures, timelines, the board's move and rollback, and the data hooks.
 - **API:** every endpoint matches spec section 4.
 
 **Fixes.** Each got a test that failed before the fix:
+
 - **DNS rebinding (Important):** the API answered whatever site name a request claimed, so a page on another site could point its own domain at 127.0.0.1 and read or change every record. A request claiming `Host: attacker.example` got all 25 contacts with their emails. The API now answers only to `127.0.0.1` and `localhost`, on any port. Any other name gets a 400 with the code `invalid_host` and no data (`LocalHostsOnly` in `backend/accountable/main.py`). `backend/tests/test_security.py` checks reads, writes, the health check and the accepted names. Checked with the real servers too: the app through Vite and the API direct still answer, and `Host: attacker.example` gets the 400 for reads and writes. Vite's port 5173 already refused other names. The backend tests now call the API as `http://127.0.0.1`, as the browser does (`LOCAL` in `conftest.py`). spec.md's API notes and plan.md's Risk 20 describe the rule.
 - **An activity edit could fail with a 500:** `{"follow_up_done": null}` hit the database's NOT NULL rule. A null now means "no change", as it already did for a contact's status. Only a direct API call could send it; the app's forms always send `true` or `false`.
 - **plan.md out of date:** step 4 said `npm test` stops at the first failure. It now says the suite runs everything, as changed at the owner's request on 2026-12-02.
@@ -155,6 +160,7 @@ All are fixed, and `docs/screenshots/` has new captures. Left as they are on pur
 ## 2026-12-03: Second review's fixes
 
 A second review of `mvp` against `main` found no Important problems in the code, but the DNS-rebinding fix above was only in the working tree, and `docs/REVIEW.md` had been committed empty. Both are now committed. It also found three smaller bugs, a spec gap and a nit. Each fix has a test that failed before it:
+
 - **A table could stay on an empty page after a delete.** Deleting the only row on the last page left "Showing 51–50 of 50" and "Page 3 of 2". The table now goes back to the last page when the total shrinks (`DataTable.tsx`; `DataTable.test.tsx`).
 - **"Add deal" from a contact with no organization lost the contact.** Choosing an organization cleared the main contact, so the deal saved without them. The form now keeps the contact it was started from when that contact has no organization (`DealForm.tsx`; `forms.test.tsx`).
 - **In a column of more than 50 cards, a card dragged in at the foot disappeared.** It landed at place 51, past the cards the column draws, so it vanished behind "Show more" during the drag and after it. The board now always draws the dragged card, and a card dropped past the first 50 stays drawn (`Board.tsx`). `e2e/pipeline-full-column.spec.ts` fills a column with 55 extra deals and drags a card to its foot. While looking into this, a drop below a column's last card that seemed to land above it turned out to come from the test, not the app. A card entering a column pushes the cards below it down, so a target measured before the drag is out of date by one card. A person sees where the card will land and drops it there, and the app saves exactly that place.
@@ -166,6 +172,7 @@ A second review of `mvp` against `main` found no Important problems in the code,
 ## 2026-12-03: Third review's fixes
 
 A third review of `mvp` against `main` found one Important bug and four smaller ones. A cross-site request without a preflight (a `text/plain` body, or one with no `Content-Type`) still can't write anything (422). Each fix has a test that failed before it:
+
 - **Important: a Won or Lost deal could lose its close date, and with it its place on the board and the dashboard.** The edit form let the close date be cleared, and the API saved it. The board and every dashboard figure go by the close date. Clearing it on one Won deal of $36,400 took it out of the Won column (7 cards to 6) and out of revenue won for 3 months ($235,800 to $199,400, 6 deals to 5), breaking R39. The date can now be changed but not removed: the API answers 422 with "Enter the date it closed" beside the field (`rules/stages.py`), and the form says the same before sending (`DealForm.tsx`). A deal moving to Won or Lost with the date left blank still gets today (R25). Tests: `test_stages.py`, `test_validation.py`, `forms.test.tsx`. The app's own `data/accountable.db` had no closed deal without a date.
 - **Changing the stage in the deal form and back lost a hand-set probability (R23).** Each stage change filled in that stage's default, so going back to the deal's own stage put its default where the user's 60% had been. Going back now gives back the deal's own probability (`DealForm.tsx`; `forms.test.tsx`).
 - **The deal form's main-contact list stopped at 50 contacts**, and before an organization was chosen it listed contacts of any organization. It now lists every contact of the chosen organization, 100 per request, and none until one is chosen (`useOrganizationContacts` in `api/hooks.ts`; `forms.test.tsx`). The "Known limits" line about it is gone.
@@ -179,6 +186,7 @@ spec.md section 10 records the close-date rule.
 ## 2026-12-03: Fourth review's fixes
 
 A fourth review of `mvp` against `main` found one Important bug and two smaller spec mismatches. Security found nothing. Each fix has a test that failed before it:
+
 - **Important: two saves at the same moment, and the second failed (R3).** Every save reads before it writes. Each request's transaction started with a plain `BEGIN`, and with SQLite in WAL mode such a transaction can't switch to writing once another save has finished in between. It failed at once with `database is locked`, and the user got a 500 ("nothing was saved"). On a real server with a throwaway database, 25 of 50 edits sent two at a time failed, and 69 of 80 sent sixteen at a time. A request that may write (POST, PATCH, PUT, DELETE) now starts with `BEGIN IMMEDIATE`, so the second save waits for the first instead of failing. Reads keep a plain `BEGIN` and never wait (`IMMEDIATE` in `db.py`, `get_conn` in `api/common.py`). The same probe now gets 0 failures (50 of 50, 80 of 80). `backend/tests/test_concurrency.py` runs two overlapping saves through the app's own `get_conn`, and checks that a read made during a save doesn't wait for it. The tests never saw this before because Playwright runs one test at a time.
 - **The search skipped the Stage and Status columns (R7).** Typing "won" in Deals or "customer" in Contacts said "No results". The Deals search now also matches the stage's name, and the Contacts search the status (`api/deals.py`, `api/contacts.py`; `test_search.py`). The speed test still passes at R42 size.
 - **Linked deals on organization and contact pages showed whole dollars (R40).** Record pages show cents, so these lists now do too (`OrganizationPage.tsx`, `ContactPage.tsx`; `e2e/contacts.spec.ts`).
@@ -192,6 +200,7 @@ A fourth review of `mvp` against `main` found one Important bug and two smaller 
 ## 2026-12-03: `npm run check`
 
 `npm run check` (`scripts/check.mjs`) runs every check, each one even when an earlier one fails, prints PASS or FAIL for each and exits with 1 if any failed:
+
 - Prettier and ESLint for the frontend (`eslint.config.js`: the recommended JavaScript, TypeScript, React Hooks and jsx-a11y rules), ruff format and ruff check for the backend (ruff's default rules).
 - A cyclomatic complexity of at most 15 per function: ESLint `complexity` and ruff `C901`.
 - tsc for the frontend and ty for the backend.
@@ -203,6 +212,7 @@ A fourth review of `mvp` against `main` found one Important bug and two smaller 
 typescript-eslint supports TypeScript only up to 6.0, so the repo root has TypeScript 6.0 for ESLint, while the frontend keeps TypeScript 7 for `tsc`.
 
 What the checks found, all fixed without changing a rule or adding an ignore:
+
 - **Formatting:** Prettier reformatted 42 frontend files and ruff format 21 backend files.
 - **ruff check:** 40 findings. 30 were fixed by ruff itself: import order, `datetime.UTC` and the like. The other 10 by hand: dict literals, `itertools.pairwise`, an explicit `check=` on `subprocess.run`, and `load_sample_data` (complexity 19) split into a `_Loader` with one method per step. Seeding with the old and new code on a fixed date gave the same rows in all four tables.
 - **ty:** 23 diagnostics, now 0:
@@ -237,6 +247,7 @@ What the checks found, all fixed without changing a rule or adding an ignore:
   - `.env.example` is not affected. The existing `Read(./.env)` deny rule still applies.
 
 How each was tested:
+
 - **pre-commit**, in a throwaway clone with the current work (`git clone` plus the working tree, never in this repo):
   - Badly formatted TypeScript and Python were committed formatted.
   - An unused variable and an unused import were refused (ESLint, tsc, ruff), and so were type errors (tsc, ty) and a made-up GitHub token (gitleaks). None of the refused commits was made.
@@ -257,6 +268,7 @@ How each was tested:
 `.github/workflows/ci.yml` has one job, `check`, which runs on every push to any branch. It uses no secrets, and the workflow can only read the repository (`permissions: contents: read`).
 
 The job's steps, in order:
+
 1. Checks out the whole history.
 2. Installs gitleaks 8.30.1, checking the download against the release's SHA-256.
 3. Runs gitleaks over the history and the working tree, so a leaked secret fails the run straight away.
@@ -267,6 +279,7 @@ The job's steps, in order:
 When `CI` is set, Playwright also writes an HTML report (`e2e/playwright.config.ts`). Local runs are unchanged.
 
 Checked here:
+
 - The YAML parses (PyYAML) and has the one job and steps in that order.
 - The action tags exist: `actions/checkout@v7`, `actions/setup-node@v7` and `actions/upload-artifact@v7`. `setup-uv@v10` doesn't (404).
 - The gitleaks download's checksum matches, and the archive holds `gitleaks` at its top.
@@ -303,6 +316,7 @@ Built following its plan, Phases 0 to 5. R45 works: a toggle at the right end of
 `npm run check` passes: 255 backend tests at 93.27% coverage, 229 frontend tests (statements 92.93%, branches 85.78%, functions 93.76%, lines 93.51%) and 43 end-to-end tests.
 
 **Review fixes** (review against `docs/REVIEW.md`, no Important findings):
+
 - The toggle can't be used until the saved mode loads. Before, a click with the server down switched the mode with nothing to go back to, and the browser kept the unsaved copy.
 - Settings saves run one at a time (a TanStack Query mutation `scope`), and the settings are read again only after the last one. Before, two quick clicks sent both saves at once, and the first one's answer showed the older mode while the second was saving.
 - Each of these had a Vitest test that failed first, then passed with the fix (`TopBar.test.tsx`).
@@ -314,6 +328,7 @@ Still to do: the owner's own run through every section in both modes in a real b
 ## 2026-12-04: Harness improved after dark mode (`docs/IMPROVE.md`)
 
 The first run of `docs/IMPROVE.md`. Two kinds of mistake had now happened twice, so each got a correction:
+
 - **Saves that overlap or fail** (the MVP's third and fourth reviews, and dark mode's review): `docs/REVIEW.md`'s bugs pass now asks about two saves at once, quick repeat clicks and a failed optimistic save, including one started before the saved value loaded.
 - **The spec drifting from the code** (the MVP's second and fourth reviews, and dark mode's review): AGENTS.md now says to read back the parts of the spec a change wrote and check them against the code before calling the build finished.
 
@@ -322,12 +337,14 @@ No tool could catch either, so no check was added. `docs/IMPROVE.md` now keeps a
 ## 2026-12-04: Subagents: reviewer and ui-check
 
 Two project subagents in `.claude/agents/`, both on Sonnet, so a different model from the Opus session checks the work. AGENTS.md has a Subagents section.
+
 - **reviewer** (`reviewer.md`): reviews a branch (by default the current one against `main`, uncommitted work included), a commit or a range with `docs/REVIEW.md`, makes one pass per pass the policy lists, and reports Important, Minor, Nits (at most five), Not confirmed and Checked and sound, each finding with `path:line` and its evidence. Its tools are Read and Bash. Claude Code can't limit a subagent's Bash through its tool list, so a PreToolUse hook in its own file, `.claude/hooks/reviewer-read-only.mjs`, denies any command that isn't on its list of readers: git limited to subcommands that read, and grep, find, sed -n, cat and the like, without the flags that write or run something else (sed -i, find -exec, sort -o, git diff --output, rg --pre). Output can only go to `/dev/null`. Checked with 58 commands, 25 to allow and 33 to deny (among them `rm`, `git checkout`, `git branch -D`, redirects to a file, `$(rm …)` inside an allowed command, `xargs rm` and `node -e`), plus a call from another tool, which it leaves alone: all decided as expected. Like all agent-file hooks, it runs only once the project folder is trusted.
 - **ui-check** (`ui-check.md`): the Playwright MCP tools without `browser_run_code_unsafe`, file upload, drag and drop, plus Read, with the brand skill preloaded. It opens each page at 1440 × 900 in light and dark mode, and reports what's broken, off-brand or off-spec with the evidence (computed styles, console messages, screen text). Screenshots are named `.playwright-mcp/ui-check-<page>-<mode>.png`: Playwright MCP puts a screenshot with an explicit file name at the project root, so the folder must be part of the name. It doesn't start the app, change data or save forms, and it puts the color mode back as it found it.
 
 ## 2026-12-04: Quicker CI
 
 The end-to-end tests took most of each CI run's 15 minutes, so CI now runs `npm run check:quick` instead of `npm run check`. They still run in `npm run check` on this computer, which is now their only run, so it must pass before each merge. AGENTS.md says so in its Checks section.
+
 - `.github/workflows/ci.yml`: the last step runs `npm run check:quick`. The step that uploaded the Playwright report when a run failed is gone, and so is the note on GitHub's Chrome. Steps 1 to 4 of the CI entry above are unchanged.
 - `e2e/playwright.config.ts`: the HTML report written when `CI` was set existed only for that upload, so it's gone. The reporter is `list`, as it always was locally.
 - Unit tests need no browser (Vitest runs in jsdom), so no other step depended on Chrome.
@@ -337,6 +354,7 @@ Checked here: the workflow parses (PyYAML) with its seven steps in order. Not ch
 ## 2026-12-04: Spec split by area
 
 `docs/spec.md` is now a short summary: the intro, the overview word for word, and an index. The detail moved, without changing what it says, to one file per area in `docs/specs/`: platform, records (organizations, contacts and deals), activities, pipeline, deleting, dashboard, design, data-model, api, libraries, sample-data, testing and concerns-and-risks. Each screen description went to its area's file, and each known limit to the file it belongs to. The index gives each requirement's file and where each old section number went, since code comments still cite "spec section 3", "5" and "7", and code didn't change.
+
 - AGENTS.md: read spec.md first, then only the area files the change touches, and keep the ones a change affects up to date in the same branch, spec.md included when the overview or index changes.
 - `docs/REVIEW.md`: the spec passes cover the area files, and flag an area file left out of date or an index out of step with the files.
 - The reviewer and ui-check agents read the area files (ui-check used to point to spec.md's "section 5"). Restart Claude Code for them to pick this up.
@@ -346,6 +364,7 @@ Checked with a script against the old spec: every line is in the new files excep
 ## 2026-12-04: Spec for multi-user written
 
 The spec now describes Accountable as it will be once `multi-user` merges (`docs/changes/multi-user/intent.md`). No code yet, and no plan.
+
 - New area files: `docs/specs/accounts.md` (R46–R51: sign-in, the token check, people, who added and last changed, the user menu, each person's settings) and `docs/specs/search.md` (R52, the top-bar search).
 - `platform.md` gains R53 (the three settings in `.env`), R54 (Render), R55 (`npm run dev:offline` and the sign-in stand-in the tests share) and R56 ("today" is the person's, from the browser's time zone, since Render's clock is UTC). R1–R5 and R42 changed to match.
 - R45 is now Light, Dark or System in the user menu, saved for each person. The overview, data model, API, design, libraries, sample data, testing, and concerns and risks follow.
@@ -355,6 +374,7 @@ Facts checked in the docs before writing: Supabase tokens can be checked against
 ## 2026-12-06: Plan for multi-user written
 
 `docs/changes/multi-user/plan.md`. No code yet.
+
 - Nine parts, each owning its own files, so each can go to a different agent: database and platform, sign-in and people, records and who changed them, settings and search (backend); sign-in screen, shell and user menu, records' "Added by", search box (frontend); end-to-end tests; harness and docs. Where a part needs a change in another part's file, the owner makes it, at a named phase. The parts meet through nine contracts fixed before phase 1.
 - Phases: sign-in and the database (with Render), then search, then the user menu, then the finish (docs, spec read-back, checks by hand against Supabase, ui-check, review).
 - New packages proposed with their case: `psycopg[binary]`, `PyJWT[crypto]`, `@supabase/supabase-js`. `.env` is loaded by Node's own `process.loadEnvFile`, so no dotenv package. `tzdata` for Windows is left to the owner.
@@ -376,6 +396,7 @@ Built following its plan: phase 1 (sign-in and the database), phase 2 (search), 
 ## 2026-12-07: ui-check fixes on multi-user
 
 ui-check found nothing broken or off-spec from this change. Fixed from its nits and the issues that were there before:
+
 - **Search results and the user menu in dark mode** melted into the black panels under them. They now use `--raised` (`#14313B` in dark mode, white in light) with a `--raised-hover` row (`#193A45`), in `design.md`, `search.md` and `accounts.md`, and the contrast test checks ink, muted, Cerulean Text and Sea Green Text on both, in both modes. The initials button uses `--font-sans`.
 - **The Deals table's search placeholder lost its last letter.** The cause was Chrome keeping room for a search box's clear button even when the box is empty: as `type="text"` it fitted in 300px, as `type="search"` it didn't. The table search box is now 320px, which fits it with the clear button (seen in screenshots at 300px and 320px).
 - **Faint vertical lines between table columns.** The cause was each cell's `0 -1px` shadow: where a column edge fell between two pixels, the cut-out around the cell left a lighter line the height of the table (650 of 650 rows of pixels at those edges in a screenshot; none with the shadow off). The divider and the hover fill are now on the row (`inset 0 1px`); a screenshot shows no seam at any edge on the three tables in both modes, and the dividers in place, hovered row included.
@@ -388,6 +409,7 @@ ui-check found nothing broken or off-spec from this change. Fixed from its nits 
 ## 2026-12-07: Harness improved after multi-user (`docs/IMPROVE.md`)
 
 The second run of `docs/IMPROVE.md`. Each finding was confirmed before it was counted.
+
 - **The flaky keyboard drag test is fixed** (seen in `dark-mode` and again here). Before: 3 of 20 runs failed, always waiting for the card below to slide up. Waiting for the lifted card first still failed 3 of 30, so that guess was wrong. A probe logging dnd-kit's key handling over 30 runs showed that in all 6 failures the ArrowDown never reached dnd-kit. Its keyboard sensor starts listening in a `setTimeout` after the drag starts (`core.esm.js:1158`), and the lifted card is drawn before that. The new `pickUp` helper in `e2e/drag.ts` waits for the lifted card, then one timer, which runs after dnd-kit's. After: 40 of 40 passed. A person can't press that fast, so the app was never at fault.
 - **Overlapping saves, for the fourth time** (the MVP's third and fourth reviews, dark mode, and now `useSaveSetting`). A probe test, since deleted, showed the bug: Dark then Light, the first save fails, and the theme goes back to System while Light is still saving. When the second fails too, it becomes Dark, which was never saved. `REVIEW.md` already asks about this, and the review did catch it, so the correction moved to the build: AGENTS.md now asks for a Vitest test of each save case, two overlapping saves with the first failing among them. The hook itself isn't fixed yet; it's a Minor finding left to the owner.
 - **Surfaces that float over a panel**, missed twice (dark mode's chart tooltips, and this change's search results and user menu): `REVIEW.md`'s spec pass now checks for `--raised` or `--tooltip`.
@@ -402,6 +424,7 @@ The second run of `docs/IMPROVE.md`. Each finding was confirmed before it was co
 ## 2026-12-07: Independent review's fixes (`docs/INDEPENDENT_REVIEW.md`)
 
 All six findings are fixed. Each fix that could be tested had a test that failed first, then passed with it.
+
 - **1 (Important): older code now starts on a database a newer branch migrated (R2).**
   - Before, `upgrade()` stopped with "Can't locate revision identified by '0003'", so Render's code would have failed at its next wake-up once a branch's `npm run dev` ran a new migration.
   - `migrate.py` now leaves a database at a migration it doesn't have as it is, logs a warning, and starts. `npm run seed` does the same.
@@ -423,6 +446,7 @@ All six findings are fixed. Each fix that could be tested had a test that failed
 ## 2026-12-07: First check by hand against Supabase
 
 The owner ran `npm start` and signed in with their own Supabase account. The pages showed the team's data from Supabase. This is the owner's report; Claude didn't watch the run.
+
 - **What it shows:** with the current backend, the real project's Auth and asymmetric signing keys work end to end: the token check, the JWKS fetch, and reading Postgres through `DATABASE_URL`. Sign-in R46 and R47 work against Supabase.
 - **The build:** at first `frontend/dist` was from 2026-12-06 at 21:37, older than the ui-check fixes and the independent review's fixes, since `npm start` doesn't build. It was rebuilt at 15:15 on 2026-12-07, after the last frontend change at 15:09, which counts for success criterion 6, if the owner signed in again after the rebuild.
 - The initials button shows the owner's initials (owner's report), so the name or email from their Supabase account reaches the page (R48, R50).
@@ -439,6 +463,7 @@ The owner ran `npm start` and signed in with their own Supabase account. The pag
 ## 2026-12-07: `npm start` checks the build first
 
 `npm start` served whatever `frontend/dist` held, however old, and the first check by hand above ran on an old build without anyone noticing. `scripts/check-build.mjs` now runs before it:
+
 - With no build, it stops with "The frontend isn't built. Run npm run build first." Before, the server started with no frontend.
 - With a build older than any file in `frontend/src`, `index.html` or `vite.config.ts`, it warns and lets the start go on.
 - It's in `npm start` only, not in `npm run dev`, which serves the frontend from its code.
@@ -535,7 +560,25 @@ Company settings and quotes, copied from the course on the bridge, as `plan.md` 
 - **The owner's decisions:** a deal is worth up to $1 trillion, as a quote can be; test files are left out of the rule that only `tokens.css` writes a color.
 - **Found and fixed:** a deal over $21,474,836.47 couldn't be saved on Postgres (an INTEGER column), before this change too.
 - **Tests:** backend 1,052 (the course's company, numbers, fonts, layout, quotes and PDF tests, and new ones for deletes, the migration, the seed, the deal limit and the speed of 2,000 quotes); Vitest, with the course's company and quotes tests; end to end, the course's `quotes.spec.ts` (9) and `settings.spec.ts` (8), and `delete.spec.ts` adapted to R97.
-- **Still to do:** Deploy (the reviewer, ui-check with screenshots before and after in both modes, the harness round); before the merge, on Supabase by hand: the migration, a quote added, sent, accepted on a deal over $21.4 million, and its PDF downloaded.
+- **Deploy: screenshots before and after.** Every section, light and dark at 1440px, from `7ecf71c` (products) and from this branch: 15 of 16 the same, and `pipeline-dark` 60 pixels apart with no board code changed, which is rendering noise.
+- **Deploy: review.** The reviewer found nothing Important. Each finding was confirmed before it was fixed:
+  - Copy to new draft, pressed twice quickly, made two copies, each taking a number. A test saw two requests; a ref now lets one through.
+  - Escape or Close on a held deal's delete dialog left focus on `body`: the loading dialog gave way to a new `<Dialog>`, which took `body` as its opener. Two tests failed; it's one `<Dialog>` now.
+  - `seed/volume.py` didn't clear the quote tables, so filling a file with quotes hit their foreign key. A test reproduced it; it clears them as `load_sample_data` does.
+  - Postgres's sums over the BIGINT `value_cents` come back as `Decimal`: disproved as a defect, since FastAPI's encoder sends a whole `Decimal` as a whole number and the Copilot reads the same JSON. It's on the Supabase check.
+  - Three known limits added to `quotes.md`, `--raised`'s users in `design.md`, and three small code nits.
+  - The same double-press gap in the delete dialog's Delete, found while fixing Copy: a test saw two deletes; it has the same ref now.
+- **Deploy: ui-check.** Nothing broken. Each finding was measured in the running app before it was fixed:
+  - Company settings and the quote page were 20px in from the top bar and every other page: the course's `px-5`/`px-6`/`mx-5`, taken off as products did. At 1280 by 720 the quote's first line now ends at y=648.
+  - New quote sat beside the title; it's at the right, as Add product is.
+  - The design cards' fieldset had the browser's groove border, the quote's lines list its 40px padding and numbers, and paragraphs their 14px margins: the `.finance` reset covered only buttons and links. It now does what preflight did for those elements. The product page's panels tighten with it (Details to its price 31px, the contact page's 33px); the other sections are unchanged in both modes.
+  - The Add product list and the deal picker had no shadow: `--shadow-popover` is the course's, not a token here. They take `--shadow-dialog`, as the search results do.
+  - Not changed: the won deal's closed-quote line keeps the browser's paragraph margins, as every `.emptyline` in the app does; the unit price box's width follows the course's grid (`96px minmax(0,1fr) auto`); and four small nits (a disabled checkbox in dark mode, a tall delete dialog at 900px, a disabled button's reason at opacity 0.7, the picker's list past the dialog's foot).
+- **Harness (`docs/IMPROVE.md`):**
+  - Three mistakes seen for the second time got build-time rules in AGENTS.md: a button that writes ignores a second press while the first is on its way (dark mode, quotes); a dialog opened from a page's own button gives focus back to it (products, quotes); and a page copied from the course drops its own padding and puts its main button at the right, measured against the top bar (products, quotes).
+  - Five first sightings went to "Seen once": the INTEGER `value_cents` on Postgres, the load order that hung on ruff's import sort, the tables `volume.py` didn't clear, the course's missing `--shadow-popover`, and the browser styles the reset didn't cover. The focus and ui-check-claim lines came off it.
+  - The rule to confirm a claim before counting it now covers any claim, not only layout: measured, a test that fails first, or the code it names run.
+- **Still to do:** before the merge, on Supabase by hand: the migration, a quote added, sent, accepted on a deal over $21.4 million, and its PDF downloaded; the dashboard's figures, the Deals list total and an organization's open deals.
 
 ## Ideas for later
 

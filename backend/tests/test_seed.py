@@ -297,6 +297,12 @@ def test_volume_refuses_the_apps_own_databases(tmp_path, monkeypatch):
         volume.check_path(offline)
 
 
+def test_volume_fills_a_file_that_already_has_quotes_again(seeded):
+    volume.fill(seeded, TODAY, NOW)
+    assert scalar(seeded, select(func.count()).select_from(quotes)) == 0
+    assert scalar(seeded, select(func.count()).select_from(deals)) == volume.DEALS
+
+
 def test_every_description_reads_as_a_sentence(seeded):
     for r in seeded.execute(select(activities.c.description).where(activities.c.description.is_not(None))):
         assert r.description[0].isupper(), r.description

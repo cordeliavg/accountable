@@ -8,7 +8,7 @@
  * delete one, with the reason, and those deals can't be ticked. A delete the backend refuses
  * anyway, such as one sent while a teammate added a quote, shows its words in the dialog.
  */
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { RadioGroup } from "radix-ui";
 import { toast } from "sonner";
 import { Dialog } from "./Dialog";
@@ -220,40 +220,17 @@ type DialogProps = {
   onDeleted?: (result: DeleteResult) => void;
 };
 
-/** A deal that quotes hold can't be deleted at all, whatever the choice: it says why, with only Close (R97). */
-function HeldDealDialog({ name, open, onOpenChange, data }: DialogProps & { data: Links }) {
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={`${name} can't be deleted`}
-      description={data.effects.all.refused ?? `This deal has ${held(data.held_by)}, so it can't be deleted.`}
-    >
-      <div className="buttons">
-        <button type="button" className="btn secondary" onClick={() => onOpenChange(false)}>
-          Close
-        </button>
-      </div>
-    </Dialog>
-  );
+/** The deal's own links when quotes hold it: then it can't be deleted at all, whatever the choice (R97). */
+function heldDeal(kind: RecordKind, data: Links | undefined): Links | null {
+  return kind === "deals" && data && data.held_by.length > 0 ? data : null;
 }
 
-export function DeleteDialog(props: DialogProps) {
-  const links = useLinks(props.kind, props.id, props.open);
-  const data = links.data;
-  if (props.kind === "deals" && data && data.held_by.length > 0) return <HeldDealDialog {...props} data={data} />;
-  return <DeleteChoices {...props} links={links} />;
+function heldWords(data: Links): string {
+  return data.effects.all.refused ?? `This deal has ${held(data.held_by)}, so it can't be deleted.`;
 }
 
-function DeleteChoices({
-  kind,
-  id,
-  name,
-  open,
-  onOpenChange,
-  onDeleted,
-  links,
-}: DialogProps & { links: ReturnType<typeof useLinks> }) {
+export function DeleteDialog({ kind, id, name, open, onOpenChange, onDeleted }: DialogProps) {
+  const links = useLinks(kind, id, open);
   const remove = useDeleteRecord(kind, id);
   const [mode, setMode] = useState<DeleteMode | "">("");
   const [ticked, setTicked] = useState<Record<string, number[]>>({});
@@ -293,7 +270,11 @@ function DeleteChoices({
     void links.refetch();
   };
 
+  // A second quick press can land before the button redraws as disabled.
+  const deleting = useRef(false);
   const confirm = async () => {
+    if (deleting.current) return;
+    deleting.current = true;
     try {
       const result = await remove.mutateAsync(data?.has_links ? choice : { mode: "all" });
       toast.success(deletedMessage(result));
@@ -302,6 +283,8 @@ function DeleteChoices({
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) refused(error.message);
       else toast.error(errorMessage(error));
+    } finally {
+      deleting.current = false;
     }
   };
 
@@ -352,6 +335,26 @@ function DeleteChoices({
           Delete
         </button>
       </div>
+    );
+  }
+
+  // The same Dialog whichever it shows, so it keeps the button that opened it when the links
+  // arrive and turn it into the held deal's: a new Dialog would take focus back to nothing.
+  const heldBy = heldDeal(kind, data);
+  if (heldBy) {
+    return (
+      <Dialog
+        open={open}
+        onOpenChange={onOpenChange}
+        title={`${name} can't be deleted`}
+        description={heldWords(heldBy)}
+      >
+        <div className="buttons">
+          <button type="button" className="btn secondary" onClick={() => onOpenChange(false)}>
+            Close
+          </button>
+        </div>
+      </Dialog>
     );
   }
 

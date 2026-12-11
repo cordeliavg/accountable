@@ -433,6 +433,19 @@ describe("Copy to new draft", () => {
     expect(await screen.findByText("Copied to QT-0005.")).toBeTruthy();
     await waitFor(() => expect(screen.getByTestId("address").textContent).toBe("/quotes/5"));
   });
+
+  it("makes one copy however quickly it's pressed", async () => {
+    const copy = { ...DRAFT, id: 5, number: "QT-0005" };
+    const { calls } = await showQuote(SENT, { "POST /quotes/4/copy": copy, "GET /quotes/5": copy });
+    const button = header().getByRole("button", { name: "Copy to new draft" });
+    // Both presses land before React redraws the button as disabled.
+    act(() => {
+      button.click();
+      button.click();
+    });
+    expect(await screen.findByText("Copied to QT-0005.")).toBeTruthy();
+    expect(writes(calls)).toEqual(["POST /quotes/4/copy"]);
+  });
 });
 
 describe("Download PDF", () => {

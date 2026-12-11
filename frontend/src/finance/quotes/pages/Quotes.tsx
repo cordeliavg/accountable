@@ -146,7 +146,7 @@ export function Quotes() {
   return (
     <>
       <PageHeader title="Quotes">
-        <button type="button" className="btn btn-primary" onClick={() => setChoosing(true)}>
+        <button type="button" className="btn btn-primary ml-auto" onClick={() => setChoosing(true)}>
           New quote
         </button>
       </PageHeader>

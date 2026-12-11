@@ -108,12 +108,12 @@ function SettingsForm({ settings, preview, children }: FormProps) {
           </button>
         </PageHeader>
         {settings.updated_by && (
-          <div className="-mt-1.5 px-6 pb-2 text-[13px] leading-[18px] text-muted">
+          <div className="-mt-3.5 pb-3 text-[13px] leading-[18px] text-muted">
             <WhoAndWhen action="Last changed" person={settings.updated_by} at={settings.updated_at} />
           </div>
         )}
         {children}
-        <div className="flex flex-col gap-3 px-5 pb-4">
+        <div className="flex flex-col gap-3 pb-4">
           <div className="grid grid-cols-2 items-start gap-3">
             <div className="flex min-w-0 flex-col gap-3">
               <SidePanel title="Company">

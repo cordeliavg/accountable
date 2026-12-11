@@ -10,9 +10,11 @@ A quote holds its deal: `deal_id` has no delete rule, so the database refuses a 
 too (R97). Accepting a quote sets its deal's value, up to $1 trillion (R81, R94), so on Postgres
 `deals.value_cents` becomes a BIGINT: an INTEGER there stops at $21,474,836.47. SQLite's
 integers already hold 64 bits, so it needs no change there, and the change only widens the
-column, so code from before it still runs. Its ids are never reused on SQLite either (AUTOINCREMENT), so an old address can't
-open a different quote. On Postgres it turns on Row Level Security, with no policies, like
-every other table, so Supabase's own API gives the publishable key nothing.
+column, so code from before it still runs.
+
+Its ids are never reused on SQLite either (AUTOINCREMENT), so an old address can't open a
+different quote. On Postgres it turns on Row Level Security, with no policies, like every
+other table, so Supabase's own API gives the publishable key nothing.
 
 Revision ID: 0004
 Revises: 0003
