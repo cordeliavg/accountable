@@ -592,7 +592,24 @@ Invoices, payments, the invoice from a quote, the opening balance and the double
   - A course test stubbed `URL` and never gave it back, so a later navigation failed now and then: the invoice tests unstub after each.
   - The Journal and the ledger kept the course's `mx-6`, the same 20px inset quotes had with `px-5`.
 - **Tests:** backend 1,505 (the course's invoices, payments, quote-to-invoice, PDF and books tests, with the three checks, and new ones for deletes, the migration, the seed and the books' speed at 10,000 entries); Vitest 1,069; end to end, the course's `invoices.spec.ts` (8), `quote-to-invoice.spec.ts` (6) and `journal.spec.ts` (9), and `delete.spec.ts` and `settings.spec.ts` adapted to the sample invoices. `npm run check`: all passed.
-- **Still to do:** Deploy (review, ui-check, the harness round); before the merge, on Supabase by hand, the quotes' list and this branch's migration, an invoice issued and paid, and the Journal and a ledger.
+- **Deploy: review.** Nothing broken in the logic, postings or holds. Each finding was confirmed before it was fixed:
+  - New invoice sat beside the Invoices title (measured at x=162 to 273); it's at the right now (1297 to 1408).
+  - Five copied dialogs had no focus test, though AGENTS.md asks for each (Issue, Delete payment, Delete draft, Leave without saving, New invoice, and Record payment's Escape). They all gave focus back; the tests are there now.
+  - The test-only products reset cleared the books and left the opening balance with no entry: a test saw Cash at $0.00 with $40,000.00 in the settings. It posts the entry again.
+  - Nits: a stale comment, a docstring's long line, and a copy of `queryDefaults` that only tests used.
+- **Deploy: ui-check.** No console errors, and every page lines up with the top bar. Each finding was measured before it was fixed:
+  - The ledger's "so far" was clipped at Receivable's peak (recharts clips a line's dots); it goes under the dot when it can't fit above.
+  - The Journal's tables kept the browser's `border-spacing`, so the Total rule didn't draw: the `.finance` reset now collapses tables, as preflight did.
+  - The ledger's two panels stacked: `md:` made no rule, since this app's Tailwind has no breakpoints. `--breakpoint-md` is in `finance/tailwind.css` now.
+  - The payment's Accounting button was a filled button that never read "Hide accounting": it's the spec's text button with a chevron now, its name changing with it.
+  - The Cash panel's place was the spec's mistake, written from memory: the course's spec and code put it on the left, under Company, and `company.md` says so now.
+  - Two nits fixed ("Draft invoice" in the body font, the draft's who-line at the column's edge); three left (the overdue row's spacing, the chart's axis labels on the fill, the draft preview's would-be dates, all as the course has them). The search box's clear button is Chrome's, which the course's preflight kept too.
+- **Deploy: screenshots before and after** (every CRM section, Products, Quotes, a quote and Company settings, light and dark at 1440px, from `quotes` and from this branch): 18 of 22 the same to within a few antialiased pixels; the quote shows Open invoice and its invoice line, and Company settings its Cash panel, as intended.
+- **Harness (`docs/IMPROVE.md`):**
+  - Three mistakes seen for the second time got build-time rules in AGENTS.md: the copied pages' own padding, now any `px-*` or `mx-*` on their wrappers and panels (products, quotes, invoices); theme values and preflight resets this app's Tailwind doesn't have (quotes' shadow and reset, invoices' breakpoint and tables); and every clearing reading the one `CLEARED` list (quotes' `volume.py`, invoices' test reset). Their "Seen once" lines came off.
+  - Eight first sightings went to "Seen once", among them the router feature only the unit tests had, the stubbed global that made a test flaky, and the spec fact written from memory.
+  - The rule on confirming a claim now says what to do with a fault that goes away during a check.
+- **Still to do:** before the merge, on Supabase by hand, the quotes' list and this branch's: the migration, an invoice issued and paid, its PDF, and the Journal and a ledger (the window function and the case-blind search).
 
 ## Ideas for later
 

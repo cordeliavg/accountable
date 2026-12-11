@@ -4,8 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
 
-import { queryDefaults } from "../../lib/queryDefaults";
-import { mockApi, user } from "../../../test/finance";
+import { mockApi, queryDefaults, user } from "../../../test/finance";
 import type { InvoiceRow } from "../queries";
 import { Invoices } from "./Invoices";
 
@@ -171,6 +170,20 @@ describe("the Invoices table", () => {
     open("/invoices", { "GET /invoices": [] });
     expect(await screen.findByText("No invoices yet. Start one from a won deal.")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "New invoice" })).toHaveLength(2);
+  });
+
+  it.each([
+    ["Escape", () => user().keyboard("{Escape}")],
+    ["Cancel", () => user().click(screen.getByRole("button", { name: "Cancel" }))],
+  ])("gives focus back to New invoice when its dialog closes, on %s (AGENTS.md)", async (_how, close) => {
+    open("/invoices");
+    await screen.findByRole("table");
+    const opener = screen.getByRole("button", { name: "New invoice" });
+    await user().click(opener);
+    await screen.findByRole("dialog", { name: "New invoice" });
+    await close();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(opener).toHaveFocus();
   });
 
   it("asks for a deal from won deals only, then opens the new draft", async () => {

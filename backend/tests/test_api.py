@@ -404,6 +404,10 @@ def test_the_products_end_to_end_tests_can_start_with_no_products(seeded_client)
     assert len(seeded_client.get("/api/products").json()) == 12
     assert seeded_client.delete("/api/test/products").status_code == 204
     assert seeded_client.get("/api/products").json() == []
+    # The books go with the invoices, and the kept opening balance's entry comes back (R125).
+    cash = seeded_client.get("/api/books/balances").json()["accounts"][0]
+    opening = seeded_client.get("/api/company").json()["opening_balance_cents"]
+    assert (cash["key"], cash["balance_cents"]) == ("cash", str(opening))
     assert seeded_client.post("/api/test/reset").json()["products"] == 12
 
 

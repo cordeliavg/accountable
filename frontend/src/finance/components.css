@@ -28,6 +28,14 @@
   min-width: 0;
   border: 0;
 }
+/* Tables collapse their borders, so a row's rule draws (the Journal's Total line) and cells sit
+   with no 2px gap between them, as preflight has them. */
+:where(.finance) :where(table) {
+  text-indent: 0;
+  border-color: inherit;
+  border-collapse: collapse;
+  border-spacing: 0;
+}
 :where(.finance) a:not(.link) {
   color: inherit;
 }

@@ -45,7 +45,11 @@ Project subagents live in `.claude/agents/`. Claude Code loads them when a sessi
 
 ## Code copied from the course
 
-- The course's pages pad themselves (`px-5`, `px-6` and `mx-5` on their headers, wrappers and alerts), and this app's `main` already does: take that padding off each copied page and component, and put the page's main button at the right with `ml-auto`. Then measure, in `npm run dev:offline`, that the title, the panels and the buttons line up with the top bar (x=32 to 1408 at 1440px). Products left it in the shared components and quotes in its pages; ui-check caught both.
+- The course's pages pad themselves (`px-5`, `px-6`, `mx-5`, `mx-6` on their headers, wrappers, panels and alerts), and this app's `main` already does: take every horizontal padding or margin off a copied page's own wrappers and panels (`grep -nE '\b[mp]x-[0-9]'` over what was copied; padding inside a panel stays), and put the page's main button at the right with `ml-auto`. Then measure, in `npm run dev:offline`, that the title, the panels and the buttons line up with the top bar (x=32 to 1408 at 1440px). Products left it in the shared components, quotes in its pages, and invoices in the Journal, the ledger and New invoice; ui-check or the reviewer caught each.
+- This app's Tailwind (`finance/tailwind.css`) has only the utilities and a theme of this app's tokens: no `theme.css` and no preflight. So a class the copied code uses can make no rule here, and an element it relies on preflight for keeps the browser's look. Before calling a copied screen done:
+  - check that every theme value it reads exists in `finance/tailwind.css`: shadows (`shadow-(--name)`), breakpoints (`sm:`, `md:`, `lg:`) and colors. Quotes' `--shadow-popover` and invoices' `md:` made no rule, so the picker had no shadow and the ledger's panels stacked;
+  - check that every element it draws that preflight reset (tables, fieldsets, lists, paragraphs, headings) is covered by the `.finance` reset in `finance/components.css`, and add preflight's rule there if not. Quotes brought a fieldset, a list and paragraphs, and invoices tables whose Total rule didn't draw.
+- Every table the sample data fills is in `CLEARED` (`seed/load.py`), in the order a delete needs, and every clearing reads that list: the seed, `seed/volume.py` and the test-only resets. A new table goes there, and nowhere else. `volume.py` (quotes) and the test-only products reset (invoices) each had a list of their own that missed the new tables.
 
 ## Testing
 

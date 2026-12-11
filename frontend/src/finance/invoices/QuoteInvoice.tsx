@@ -68,7 +68,8 @@ export function QuoteInvoiceLine({ quoteId, status }: Props) {
   if (!invoice) return null;
   return (
     <Detail label="Invoice">
-      <Link to={`/invoices/${invoice.id}`} className="link num text-[13px]">
+      {/* The number is an identifier, so in JetBrains Mono; "Draft invoice" is words. */}
+      <Link to={`/invoices/${invoice.id}`} className={invoice.number ? "link num text-[13px]" : "link text-[13px]"}>
         {invoice.number ?? "Draft invoice"}
       </Link>
     </Detail>

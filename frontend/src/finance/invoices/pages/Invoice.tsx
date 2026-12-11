@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { addDays, format, parseISO } from "date-fns";
-import { Download, Trash2 } from "lucide-react";
+import { ChevronDown, Download, Trash2 } from "lucide-react";
 import { AlertDialog } from "radix-ui";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { FormProvider, useForm, useWatch, type UseFormReturn } from "react-hook-form";
@@ -344,9 +344,8 @@ function DraftPage({ invoice, settings, logoUrl, refetch, notice }: Shown) {
             <>
               <FormError form={form} />
               <DraftForm invoice={invoice} />
-              <div className="px-1">
-                <AddedAndChanged record={invoice} />
-              </div>
+              {/* At the column's edge, as the panels and the title are (x=32). */}
+              <AddedAndChanged record={invoice} />
             </>
           }
           preview={<DocumentDrawing values={preview} logoUrl={logoUrl} />}
@@ -588,14 +587,20 @@ function Payments(props: { invoice: InvoiceDetail; onRecord: () => void; onDelet
                   </div>
                 </div>
                 <div className="flex flex-none items-center gap-1">
+                  {/* A small text button, as the spec draws it (Screens), naming what it does while open. */}
                   <button
                     type="button"
-                    className="btn btn-secondary"
+                    className="link inline-flex items-center gap-1 px-1 text-[13px] leading-[18px]"
                     aria-expanded={opened.includes(payment.id)}
-                    aria-label={`Accounting for payment of ${price(payment.amount_cents)}`}
+                    aria-label={`${opened.includes(payment.id) ? "Hide accounting" : "Accounting"} for payment of ${price(payment.amount_cents)}`}
                     onClick={() => toggle(payment.id)}
                   >
-                    Accounting
+                    <ChevronDown
+                      size={14}
+                      aria-hidden="true"
+                      className={opened.includes(payment.id) ? "rotate-180" : undefined}
+                    />
+                    {opened.includes(payment.id) ? "Hide accounting" : "Accounting"}
                   </button>
                   <button
                     type="button"

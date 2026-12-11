@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { months } from "../test-books";
-import { BalanceChart, balanceRange } from "./BalanceChart";
+import { BalanceChart, balanceRange, soFarPlace } from "./BalanceChart";
 
 /** jsdom lays nothing out, so this reports every watched element at the chart's size. */
 class SizedObserver implements ResizeObserver {
@@ -107,5 +107,13 @@ describe("the balance axis", () => {
 
   it("has a range to draw when every balance is zero", () => {
     expect(balanceRange([0, 0])).toEqual({ top: 100, bottom: 0 });
+  });
+});
+
+describe("so far", () => {
+  it("stands above the dot, or under it on the fill when the balance is near the top, where the chart clips it", () => {
+    expect(soFarPlace(120)).toEqual({ y: 108, onFill: false });
+    // Receivable's peak in the sample data put its dot at 31px, and the label ran over the plot's top at 24px.
+    expect(soFarPlace(31)).toEqual({ y: 51, onFill: true });
   });
 });

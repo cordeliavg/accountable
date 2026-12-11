@@ -33,12 +33,22 @@ function Tip({ active, payload }: TipProps) {
 
 type DotProps = { cx?: number; cy?: number; payload?: Row };
 
+/**
+ * Where "so far" stands: above the dot, or under it, on the fill, when a balance near the top of
+ * the chart would put it above the plot, where the chart clips its dots and their labels.
+ */
+export function soFarPlace(cy: number): { y: number; onFill: boolean } {
+  const above = cy - 12;
+  return above - LABEL_HEIGHT >= MARGIN.top ? { y: above, onFill: false } : { y: cy + 20, onFill: true };
+}
+
 function EndDot({ cx, cy, payload }: DotProps) {
   if (!payload?.current || cx === undefined || cy === undefined) return null;
+  const place = soFarPlace(cy);
   return (
     <g>
       <circle cx={cx} cy={cy} r={5} fill="var(--color-ink)" stroke="var(--color-panel)" strokeWidth={2} />
-      <text x={cx} y={cy - 12} textAnchor="middle" style={INK}>
+      <text x={cx} y={place.y} textAnchor="middle" style={place.onFill ? ON_FILL : INK}>
         so far
       </text>
     </g>

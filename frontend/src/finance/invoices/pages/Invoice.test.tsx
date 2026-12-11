@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -7,8 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import totalsCases from "../../../../../shared/totals-cases.json";
 import type { CompanySettings } from "../../company/settings";
 import { todayIso } from "../../lib/dates";
-import { queryDefaults } from "../../lib/queryDefaults";
-import { holdSaves, mockApi, user, type Call } from "../../../test/finance";
+import { type Call, holdSaves, mockApi, queryDefaults, user } from "../../../test/finance";
 import { entriesReply, entry } from "../../books/test-books";
 import type { DraftRequest, InvoiceDetail, InvoiceLine } from "../queries";
 import { Invoice } from "./Invoice";
@@ -625,6 +624,9 @@ describe("an issued invoice's page", () => {
     await user().click(open);
     expect(await within(payment).findByRole("article")).toBeTruthy();
     expect(open.getAttribute("aria-expanded")).toBe("true");
+    // It says what it does while open, in its text and its name (the spec's Screens).
+    expect(open.textContent).toBe("Hide accounting");
+    expect(open.getAttribute("aria-label")).toBe("Hide accounting for payment of $750.00");
     await user().click(open);
     expect(within(payment).queryByRole("article")).toBeNull();
   });
@@ -803,6 +805,48 @@ describe("focus and quick presses", () => {
     await screen.findByRole("alertdialog", { name: "Void INV-0042?" });
     await close();
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(opener).toHaveFocus();
+  });
+
+  it.each([
+    ["Issue invoice", "Issue this invoice?", "draft"],
+    ["Delete draft", "Delete this draft?", "draft"],
+    ["Delete payment of $750.00", "Delete this payment of $750.00?", "issued"],
+  ])("gives focus back to %s when its question is cancelled, by Escape or Cancel", async (name, question, kind) => {
+    for (const close of [
+      () => user().keyboard("{Escape}"),
+      () => user().click(screen.getByRole("button", { name: "Cancel" })),
+    ]) {
+      if (kind === "draft") await draftPage();
+      else await issuedPage();
+      const opener = button(name);
+      await user().click(opener);
+      await screen.findByRole("alertdialog", { name: question });
+      await close();
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+      expect(opener).toHaveFocus();
+      cleanup();
+    }
+  });
+
+  it("gives focus back to Bill to when Stay keeps the draft", async () => {
+    const { router } = await draftPage();
+    const billTo = screen.getByRole("textbox", { name: "Bill to" });
+    await user().type(billTo, " Ltd");
+    await act(() => router.navigate("/invoices"));
+    const question = await screen.findByRole("alertdialog", { name: "Leave without saving?" });
+    await user().click(within(question).getByRole("button", { name: "Stay" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(billTo).toHaveFocus();
+  });
+
+  it("gives focus back to Record payment when its form is closed by Escape", async () => {
+    await issuedPage();
+    const opener = button("Record payment");
+    await user().click(opener);
+    await screen.findByRole("dialog", { name: "Record payment" });
+    await user().keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(opener).toHaveFocus();
   });
 

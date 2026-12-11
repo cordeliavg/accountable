@@ -16,6 +16,9 @@
 
 @theme inline {
   --spacing: 0.25rem;
+  /* The one breakpoint the copied screens use (the ledger's two panels side by side): theme.css,
+     which holds Tailwind's own, isn't imported, so without it md: makes no rule. */
+  --breakpoint-md: 48rem;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
 

@@ -3,9 +3,10 @@ the price list's, the quotes' and the invoices', from the course (docs/specs/sam
 
 People and their settings are kept (R4, R51), and so are the company settings, which are the
 business's details, not sample records (R79). The books go with the records, and the opening
-balance's entry is posted again from the settings kept, so the books agree with them (R125). The sample rows have no person: they show
-"Sample data" (R49). It never deletes a SQLite database file, so it works while the
-app has it open, on every system (Risk 12). Used by first start, `npm run seed` and the tests.
+balance's entry is posted again from the settings kept, so the books agree with them (R125).
+The sample rows have no person: they show "Sample data" (R49). It never deletes a SQLite
+database file, so it works while the app has it open, on every system (Risk 12). Used by first
+start, `npm run seed` and the tests.
 """
 
 from collections import Counter
@@ -76,11 +77,11 @@ def load_sample_data(conn: Connection, today: date | None = None, now: datetime 
     sample_products.fill(conn, today)
     sample_quotes.fill(conn, today)
     sample_invoices.fill(conn, today)
-    _post_opening_balance_again(conn, now)
+    post_opening_balance_again(conn, now)
     return counts(conn)
 
 
-def _post_opening_balance_again(conn: Connection, now: datetime) -> None:
+def post_opening_balance_again(conn: Connection, now: datetime) -> None:
     """The clearing took the books' entries and kept the settings, so the opening balance is
     posted again from them, put down to whoever last saved them (J10, here R125)."""
     saved = conn.execute(select(company_settings).where(company_settings.c.id == 1)).one()

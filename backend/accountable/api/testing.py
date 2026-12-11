@@ -12,7 +12,7 @@ from accountable.company import sample_data as sample_company
 from accountable.copilot.standin import StateIn
 from accountable.db import settings, user_settings
 from accountable.products.tables import products
-from accountable.seed.load import CLEARED, load_sample_data
+from accountable.seed.load import CLEARED, load_sample_data, post_opening_balance_again
 
 router = APIRouter(prefix="/api/test", tags=["testing"])
 
@@ -48,3 +48,5 @@ def empty_products(conn: Conn) -> None:
     product, a quote or an entry (R72, R97, R123)."""
     for table in CLEARED[: CLEARED.index(products) + 1]:
         conn.execute(table.delete())
+    # The books went with the invoices, so the kept opening balance's entry is posted again (R125).
+    post_opening_balance_again(conn, clock.now())

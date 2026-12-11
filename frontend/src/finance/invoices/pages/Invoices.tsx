@@ -113,7 +113,7 @@ export function Invoices() {
   return (
     <>
       <PageHeader title="Invoices">
-        <NewInvoiceButton />
+        <NewInvoiceButton className="btn btn-primary ml-auto" />
       </PageHeader>
       <DataTable
         noun="invoice"

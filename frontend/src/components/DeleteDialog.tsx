@@ -220,7 +220,6 @@ type DialogProps = {
   onDeleted?: (result: DeleteResult) => void;
 };
 
-/** The deal's own links when quotes hold it: then it can't be deleted at all, whatever the choice (R97). */
 /**
  * The record itself is held, so no choice can delete it: a deal with quotes or invoices, or an
  * organization an issued invoice was billed to (R97, R113). The backend says what holds it.

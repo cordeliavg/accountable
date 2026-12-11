@@ -1,10 +1,10 @@
 // What the books' tests share: the backend's replies in small, and a way to draw a page at an address.
+import { queryDefaults } from "../../test/finance";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 import { vi } from "vitest";
 
-import { queryDefaults } from "../lib/queryDefaults";
 import {
   PAGE,
   type AccountMonth,
