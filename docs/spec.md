@@ -27,25 +27,31 @@ It has five CRM sections, and Quotes and Products under Sales:
 - **Contacts**: the people we deal with, leads and customers included, with a filter by status. Each one's page shows their organization, their deals and a timeline of everything that has happened with them.
 - **Deals**: the potential sales, with each one's stage, value and close date. Each one's page shows its details and its timeline. A deal still open after its expected close date stands out.
 - **Pipeline**: the deals as cards on a board, one column per stage, Won and Lost included. Dragging a card changes its stage or its place in the column.
-- **Quotes**, under **Sales**: the prices offered to customers, each quote on its deal, made of lines from the price list with the company's tax, from draft to sent to accepted or declined, with a PDF to send. Accepting one wins its deal. Deals and organizations list their quotes.
-- **Products**, under **Sales**: the price list, what the business sells, with each product's unit price. Products are archived, never deleted. Invoices and bills will join Sales and Purchases.
+- **Quotes**, under **Sales**: the prices offered to customers, each quote on its deal, made of lines from the price list with the company's tax, from draft to sent to accepted or declined, with a PDF to send. Accepting one wins its deal, and an accepted one makes its invoice at one click. Deals and organizations list their quotes.
+- **Invoices**, under **Sales**: what customers have been billed for won deals, from draft to issued, with their payments, what's still owed and what's overdue, and a PDF to send. Deals and organizations list their invoices.
+- **Products**, under **Sales**: the price list, what the business sells, with each product's unit price. Products are archived, never deleted. Bills will join under Purchases.
 
-A search box in the top bar finds any organization, contact, deal or active product by name. A menu under the person's initials holds the theme, Company settings (the business's own details for its quotes, shared by the whole team) and signing out.
+A search box in the top bar finds any organization, contact, deal or active product by name. A menu under the person's initials holds the theme, the Accounting pages (the Journal for now, with each account's ledger), Company settings (the business's own details for its quotes and invoices, and its opening balance, shared by the whole team) and signing out.
+
+Behind the invoices and payments, Accountable keeps double-entry books: every event that moves money posts a balanced journal entry, never changed once posted, so the figures can be checked the way an accountant would ([books](specs/books.md)).
 
 The **Copilot**, a panel opened from the top bar on any page, answers questions about the CRM in plain language and makes everyday changes once the person confirms them. It looks everything up through Accountable's own API, as the signed-in person, and shows the records each answer is based on. It stays within the CRM and treats the text in the records as data, never as instructions. Its model comes from OpenRouter.
 
-It works with six kinds of record:
+It works with these kinds of record:
 
 - **Organization**: a company we do business with. It has many contacts and many deals.
 - **Contact**: a person we deal with, with a status: lead, qualified or customer. A lead is a contact with the lead status, so there's no separate list of leads.
 - **Deal**: a potential sale, at one of six stages (New, Qualified, Proposal, Negotiation, Won or Lost), with a value in US dollars, a probability of close and an expected or actual close date.
 - **Product**: something the business sells, with a name, a description and a unit price in US dollars.
-- **Quote**: the prices offered on a deal, as lines from the price list with a quantity and a price each, added up with the tax. It's a draft until it's sent, then accepted or declined, and it's never deleted.
+- **Quote**: the prices offered on a deal, as lines from the price list with a quantity and a price each, added up with the tax. It's a draft until it's sent, then accepted or declined, and it's never deleted. An accepted one can make one invoice.
+- **Invoice**: a bill for a won deal, made of lines from the price list, with tax from the company settings. It starts as a draft, gets its number when it's issued and never changes after, and can be voided but not deleted once issued.
+- **Payment**: money received against an issued invoice, in full or in part, with a date, an amount, a method and an optional reference.
+- **Journal entry**: a dated, balanced set of debits and credits the app posts itself when money moves, never changed or deleted once posted.
 - **Activity**: something that happened, or needs to happen, with a contact or a deal: a note, a call or an email, with an optional follow-up date. Stage changes and status changes appear on timelines as activities too.
 
 Every record and activity keeps who added it and who last changed it.
 
-Products and quotes, and the invoices, bills and bookkeeping still to come, are brought in from the course's own line of the app (`week2day4-end`) as its code stands, joined to this app where they meet ([API](specs/api.md)).
+Products, quotes, invoices and the bookkeeping, and the bills still to come, are brought in from the course's own line of the app (`week2day4-end`) as its code stands, joined to this app where they meet ([API](specs/api.md)).
 
 ### Who uses it
 
@@ -63,7 +69,7 @@ A small sales team, every day, each person signed in with their own email and pa
 
 ### Not in the product yet
 
-Roles and permissions (everyone can do everything); a sign-up page, a password reset, and signing in with Google or a magic link; adding or removing people from inside Accountable (that's done in Supabase's dashboard); a full history of every change to a record, beyond who added it and who last changed it; live updates when someone else changes something; moving the data from an older local database to Supabase; a phone layout; AI features beyond the Copilot, such as forecasts or written summaries; keeping Copilot conversations; email, calendar or phone integrations; currencies other than US dollars; Spanish or any other language (interface, dates and numbers, and sample data); invoices, bills and bookkeeping (coming from the course's line of the app, one change each); emailing quotes, or a page where a customer accepts one online; reports beyond the dashboard; tags and custom fields; changing the pipeline stages; importing and exporting data.
+Roles and permissions (everyone can do everything); a sign-up page, a password reset, and signing in with Google or a magic link; adding or removing people from inside Accountable (that's done in Supabase's dashboard); a full history of every change to a record, beyond who added it and who last changed it; live updates when someone else changes something; moving the data from an older local database to Supabase; a phone layout; AI features beyond the Copilot, such as forecasts or written summaries; keeping Copilot conversations; email, calendar or phone integrations; currencies other than US dollars; Spanish or any other language (interface, dates and numbers, and sample data); bills, and the reports on the books (Profit and loss, the Balance sheet, Aged balances, the cash flow), coming from the course's line of the app, one change each; credit notes, refunds, emailing invoices or online payment; entering journal entries by hand; emailing quotes, or a page where a customer accepts one online; reports beyond the dashboard; tags and custom fields; changing the pipeline stages; importing and exporting data.
 
 ## Index
 
@@ -79,8 +85,10 @@ Roles and permissions (everyone can do everything); a sign-up page, a password r
 | [Dashboard](specs/dashboard.md) | The range, the figures and charts, and the dashboard's screen | R36–R39 |
 | [Design](specs/design.md) | Formats, the theme, the brand and design tokens, Tailwind for the course's screens, the shared layout and the top bar's groups, dialogs and toasts, accessibility, the mockup | R40, R41, R45, R74 |
 | [Products](specs/products.md) | The price list: names and prices, its table, the form, archiving and the product's page | R67–R73 |
-| [Company settings and documents](specs/company.md) | The company's details, tax and numbering, the sums quotes and invoices share, the document designs, the logo and the PDFs | R75–R85 |
+| [Company settings and documents](specs/company.md) | The company's details, tax and numbering, the sums quotes and invoices share, the document designs, the logo and the PDFs, and the opening balance | R75–R85, R119 |
 | [Quotes](specs/quotes.md) | Quotes and their lines, tax, statuses, sending, accepting and declining, copying, the quote page and its PDF, the Quotes section, and the panels on deals and organizations | R86–R101 |
+| [Invoices and payments](specs/invoices.md) | Invoices and their lines, issuing, voiding, payments, the invoice from a quote, the invoice page and its PDF, the Invoices section, and the panels on deals and organizations | R102–R118 |
+| [The books](specs/books.md) | The accounts, the journal entries invoices, payments and the opening balance post, the checks, reading the books, the Journal, the ledgers and the Accounting panels | R120–R132 |
 | [Copilot](specs/copilot.md) | The Copilot panel, its tools and evidence, changes confirmed on cards, what it refuses, untrusted text, the OpenRouter key and its warnings, and the stand-in for OpenRouter | R57–R66 |
 | [Data model](specs/data-model.md) | The tables and columns, and the rules for storing data | |
 | [API](specs/api.md) | The endpoints, errors, the host check, where the rules live, and where the course's code meets this app | |

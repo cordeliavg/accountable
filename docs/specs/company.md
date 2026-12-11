@@ -15,21 +15,21 @@ The code comes from the course's own line of the app (`week2day4-end`, where the
 | B18, B19, B20 | R82 |
 | B21, B22 | R85 |
 | V24 to V28 | R83, R84 |
-
-The course's B23 to B25, the opening balance, come with the bookkeeping in `invoices`.
+| B23, B24, B25 | R119 |
 
 ## Requirements
 
 ### The settings
 
 - **R75** The company settings are one set of details for the whole team: the company's name, address, email and phone, a tax label and rate, the payment terms in days, the prefixes for quote and invoice numbers, and how quotes and invoices look (R82).
-  - Quotes use the company's details on their documents, the tax on their totals and the quote prefix in their numbers. Each quote keeps the details and the tax as they were when it was sent, so a later save here never changes a quote a customer has (R89, R98). Invoices will use them the same way.
+  - Quotes use the company's details on their documents, the tax on their totals and the quote prefix in their numbers. Each quote keeps the details and the tax as they were when it was sent, so a later save here never changes a quote a customer has (R89, R98). Invoices use them the same way, keeping what's written on them as it was when they were issued (R108).
+  - The settings also hold the opening balance, the cash the business had at the start of a chosen day (R119), which is the books' first entry.
 - **R76** "Company settings", in the user menu (R50), opens the Company settings page at `/settings`. It keeps the top bar, but it isn't one of its sections, so no section is marked as current while it's open.
   - Anyone signed in can see and change the settings, and everyone sees the same ones. A teammate's save shows when the page is read again, as with records. If two people save at once, the last save wins.
 
 ### Fields and rules
 
-- **R77** Every save needs the company name, the tax rate, the payment terms, both prefixes, the design and the accent color. The address, email, phone, tax label and logo can be blank. Spaces at the ends of a field are dropped, and an optional field left blank is saved blank.
+- **R77** Every save needs the company name, the tax rate, the payment terms, both prefixes, the design and the accent color. The address, email, phone, tax label, logo and opening balance can be blank. Spaces at the ends of a field are dropped, and an optional field left blank is saved blank.
 
   | Field | Rule | Message beside the field |
   |---|---|---|
@@ -77,9 +77,9 @@ The course's B23 to B25, the opening balance, come with the bookkeeping in `invo
 
 ### For quotes and invoices
 
-- **R80** Each quote takes a number when it's first saved (R87), and each invoice will when it's issued: its prefix as the settings have it at that moment, then the next in that kind's own count, with at least four figures, such as QT-0001, QT-0002, and QT-10000 after QT-9999.
+- **R80** Each quote takes a number when it's first saved (R87), and each invoice when it's issued (R108): its prefix as the settings have it at that moment, then the next in that kind's own count, with at least four figures, such as QT-0001, QT-0002, and QT-10000 after QT-9999.
   - Quotes and invoices are counted apart. A number is taken inside its document's save, under the write lock (R3), so two documents saved at once never get the same number, and a save that fails gives its number back, so none is skipped.
-  - Changing a prefix changes the next number's start but not its count. `npm run seed` starts each count again at 1, since it puts back every quote.
+  - Changing a prefix changes the next number's start but not its count. `npm run seed` starts each count again at 1, since it puts back every quote and invoice.
 - **R81** A line's amount is its quantity times its unit price, in whole cents. The subtotal adds up the lines. The tax is worked out once, on the subtotal, never line by line, at the tax rate, to the nearest cent, with halves rounding up, and the total is the subtotal plus the tax.
   - Both sides work it out in whole numbers: the backend for what it saves, never from totals the browser sends, and the browser for what a page shows before saving, through BigInt, since past a subtotal of about $900 million the product is too big for a JavaScript number to hold exactly. Both run the cases in `shared/totals-cases.json`.
   - A quantity is a whole number from 1 to 1,000,000; anything else is refused with "Enter a whole number from 1 to 1,000,000". Typed, it can have commas in threes. A subtotal is at most $1 trillion, the most a deal is worth (R69), with "Keep the subtotal to $1 trillion or less".
@@ -117,11 +117,24 @@ The course's B23 to B25, the opening balance, come with the bookkeeping in `invo
   |---|---|---|
   | Logo | Optional. A real PNG or JPEG, up to 1 MB and 2,000 pixels on each side | Not a PNG or JPEG: Choose a PNG or JPEG image. Too big: Choose an image of 1 MB or less. Too many pixels: Choose an image no more than 2,000 pixels wide or tall |
 
+### Cash
+
+- **R119** The opening balance is the cash the business had in the bank at the start of a chosen day, entered once. It's two fields that go together, the amount and the day it's as of, on a Cash panel. They're settings like the rest: saved by Save settings, shared by the whole team, and covered by R76 to R78. Both blank means there's no opening balance, which is how the settings start, and clearing both takes it away.
+  - The amount is in dollars and cents, read by its digits as a price is (R69), and kept as whole cents. It can be below zero, typed with a minus sign in front, for an account that was overdrawn. The date can't be after today, the backend's for a save and the page's as it's typed, and a date that was fine when it was saved stays fine. A save that changes other settings checks the opening balance as it will be saved.
+
+    | Field | Rule | Message beside the field |
+    | --- | --- | --- |
+    | Opening balance | Optional, but needed when As of has a date. Dollars and cents, at most two figures after the point, from -$1 trillion to $1 trillion | Not an amount: Enter an amount in dollars and cents, such as 25,000.00. Past the limit: Keep the opening balance within $1 trillion either way. With a date but no amount: Enter the opening balance |
+    | As of | Optional, but needed when there's an opening balance. A date, not after today | With an amount but no date: Choose the date of the opening balance. After today: The date can't be in the future |
+
+  - It's the first entry in the books (R122): saving one debits Cash and credits Owner's equity, dated its date, in the same transaction as the save (R124), and the entry names whoever saved. Changing its amount or its date reverses that entry and posts a new one, and clearing it only reverses, each reversal dated as the entry it reverses (R123). A save that leaves the opening balance as it was posts nothing, and an opening balance of $0.00 posts no entry. An amount below zero swaps the two sides, so Cash goes down.
+  - The made-up company of a new database (R79) has an opening balance of $40,000.00 on the first day of the month eleven months before this one, the first of the last 12 months, so the sample books start with cash. The dashboard's cash flow will count from it, with `reports`.
+
 ## Screens
 
 - **Company settings page.** The page title, "Company settings", at the top left, with R78's "Last changed by" line under it in muted text, and Save settings at the top right, level with the title. Below, two columns of panels, each half the width:
   - Left: a Company panel with Company name, Address (four lines tall, growing as lines are typed), Email and Phone. While no company name is saved, R79's message sits under its heading, after an Info icon in Cerulean, with no box behind it.
-  - Right: a Tax panel with Tax label and Tax rate, then a Quotes and invoices panel with Payment terms, Quote prefix and Invoice prefix. The rate box has % after it and the terms box has days after it, in muted text. Under each prefix, the hint "Up to 10 letters, digits and hyphens."
+  - Right: a Tax panel with Tax label and Tax rate, then a Quotes and invoices panel with Payment terms, Quote prefix and Invoice prefix, then a Cash panel with Opening balance (with `$` at its start) and As of, side by side. The rate box has % after it and the terms box has days after it, in muted text. Under each prefix, the hint "Up to 10 letters, digits and hyphens."
   - Across the whole width below them, a Documents panel: on its left, about 40% of the width, Design (the three designs as cards side by side, each with a small drawing of its page and its name, working as one radio group, so the arrow keys move between them, with the chosen one ringed in Sea Green), Accent color (a round swatch that opens the browser's color picker, with the hex box beside it) and Logo (the logo on a white tile, or "No logo" in muted text, with Choose logo and Remove logo, and the hint "PNG or JPEG, up to 1 MB."); on its right, the sample invoice's first page, scaled to fit.
   - Enter in a one-line box saves, and in the address box it starts a new line. There's no dialog and no Cancel: leaving the page drops a change. At 1280 by 720, the company and tax panels and the button fit without scrolling.
 - The page comes from the course's code and uses Tailwind's classes on this app's tokens, like Products (see [design](design.md)).

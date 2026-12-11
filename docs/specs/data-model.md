@@ -22,7 +22,7 @@ Postgres on Supabase for the app. SQLite, in WAL mode with foreign keys on, for 
 
 **products:** `id`, `name` (required, at most 200 characters), `name_key` (the name with its case folded in any language, for uniqueness, with a unique index, R68), `search_name` (the name folded like the other records' `name_key`, ignoring case and accents, for the top bar's search, R52), `description`, `unit_price_cents` (a big integer, 0 to 10^14), `active` (true until archived), `created_at`, `updated_at`, `created_by`, `updated_by` (both pointing at `users`). Its ids are never reused on SQLite either (`AUTOINCREMENT`), so an old address can't open a different product.
 
-**company_settings:** one row (`id` 1), with `company_name`, `address`, `email`, `phone`, `tax_label`, `tax_rate` (thousandths of a percent, 0 to 100,000, so 8.875% is 8875), `payment_terms_days`, `quote_prefix`, `invoice_prefix`, `invoice_design` (`classic`, `banner` or `ledger`), `accent_color` (`#` and six capital hex digits), `created_at`, `updated_at`, `updated_by` (pointing at `users`). The migration adds the row with the defaults (R79).
+**company_settings:** one row (`id` 1), with `company_name`, `address`, `email`, `phone`, `tax_label`, `tax_rate` (thousandths of a percent, 0 to 100,000, so 8.875% is 8875), `payment_terms_days`, `quote_prefix`, `invoice_prefix`, `invoice_design` (`classic`, `banner` or `ledger`), `accent_color` (`#` and six capital hex digits), `created_at`, `updated_at`, `updated_by` (pointing at `users`). The migration adds the row with the defaults (R79). Since migration 0005, `opening_balance_cents` (a big integer, may be below zero) and `opening_balance_on` (a date), both blank or both set (R119).
 
 **company_logo:** at most one row (`id` 1): `image` (the file's bytes), `media_type`, `width`, `height`, `created_at`, `updated_at`. In the database, because Render's disk keeps nothing (R85).
 
@@ -38,6 +38,25 @@ Postgres on Supabase for the app. SQLite, in WAL mode with foreign keys on, for 
 A unique index on `deal_id` where `status` is `accepted` keeps a deal to one accepted quote (R94). Its ids are never reused on SQLite either (`AUTOINCREMENT`).
 
 **quote_lines:** `id`, `quote_id` (deleted with its quote), `position`, `product_id` (pointing at `products`), `name`, `description`, `quantity`, `unit_price_cents` (a big integer), `created_at`, `updated_at`, with an index on `quote_id, position`. A line keeps the product's name as it was when it was added (R88).
+
+**invoices:**
+
+- `id`, `deal_id` (required, pointing at `deals`, no delete rule, so the database refuses a deal's delete too), `organization_id` (the organization it was issued to, set on issuing, blank on a draft), `status` (`draft`, `issued` or `void`; paid, part paid and overdue are worked out, never kept, R103);
+- `quote_id` (the accepted quote it was made from, unique, so a quote has one invoice, R118; blank for the rest);
+- `number` (set on issuing, unique), `issue_order` (the count the number took, so Number sorts in the order issued, R114), `bill_to`, `issue_date`, `due_date`;
+- `company_name`, `company_address`, `company_email`, `company_phone`, `tax_label`, `tax_rate`, `subtotal_cents`, `tax_cents`, `total_cents` (big integers): copied on issuing, blank on a draft (R108);
+- `issued_by`, `voided_by` (pointing at `users`), `voided_at`;
+- `created_at`, `updated_at`, `created_by`, `updated_by`.
+
+**invoice_lines:** `id`, `invoice_id` (deleted with its invoice), `position`, `product_id` (pointing at `products`), `name` (the product's name when the line was added), `description`, `quantity`, `unit_price_cents` (a big integer), `created_at`. A line changes only with its draft.
+
+**payments:** `id`, `invoice_id` (pointing at `invoices`), `paid_on`, `amount_cents` (a big integer), `method` (`bank_transfer`, `card`, `check`, `cash` or `other`), `reference`, `created_at`, `created_by`. Never edited (R111).
+
+**journal_entries:** `id`, `entry_date`, `kind` (`invoice`, `payment` or `opening_balance`; bills add `bill` and `bill_payment`), `source_id`, `event` (R121), `link` (the page that opens the source), `description`, `document`, `reverses_id` (the entry it reverses, unique, so an entry is reversed at most once), `created_by` (blank for the entries posted for records that already existed, R125, and the sample data), `created_at`. Indexed on `entry_date`, on `kind, source_id` and on `reverses_id`. Never updated or deleted by the app (R123).
+
+**journal_lines:** `id`, `entry_id`, `account` (one of R120's keys, checked by the database), `debit_cents`, `credit_cents` (big integers, exactly one above 0, checked by the database), `created_at`. Indexed on `account` and `account, entry_id`.
+
+The five tables' ids are never reused on SQLite either (`AUTOINCREMENT`), and Postgres has row-level security on, as on the other tables.
 
 **activities:**
 

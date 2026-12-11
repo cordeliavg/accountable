@@ -25,7 +25,7 @@ Part of the [Accountable spec](../spec.md). The delete dialog, the linked record
 
   "Delete everything" on an organization also deletes the activities of the contacts and deals it deletes. Deals at other organizations whose main contact it deletes are kept, with no main contact, and the dialog lists them as losing their main contact.
 
-  No delete may remove a deal that has quotes, whichever record it starts from: a deal with quotes can't be deleted, and on an organization or a contact the choices that would delete one are refused, with the reason in the dialog (R97).
+  No delete may remove a deal that has quotes or invoices, whichever record it starts from: such a deal can't be deleted, and on an organization or a contact the choices that would delete one are refused, with the reason in the dialog (R97, R113). An organization an issued invoice was billed to can't be deleted at all, by any choice, since the invoice belongs to it (R108): its dialog says "Acme has 2 invoices, so it can't be deleted." with only Close.
 - **R35** After a delete, the user goes back to the table, and a message says what was deleted, such as "Deleted Acme and 4 linked records".
 
 ## Screen
