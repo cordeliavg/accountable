@@ -62,3 +62,8 @@ Where the build differs from the plan above, and why.
 
 - Backend: the course's `test_money.py` is `test_invoices_money.py` here, since this app has its own `test_money.py`. The cash flow's deals are given in cents; read-only checks allow this app's plain `BEGIN`; read counts count only the books' reads. A new test checks the books' Cash against the cash flow's Cash today on the sample data (R157).
 - End to end: the three report specs on this app's helpers, its menu button, black dark panels and box-shadow focus ring; the revenue entries opened on the quarter; the sample assumptions above. `money.spec.ts` is new: the Money section's figures against the API, and Cash today against the books.
+
+**Deploy**
+
+- The review found the likely deals failing on an open deal with no close date, and the likely deals rounding deal by deal where R154 promised the dashboard's one rounding; the first is fixed, the second written into R154. Its other points: the entries' count past the last page is the course's, and can't be reached, since entries are never deleted; the Money section waits for the dashboard's own read, so it never shows above it while that loads.
+- ui-check's findings, each measured in the app before the fix: the classes that made no rule, the slider's ring, the Balance sheet's 8px of scrolling, the totals row and the figures' size. The organization links in Aged balances keep this app's link color, as every books link has since products, and the spec says so; the switch keeps this app's 10px control radius; the P&L tooltip keeps the shared tooltip's figure-then-label order, which R173 doesn't fix.

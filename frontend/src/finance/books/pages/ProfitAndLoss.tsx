@@ -45,7 +45,7 @@ export function ProfitAndLoss() {
   return (
     <>
       <PageHeader title="Profit and loss" />
-      <div className="flex flex-col gap-3 pb-6">
+      <div className="flex flex-col gap-3">
         <p className="-mt-1 text-muted">{EXPLANATION}</p>
         {data && <LoadFailed keeping error={read.error} onRetry={() => void read.refetch()} />}
         <section aria-label="Last 12 months" className="panel flex h-[360px] flex-col px-[18px] py-4">

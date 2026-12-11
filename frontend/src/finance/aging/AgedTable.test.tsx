@@ -90,6 +90,15 @@ describe("the table", () => {
     expect(total.querySelector("[data-testid^=bar-]")).toBeNull();
   });
 
+  it("writes the totals row's sums semibold, as its name, with the same space above each", () => {
+    show();
+    const all = rows();
+    const cells = [...all[all.length - 1].querySelectorAll("th, td")];
+    for (const cell of cells) expect(cell.className).toContain("pt-5");
+    const sums = cells.slice(2).filter((cell) => cell.textContent !== "$0.00");
+    for (const sum of sums) expect(sum.querySelector("span")?.className).toContain("font-semibold");
+  });
+
   it("says nothing is owed, in the view's words, with the legend still there", () => {
     show(agedReply([]), "customers");
     expect(screen.getByText("Nothing owed.")).toBeTruthy();

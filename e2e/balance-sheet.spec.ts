@@ -210,9 +210,14 @@ test("the slider is named Date with the day as its value, moves by keyboard and 
           each instanceof CSSStyleRule && each.selectorText === ".date-slider:focus-visible::-webkit-slider-thumb",
       );
     // This app's focus ring is a box-shadow (tokens.css), which the thumb takes as every control does.
-    return { focused: input.matches(":focus-visible"), ring: rule?.style.boxShadow };
+    // The ring goes round the thumb, not the whole track, so the input itself draws none.
+    return {
+      focused: input.matches(":focus-visible"),
+      ring: rule?.style.boxShadow,
+      track: getComputedStyle(input).boxShadow,
+    };
   });
-  expect(ring).toEqual({ focused: true, ring: "var(--focus)" });
+  expect(ring).toEqual({ focused: true, ring: "var(--focus)", track: "none" });
   const chosen = panel(page).locator("ol > li").last().getByText("Today", { exact: true });
   await expect(chosen).toHaveCSS("font-weight", "600");
 });
@@ -363,3 +368,13 @@ for (const mode of ["light", "dark"] as const) {
     await expect(mark).toHaveCSS("color", COLORS[mode].midnight);
   });
 }
+
+test("the page fits a 1440 by 900 window without scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  const { scroll, window } = await page.evaluate(() => ({
+    scroll: document.scrollingElement!.scrollHeight,
+    window: document.scrollingElement!.clientHeight,
+  }));
+  expect(scroll).toBeLessThanOrEqual(window);
+});

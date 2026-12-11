@@ -90,7 +90,7 @@ export function AgedBalances() {
           )}
         </div>
       </PageHeader>
-      <div className="flex flex-col gap-3 pb-6">
+      <div className="flex flex-col gap-3">
         <ToggleGroup.Root
           type="single"
           value={view}

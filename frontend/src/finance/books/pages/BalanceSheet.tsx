@@ -45,7 +45,7 @@ export function BalanceSheet() {
   return (
     <>
       <PageHeader title="Balance sheet" />
-      <div className="pb-6">
+      <div>
         <section aria-label="Balance sheet" className="panel w-[960px] max-w-full px-6 py-5">
           <h2 aria-live="polite" className="mb-2">
             {formatDate(day)}

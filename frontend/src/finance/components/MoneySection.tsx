@@ -14,7 +14,7 @@ import { LoadFailed } from "./LoadFailed";
 export function MoneySection({ lead, children }: { lead?: ReactNode; children: ReactNode }) {
   return (
     // The dashboard's own part ends 16px above, so this keeps the 12px between its panels.
-    <section aria-labelledby="money-heading" className="mt-3 flex flex-col gap-3 pb-4">
+    <section aria-labelledby="money-heading" className="mt-3 flex flex-col gap-3">
       <h2 id="money-heading" className="text-[20px] leading-7 font-semibold">
         Money
       </h2>

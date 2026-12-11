@@ -37,15 +37,17 @@ function Amount({ cents, bold }: { cents: bigint; bold?: boolean }) {
   return <span className={`num ${tone}`}>{price(cents)}</span>;
 }
 
-function AmountCells({ parts, total }: { parts: PartSum[]; total: bigint }) {
+/** A row's five parts and its total; the totals row's are all semibold, with its space above them. */
+function AmountCells({ parts, total, totals = false }: { parts: PartSum[]; total: bigint; totals?: boolean }) {
+  const cell = `${CELL} text-right ${totals ? "pt-5" : ""}`;
   return (
     <>
       {parts.map((part) => (
-        <td key={part.key} className={`${CELL} text-right`}>
-          <Amount cents={part.cents} />
+        <td key={part.key} className={cell}>
+          <Amount cents={part.cents} bold={totals} />
         </td>
       ))}
-      <td className={`${CELL} text-right`}>
+      <td className={cell}>
         <Amount cents={total} bold />
       </td>
     </>
@@ -132,8 +134,8 @@ function TotalsRow({ totals }: { totals: Aged["totals"] }) {
       <th scope="row" className={`${CELL} pt-5 text-left font-semibold text-ink`}>
         Total
       </th>
-      <td />
-      <AmountCells parts={totals.parts} total={totals.total} />
+      <td className="pt-5" />
+      <AmountCells parts={totals.parts} total={totals.total} totals />
     </tr>
   );
 }

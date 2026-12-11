@@ -68,7 +68,9 @@ function rowsOf(period: ShownPeriod): Row[] {
   ];
 }
 
-const FIGURE_BUTTON = "num cursor-pointer rounded-control hover:underline focus-visible:underline";
+// Amounts and changes are JetBrains Mono 13/20 (Screens), not the body's 14px.
+const FIGURE_BUTTON =
+  "num cursor-pointer rounded-control text-[13px] leading-5 hover:underline focus-visible:underline";
 
 /**
  * The statement (X2, X11, X12): a header with the switch and the heading for the change column, then
@@ -111,7 +113,7 @@ export function Statement({ period, previousLabel, switcher, onOpen, register }:
                   {row.amount}
                 </button>
               </td>
-              <td className={`num w-40 text-right ${row.gap ? "pt-3" : ""}`}>{row.change}</td>
+              <td className={`num w-40 text-right text-[13px] leading-5 ${row.gap ? "pt-3" : ""}`}>{row.change}</td>
             </tr>
           ))}
           <tr className="h-9">
@@ -128,7 +130,7 @@ export function Statement({ period, previousLabel, switcher, onOpen, register }:
                 {margin(period.margin_tenths)}
               </button>
             </td>
-            <td className="num w-40 text-right">{change(period.changes.margin)}</td>
+            <td className="num w-40 text-right text-[13px] leading-5">{change(period.changes.margin)}</td>
           </tr>
         </tbody>
       </table>

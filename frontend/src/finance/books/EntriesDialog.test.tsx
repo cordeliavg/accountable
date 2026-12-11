@@ -13,9 +13,10 @@ const PATH = `/books/entries?account=cash&to=${DAY}&limit=100&offset=0`;
 function open(routes: Record<string, unknown>, opened = CASH) {
   const calls = mockApi(routes);
   const onClose = vi.fn();
-  const onCloseFocus = vi.fn();
-  const { client } = renderApp(<EntriesDialog opened={opened} onClose={onClose} onCloseFocus={onCloseFocus} />);
-  return { calls, onClose, onCloseFocus, client };
+  // The page unmounts the dialog on onClose, and only then does focus go back: BalanceSheet.test.tsx
+  // checks that, with the figure that opened it.
+  const { client } = renderApp(<EntriesDialog opened={opened} onClose={onClose} onCloseFocus={() => undefined} />);
+  return { calls, onClose, client };
 }
 
 const cashEntry = (id: number, cents: number, changes = {}) =>

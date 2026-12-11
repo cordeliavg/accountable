@@ -19,6 +19,10 @@
   /* The one breakpoint the copied screens use (the ledger's two panels side by side): theme.css,
      which holds Tailwind's own, isn't imported, so without it md: makes no rule. */
   --breakpoint-md: 48rem;
+  /* Tailwind's own values (tailwindcss/theme.css) for the weights, radii and animation the copied
+     screens use; with no theme.css, font-normal, rounded, rounded-md and animate-pulse made no rule
+     (styles/tailwindTheme.test.ts). */
+  --font-weight-normal: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
 
@@ -30,6 +34,8 @@
   --color-line: var(--line);
   --color-grid: var(--grid);
   --color-bar-soft: var(--bar-soft);
+  /* The cash flow's paler forecast bars, from the --chart- tokens: tokens.css's own --sea-green-soft
+     is a background tint, a different color, which no class here reads. */
   --color-sea-green-soft: var(--chart-sea-green-soft);
   --color-coral-soft: var(--chart-coral-soft);
   --color-marigold-soft: var(--chart-marigold-soft);
@@ -57,8 +63,18 @@
   --radius-panel: 16px;
   --radius-card: 10px;
   --radius-control: 10px;
+  --radius: 0.25rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
 
   --animate-fade-in: fade-in 120ms ease-out;
+  --animate-pulse: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+
+  @keyframes pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
 
   @keyframes fade-in {
     from {

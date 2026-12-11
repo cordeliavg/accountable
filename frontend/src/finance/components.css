@@ -170,6 +170,10 @@ textarea.input {
   border-radius: 50%;
   background: var(--ink);
 }
+/* The ring goes round the thumb only: app.css's :focus-visible would draw it round the whole track. */
+.date-slider:focus-visible {
+  box-shadow: none;
+}
 .date-slider:focus-visible::-webkit-slider-thumb {
   box-shadow: var(--focus);
 }

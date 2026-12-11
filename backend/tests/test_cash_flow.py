@@ -581,3 +581,14 @@ def test_on_the_sample_data_the_books_cash_today_is_the_cash_flows(seeded_client
     [cash] = [account for account in accounts if account["key"] == "cash"]
     assert flow["cash_today"] is not None
     assert flow["cash_today"] == cash["balance_cents"]
+
+
+def test_an_open_deal_with_no_close_date_is_left_out_and_both_routes_still_answer(books):
+    """The CRM saves an open deal with no close date, so it has no day to be expected on (R154)."""
+    near = books.deal(date(2026, 12, 1), value=2_000, probability=40)
+    undated = books.deal(date(2026, 12, 1))
+    saved = books.api.patch(f"/api/deals/{undated}", json={"close_date": None})
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["close_date"] is None
+    assert [month["likely_cents"] for month in books.flow()["months"]][-4:] == ["0", "80000", "0", "0"]
+    assert [item["id"] for key in LISTED for item in books.listed(key)["likely_deals"]["items"]] == [near]

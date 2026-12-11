@@ -30,7 +30,9 @@ def _expected(conn: Connection, settings: Row) -> list[Item]:
             deals.c.probability,
         )
         .outerjoin(organizations, organizations.c.id == deals.c.organization_id)
-        .where(deals.c.stage.in_(OPEN_STAGES))
+        # This app's CRM, unlike the course's, saves an open deal with no close date: it has no day to be
+        # expected on, so it's left out, as one past the forecast is (R154).
+        .where(deals.c.stage.in_(OPEN_STAGES), deals.c.close_date.is_not(None))
     ).all()
     return [
         Item(
@@ -39,7 +41,7 @@ def _expected(conn: Connection, settings: Row) -> list[Item]:
             organization=row.organization,
             due_on=row.close_date,
             pays_on=_pays_on(row.close_date, terms),
-            # This app's expected revenue, to the cent, as the dashboard works it out (intent decision 3).
+            # This app's expected revenue, to the cent, rounded deal by deal (R154).
             cents=expected_cents(row.value_cents, row.probability),
         )
         for row in rows

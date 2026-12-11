@@ -637,7 +637,16 @@ Profit and loss, the Balance sheet, Aged balances, the cash flow and the dashboa
 - **Backend:** `cash.py`, `crm_cash.py` (the likely deals, on this app's deals and expected revenue), `cashflow/`, `aging/`, `books/profit_and_loss.py` and the routes left out earlier, `invoices/routers/money.py` and the bills' `/dashboard`.
 - **Frontend:** the three report pages in the Accounting group (four links, `/accounting` opening Profit and loss), the Money section under the dashboard's own part, the cash flow's row and month dialog; the chart and shadow tokens the copied code needed; the balance sheet slider's styles.
 - **Tests:** backend 1,873; Vitest 1,440; end to end 153, with the course's three report specs and a new `money.spec.ts`, on this app's sample. The spec's sample promises (R182, R200, R219) now say what this app's sample has.
-- **Still to do:** Deploy (review, ui-check, screenshots, the harness round); the Supabase by-hand check before the merges.
+- **Still to do:** the Supabase by-hand check before the merges.
+
+### Deploy: review and ui-check fixes, harness round
+
+- **The cash flow answered 500 for an open deal with no close date**, which this app's CRM allows and the course's didn't; such a deal is left out now (R154), with a test that raised the error before.
+- **Four Tailwind classes made no rule** (`font-normal`, `rounded`, `rounded-md`, `animate-pulse`), since this app's theme has no `theme.css`: Profit and loss's row names were bold, and the books tables' column headings since invoices too. They take Tailwind's own values now, and every section was screenshotted again: the Journal's, the ledger's and the bills' headings turned regular, as their code asked, and the chosen filter chips rounded; the CRM's screens are the same.
+- **Balance sheet:** the slider's focus ring goes round the thumb only, and the page fits 1440 by 900 without scrolling, with the course's bottom padding off it and Profit and loss, Aged balances and the Money section.
+- **Aged balances' totals row** is semibold with its space above every cell, and **Profit and loss's figures** are 13/20, as their spec draws them.
+- **The spec's citations of the course's codes**, converted by a guessed map: Q2 and Q3 (console, keyboard and focus) had become R42 (volumes), the quarter label `Q1 2026` `R42 2026`, H8 R37, and R154 cited R37 for expected revenue, which is R38. R154 also says now that each likely deal is rounded on its own.
+- **Harness:** `styles/cssVariables.test.ts` and `styles/tailwindTheme.test.ts` fail on a variable or a class this app's theme doesn't have, each seen to fail on the old theme; AGENTS.md's rules for copied code now cover the bottom padding, checking a screen against its own spec, and mapping the course's codes from their definitions; IMPROVE.md asks for screenshots again after a fix to a shared class.
 
 ## Ideas for later
 
