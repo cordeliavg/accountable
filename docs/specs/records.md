@@ -36,7 +36,7 @@ Part of the [Accountable spec](../spec.md). Their tables, their fields and valid
 
 ### Record pages
 
-- **R16** An organization's page shows its details, its contacts, its deals, the quotes on its deals (R101) and its invoices (R113). The page also has Add contact and Add deal buttons, which create the record already linked to this organization.
+- **R16** An organization's page shows its details, its contacts, its deals, the quotes on its deals (R101), its invoices (R113) and the bills it has sent as a supplier (R140). The page also has Add contact and Add deal buttons, which create the record already linked to this organization.
 - **R17** A contact's page shows:
   - their details, their organization (as a link) and their deals;
   - their timeline, with a "Show deal activity" switch, on by default;

@@ -20,7 +20,7 @@ The code comes from the course's own line of the app (`week2day4-end`, where the
 | J19           | R131 |
 | J20, J21, J22 | R132 |
 
-The course's J13, the books' Cash against the dashboard's cash flow, comes with the cash flow in `reports`. Its bills' entries come with `bills`.
+The course's J13, the books' Cash against the dashboard's cash flow, comes with the cash flow in `reports`. Bills' own rules for posting are in [bills](bills.md) (R141).
 
 ## Requirements
 
@@ -37,62 +37,71 @@ The course's J13, the books' Cash against the dashboard's cash flow, comes with 
   | Owner's equity                                          | `owners_equity`                      | Equity    | What the owner put in: the opening balance                                                       |
   | Revenue                                                 | `revenue`                            | Revenue   | What issued invoices charged before tax                                                          |
   | Software, Contractors, Travel, Office, Marketing, Other | `expense_software` … `expense_other` | Expense   | What the bills cost, tax included, one account for each bill category                            |
-
-  Payable and the six expense accounts are in the chart from the start, and stay at $0.00 until `bills` posts to them.
   - An account's balance is its debits less its credits for an asset or an expense, and its credits less its debits for a liability, equity or revenue, so a balance is above zero when the account is on its usual side. It's below zero when the account has gone the other way, such as Cash when the business is overdrawn, and it shows with a minus sign.
 
 ### Entries
 
 - **R121** A journal entry is a dated set of lines. Each line debits or credits one account by an amount in whole cents, more than 0. Every entry balances: its debits add up to its credits, to the cent. The backend refuses to write one that doesn't, so no save can leave unbalanced books. A line whose amount would be 0, such as the tax on an invoice with no tax, is left out, and an event with no money in it, such as an opening balance of $0.00, posts no entry at all.
-  - Each entry records the day it's dated, what kind of record it's for and that record's id (its source), what kind of event it was, a description, its document number, the page that opens the record, who made the change, and when. The description is a line of plain words written when the entry is posted and never worked out again. The document number is the number the person knows the record by: an invoice's number, a payment's invoice's number, and none for the opening balance.
+  - Each entry records the day it's dated, what kind of record it's for and that record's id (its source), what kind of event it was, a description, its document number, the page that opens the record, who made the change, and when. The description is a line of plain words written when the entry is posted and never worked out again. The document number is the number the person knows the record by: an invoice's number, a payment's invoice's number, a bill's own bill number, and none for the opening balance.
 
-    | Event                     | Description                   |
-    | ------------------------- | ----------------------------- |
-    | `invoice_issued`          | Invoice INV-0007 issued       |
-    | `payment_recorded`        | Payment received on INV-0007  |
-    | `opening_balance_set`     | Opening balance set           |
-    | `invoice_voided`          | Invoice INV-0007 voided       |
-    | `payment_deleted`         | Payment deleted from INV-0007 |
-    | `opening_balance_changed` | Opening balance changed       |
-    | `opening_balance_cleared` | Opening balance cleared       |
+    | Event                     | Description                       |
+    | ------------------------- | --------------------------------- |
+    | `invoice_issued`          | Invoice INV-0007 issued           |
+    | `payment_recorded`        | Payment received on INV-0007      |
+    | `bill_added`              | Bill 4417 from Northwind Software |
+    | `bill_paid`               | Bill 4417 paid                    |
+    | `opening_balance_set`     | Opening balance set               |
+    | `invoice_voided`          | Invoice INV-0007 voided           |
+    | `payment_deleted`         | Payment deleted from INV-0007     |
+    | `bill_changed`            | Bill 4417 changed                 |
+    | `bill_unpaid`             | Bill 4417 marked unpaid           |
+    | `bill_deleted`            | Bill 4417 deleted                 |
+    | `opening_balance_changed` | Opening balance changed           |
+    | `opening_balance_cleared` | Opening balance cleared           |
 
-  - The kinds are invoice, payment and opening balance (bills bring bill and bill payment). A reversing entry also records the entry it reverses, and an entry that has been reversed says by which. The page it opens is the source's own, such as `/invoices/7`; a payment's is its invoice's, because payments have no page of their own, and the opening balance's is `/settings`. A source that has since been deleted keeps its address, which then says it doesn't exist.
+  - The kinds are invoice, payment, bill, bill payment (a bill's paid entry, whose source is the bill) and opening balance. A reversing entry also records the entry it reverses, and an entry that has been reversed says by which. The page it opens is the source's own, such as `/invoices/7` or `/bills/12`; a payment's is its invoice's, because payments have no page of their own, and the opening balance's is `/settings`. A source that has since been deleted keeps its address, which then says it doesn't exist.
 - **R122** Each event posts exactly these entries, on these dates, with the amounts the record holds, never worked out again:
 
-  | Event                 | Posts                                                                                                                                                      | Dated              |
-  | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
-  | `invoice_issued`      | Debit Receivable with the invoice's total. Credit Revenue with its subtotal, and Tax payable with its tax (R81)                                            | The issue date     |
-  | `payment_recorded`    | Debit Cash and credit Receivable, with the payment's amount                                                                                                | The payment's date |
-  | `opening_balance_set` | Debit Cash and credit Owner's equity, with the opening balance. Below zero, the sides swap, so an overdrawn account debits Owner's equity and credits Cash | Its date           |
+  | Event                 | Posts                                                                                                                                                      | Dated                |
+  | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+  | `invoice_issued`      | Debit Receivable with the invoice's total. Credit Revenue with its subtotal, and Tax payable with its tax (R81)                                            | The issue date       |
+  | `payment_recorded`    | Debit Cash and credit Receivable, with the payment's amount                                                                                                | The payment's date   |
+  | `bill_added`          | Debit the expense account for the bill's category and credit Payable, with the bill's total, tax included, since Accountable doesn't claim tax back        | The bill date        |
+  | `bill_paid`           | Debit Payable and credit Cash, with the bill's total. Posted when a bill is marked paid, or added or saved with a paid date                                | The date it was paid |
+  | `opening_balance_set` | Debit Cash and credit Owner's equity, with the opening balance. Below zero, the sides swap, so an overdrawn account debits Owner's equity and credits Cash | Its date             |
 
   Saving a draft, deleting a draft, sending or accepting a quote and every other change that moves no money post nothing.
 
 - **R123** Entries are never changed or deleted. A change undoes an entry with a reversing entry: the same lines with debits and credits swapped, dated the same as the entry it reverses, so every month's figures still match the records. An entry is reversed at most once, and a change posts a fresh entry rather than reversing a reversal.
 
-  | Event                     | Reverses                                                                                            | Then posts    |
-  | ------------------------- | --------------------------------------------------------------------------------------------------- | ------------- |
-  | `invoice_voided`          | The invoice's issue entry. An invoice with payments can't be voided (R109), so nothing else is open | Nothing       |
-  | `payment_deleted`         | The payment's entry                                                                                 | Nothing       |
-  | `opening_balance_changed` | The opening balance's entry, when the amount or the date changes                                    | The new entry |
-  | `opening_balance_cleared` | The opening balance's entry                                                                         | Nothing       |
+  | Event                     | Reverses                                                                                                                                             | Then posts                                                          |
+  | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+  | `invoice_voided`          | The invoice's issue entry. An invoice with payments can't be voided (R109), so nothing else is open                                                  | Nothing                                                             |
+  | `payment_deleted`         | The payment's entry                                                                                                                                  | Nothing                                                             |
+  | `bill_changed`            | The bill's entry, when the amount, tax, category or bill date changed, and its paid entry too, when it's paid and the total or the paid date changed | The new entry or entries, as `bill_added` and `bill_paid` post them |
+  | `bill_unpaid`             | The bill's paid entry                                                                                                                                | Nothing                                                             |
+  | `bill_deleted`            | The bill's entry, and its paid entry if it's paid                                                                                                    | Nothing                                                             |
+  | `opening_balance_changed` | The opening balance's entry, when the amount or the date changes                                                                                     | The new entry                                                       |
+  | `opening_balance_cleared` | The opening balance's entry                                                                                                                          | Nothing                                                             |
 
 - **R124** An entry is posted in the same database transaction, under the same write lock (R3), as the change that causes it, so a record never exists without its entry, and an entry never exists without its record. If the entry can't be posted, the change isn't made and the person gets an error, never a half-done save.
   - Each entry says who made the change, taken from the token as every save is (R49), never from the request. For the opening balance that's whoever saved the settings, or whoever last saved them when `npm run seed` posts it again. An entry posted for the sample data has no one recorded, and the Journal shows no who-and-when line for it.
 
 ### The records that already exist
 
-- **R125** The books are complete from the first day. The migration that adds them, `0005`, adds the invoices, the payments and the opening balance in the same step, so no record that posts exists before it, and it has nothing to post. (The course's migration posted the entries of the records already there; `bills`, whose bills may exist by then, brings that back for them.)
+- **R125** The books are complete from the first day. The migration that adds them, `0005`, adds the invoices, the payments and the opening balance in the same step, and `0006` adds the bills, so no record that posts exists before the books do, and neither has anything to post. (The course's migration posted the entries of the records already there, which its order of changes needed.)
   - A new database's sample records post theirs as they're made, by the same code every save uses, never written out another way.
-  - `npm run seed` resets the books with the records it replaces, and posts the entries for the sample invoices and payments. It keeps the company settings, so it posts the opening balance's entry again from the settings it leaves, and the books still agree with them. These, and the test-only reset, are the only ways entries leave the database.
+  - `npm run seed` resets the books with the records it replaces, and posts the entries for the sample invoices, payments and bills. It keeps the company settings, so it posts the opening balance's entry again from the settings it leaves, and the books still agree with them. These, and the test-only reset, are the only ways entries leave the database.
 
 ### The checks
 
-- **R126** Three checks hold on the sample data and after every kind of change in R122 and R123, and they're run in their own file, `backend/tests/test_books_checks.py`:
+- **R126** Four checks hold on the sample data and after every kind of change in R122 and R123, and they're run in their own file, `backend/tests/test_books_checks.py`:
   1. Every entry balances: its debits equal its credits.
   2. The books as a whole balance: over every entry, the debits equal the credits.
   3. Receivable equals what the issued invoices say is still owed: each issued invoice's total less its payments, void invoices and drafts counting as nothing owed.
+  4. Payable equals the total of the unpaid bills, tax included.
 
-  The checks read the books and the records through the database, never through the code that posts, so a mistake in the posting can't hide from them. The course's fourth, Payable against the unpaid bills, joins them with `bills`.
+  The checks read the books and the records through the database, never through the code that posts, so a mistake in the posting can't hide from them.
 
 ### Reading the books
 
@@ -122,17 +131,17 @@ Everything here is read only (R123). No page, panel or button adds, changes, rev
   The filters and search combine, and are kept in the page's address (`/accounting/journal?account=cash&from=2026-10-01`), so refresh, back and forward keep them. A filter or search that changes starts the list again from its top. The page says how many entries match, such as "230 entries" or "12 of 230 entries" when filtered.
 
 - **R130** An account's ledger opens by clicking the account's name wherever the app shows one: in the Journal and in an Accounting panel. It shows the account's name and type, its balance, a chart of its balance at the end of each of the last 12 months, and a table of every line that touched it, newest first, each with its date, description, document number as a link to the record, the Debit and Credit columns, and the account's running balance after that line. The newest line's running balance is the account's balance in the books and the figure the header shows. The ledger has no filters. The chart's last month is this month, marked "so far". A month with no entries carries the balance before it. With no line in the account, the ledger says "No entries in this account yet." and the chart is the account at $0.00.
-- **R131** Every issued or void invoice, and every payment, shows an Accounting panel with exactly the entries it made, oldest first, reversals included, each as in the Journal, with each account linking to its ledger. An invoice's has its issue entry and, if it was voided, the reversal. A payment's has its entry; a deleted payment has no row to show it on, so its reversal is read in the Journal. A draft invoice has no Accounting panel, because it posts nothing, nor does a quote.
+- **R131** Every issued or void invoice, every payment and every bill shows an Accounting panel with exactly the entries it made, oldest first, reversals included, each as in the Journal, with each account linking to its ledger. An invoice's has its issue entry and, if it was voided, the reversal. A payment's has its entry; a deleted payment has no row to show it on, so its reversal is read in the Journal. A bill's has its entries and its paid entries, with the reversals and the entries that replace them when it was changed, unpaid or marked paid again; a bill of $0.00 posts nothing, so its panel says "No entries." A draft invoice has no Accounting panel, because it posts nothing, nor does a quote.
 - **R132** The Journal and a ledger load a page of 100 at a time and load the next as the end of the list scrolls into view, with a Load more button after the last row for anyone who can't scroll, which also works from the keyboard, until all are shown. A page already read isn't read again unless the entries change or the day does.
-  - A read that fails says so with Try again, and what is already showing stays. A search or filter that finds nothing says "No entries match." with Clear filters. With no entries at all, the Journal says "No entries yet. They appear here as invoices and payments are entered."
-  - On a fresh copy with the sample data the Journal, each ledger the sample touches (Cash, Receivable, Tax payable, Owner's equity and Revenue) and every panel on an issued invoice and a payment are full. Every ledger's newest running balance equals the account's balance in R127, so Receivable's equals what the invoices say is owed.
+  - A read that fails says so with Try again, and what is already showing stays. A search or filter that finds nothing says "No entries match." with Clear filters. With no entries at all, the Journal says "No entries yet. They appear here as invoices, payments and bills are entered."
+  - On a fresh copy with the sample data the Journal, each ledger the sample touches (Cash, Receivable, Payable, Tax payable, Owner's equity, Revenue and each expense account the sample bills use) and every panel on an issued invoice, a payment and a bill are full. Every ledger's newest running balance equals the account's balance in R127, so Receivable's equals what the invoices say is owed and Payable's what the unpaid bills say.
 
 ## Screens
 
 - **Entries.** The Journal and the Accounting panels draw an entry the same way, in one component. An entry is a block set apart from the next by space, with no line or border across its top or on one edge. Its heading row holds the date in JetBrains Mono, the description in semibold ink, the document number as a link, and at the right the marks "Reversal" and "Reversed" as quiet chips, never Raspberry, because a reversal is a normal event. In the Journal a row of muted ink under the heading says who made it and when, such as "Ana Ruiz, Oct 30, 2026", and is left out for the sample data. Under it the lines are a table of three columns, Account, Debit and Credit, headed in muted ink, the two money columns the same width, right-aligned, in JetBrains Mono with the currency. A line's other side is empty, not $0.00. The last row is "Total" in semibold with the two totals, under a faint rule in the line color. A reversed entry is not dimmed or struck through, since it still counts.
 - **Journal page.** The title "Journal" at the top left, with "230 entries" beside it in muted ink. Under it one toolbar panel: a search box with a search icon and the placeholder "Search description or document", an account select reading "All accounts", From and To dates and, only while a filter is set, "Clear filters". Then one panel holding the entries, 24px apart. After the last loaded entry, "Showing 100 of 230 entries" in muted ink and Load more, a secondary button, while more remain. The first load shows grey placeholder entries in the shapes of real ones.
 - **Ledger page.** The title is the account's name, with its type beside it in muted ink, and "All entries", a link back to the Journal, at the right. Under it two panels side by side: the balance, as the headline figure in JetBrains Mono, with "after 87 lines, last on Oct 30, 2026" under it in muted ink; and the chart, a line of the balance at each of the last 12 months' ends in the dashboard's chart style and tooltip, this month's segment dashed and labeled "so far", with a table behind it for screen readers. Below, the lines panel: Date, Description, Document, Debit, Credit and Balance, the money columns right-aligned in JetBrains Mono, the header row sticking to the top while it scrolls.
-- **Accounting panels.** On an invoice's page, a panel headed "Accounting" in the page's panel style, at the foot of the left column below the Payments panel, holding the invoice's entries in the Entries layout, oldest first, with no who-and-when line. With none, "No entries." in muted ink. A payment's is the same, opened by the Accounting button on its row, with no heading. A failed read says so in the panel with Try again, and doesn't take the rest of the page with it.
+- **Accounting panels.** On an invoice's page and a bill's page, a panel headed "Accounting" in the page's panel style, at the foot of the left column below the Payments panel on an invoice, and below the notes in the right column on a bill, holding the invoice's entries in the Entries layout, oldest first, with no who-and-when line. With none, "No entries." in muted ink. A payment's is the same, opened by the Accounting button on its row, with no heading. A failed read says so in the panel with Try again, and doesn't take the rest of the page with it.
 - **Accounting in the user menu.** Under the themes, "Accounting" is a label in muted ink, in the same style as "Theme", over its link, with no icon or check mark, as tall as a theme's row. Choosing it closes the menu and opens the page. The arrow keys, Enter, Space and Escape work as for the rest of the menu.
 - The screens come from the course's code and use Tailwind's classes on this app's tokens (see [design](design.md)), and line up with the top bar as every page does.
 
@@ -141,5 +150,5 @@ Everything here is read only (R123). No page, panel or button adds, changes, rev
 - The chart of accounts is fixed, and there's no entering, editing or exporting entries by hand.
 - No closing a year, tax returns, or claiming back tax.
 - No bank accounts of the books' own, bank feeds or reconciling with a bank statement.
-- The reports (Profit and loss, the Balance sheet, Aged balances) and the cash flow come with `reports`, and bills' entries with `bills`.
+- The reports (Profit and loss, the Balance sheet, Aged balances) and the cash flow come with `reports`.
 - What only Postgres does in the books (the window function for running balances, the case-blind search, the sums as `numeric`) is checked by hand on Supabase before a merge (see [testing](testing.md)).
