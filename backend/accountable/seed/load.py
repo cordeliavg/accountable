@@ -1,8 +1,9 @@
 """Empties the record tables and loads the sample data, in one transaction: the CRM's, then
-the price list's and the quotes', from the course (docs/specs/sample-data.md).
+the price list's, the quotes' and the invoices', from the course (docs/specs/sample-data.md).
 
 People and their settings are kept (R4, R51), and so are the company settings, which are the
-business's details, not sample records (R79). The sample rows have no person: they show
+business's details, not sample records (R79). The books go with the records, and the opening
+balance's entry is posted again from the settings kept, so the books agree with them (R125). The sample rows have no person: they show
 "Sample data" (R49). It never deletes a SQLite database file, so it works while the
 app has it open, on every system (Risk 12). Used by first start, `npm run seed` and the tests.
 """
@@ -14,8 +15,12 @@ from sqlalchemy import func, select
 from sqlalchemy.engine import Connection
 
 from accountable import clock
-from accountable.company.tables import number_counters
+from accountable.books import post as books_post
+from accountable.books.tables import journal_entries, journal_lines
+from accountable.company.tables import company_settings, number_counters
 from accountable.db import activities, contacts, deals, insert_one, organizations
+from accountable.invoices import sample_data as sample_invoices
+from accountable.invoices.tables import invoice_lines, invoices, payments
 from accountable.products import sample_data as sample_products
 from accountable.products.tables import products
 from accountable.quotes import sample_data as sample_quotes
@@ -36,6 +41,25 @@ from accountable.seed.sample_data import (
     stage_path,
 )
 
+# Every table the sample data fills, each before those it points at, so a delete never leaves
+# one pointing at nothing: the books and invoices first, then quotes, which hold deals and
+# products. The counts start again at QT-0001 and INV-0001. volume.py clears the same.
+CLEARED = (
+    journal_lines,
+    journal_entries,
+    payments,
+    invoice_lines,
+    invoices,
+    quote_lines,
+    quotes,
+    number_counters,
+    products,
+    activities,
+    deals,
+    contacts,
+    organizations,
+)
+
 PROBABILITY = {"new": 10, "qualified": 25, "proposal": 50, "negotiation": 75, "won": 100, "lost": 0}
 
 
@@ -44,14 +68,26 @@ def _between(start: date, end: date, fraction: float) -> date:
 
 
 def load_sample_data(conn: Connection, today: date | None = None, now: datetime | None = None) -> dict[str, int]:
-    # Quotes first: each holds its deal and its products. The count starts again at QT-0001.
-    for table in (quote_lines, quotes, number_counters, products, activities, deals, contacts, organizations):
+    for table in CLEARED:
         conn.execute(table.delete())
     today = today or clock.today()
-    _Loader(conn, today, now or clock.now()).load()
+    now = now or clock.now()
+    _Loader(conn, today, now).load()
     sample_products.fill(conn, today)
     sample_quotes.fill(conn, today)
+    sample_invoices.fill(conn, today)
+    _post_opening_balance_again(conn, now)
     return counts(conn)
+
+
+def _post_opening_balance_again(conn: Connection, now: datetime) -> None:
+    """The clearing took the books' entries and kept the settings, so the opening balance is
+    posted again from them, put down to whoever last saved them (J10, here R125)."""
+    saved = conn.execute(select(company_settings).where(company_settings.c.id == 1)).one()
+    if saved.opening_balance_cents is not None:
+        books_post.opening_balance(
+            conn, on=saved.opening_balance_on, cents=saved.opening_balance_cents, user=saved.updated_by, now=now
+        )
 
 
 class _Loader:
@@ -281,4 +317,7 @@ def counts(conn: Connection) -> dict[str, int]:
         "stage_and_status_changes": n(activities, activities.c.kind.in_(("stage_change", "status_change"))),
         "products": n(products),
         "quotes": n(quotes),
+        "invoices": n(invoices),
+        "payments": n(payments),
+        "journal_entries": n(journal_entries),
     }

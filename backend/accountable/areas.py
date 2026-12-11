@@ -8,21 +8,29 @@ after `accountable.api`, keeps that true whatever order the imports are sorted i
 """
 
 from collections.abc import Mapping
+from types import ModuleType
 
 from fastapi import Depends, FastAPI
 
 from accountable.auth.person import current_person
+from accountable.books import router as books
+from accountable.books import schemas as books_schemas
 from accountable.company import router as company
 from accountable.company import schemas as company_schemas
 from accountable.company.documents import Numbered
 from accountable.holds import Hold
+from accountable.invoices import labels as invoices_labels
+from accountable.invoices import schemas as invoices_schemas
+from accountable.invoices import tables as invoices_tables
+from accountable.invoices.routers import invoices, payments, pdf
+from accountable.labels import Labels
 from accountable.products import router as products
 from accountable.products import schemas as products_schemas
 from accountable.quotes import router as quotes
 from accountable.quotes import schemas as quotes_schemas
 from accountable.quotes import tables as quotes_tables
 
-ROUTERS = (products, company, quotes)
+ROUTERS: tuple[ModuleType, ...] = (products, company, quotes, invoices, payments, pdf, books)
 
 # The messages for each books area's fields, by the word its routes start with after /api,
 # such as "products". The CRM and products both have a description, and only the CRM's is
@@ -31,14 +39,20 @@ AREA_MESSAGES: dict[str, Mapping[str, str]] = {
     "products": products_schemas.FIELD_MESSAGES,
     "company": company_schemas.FIELD_MESSAGES,
     "quotes": quotes_schemas.FIELD_MESSAGES,
+    "invoices": invoices_schemas.FIELD_MESSAGES,
+    "books": books_schemas.FIELD_MESSAGES,
 }
 
 # Where each area keeps the numbers its documents take, so the company settings can check a
 # new prefix against them without naming the areas (B6, here R77).
-NUMBERED: tuple[Numbered, ...] = quotes_tables.NUMBERED
+NUMBERED: tuple[Numbered, ...] = (*quotes_tables.NUMBERED, *invoices_tables.NUMBERED)
 
 # What holds a record of another area, so no delete leaves it pointing at nothing (R97).
-HOLDS: tuple[Hold, ...] = quotes_tables.HOLDS
+HOLDS: tuple[Hold, ...] = (*quotes_tables.HOLDS, *invoices_tables.HOLDS)
+
+# What each area calls its records, by the kind of books entry they post, so the books name
+# them without reading the area's tables (R127). A payment has no name of its own.
+LABELS: dict[str, Labels] = {"invoice": invoices_labels.labels}
 
 
 def area_messages(path: str) -> Mapping[str, str] | None:
@@ -51,5 +65,6 @@ def mount(app: FastAPI) -> None:
     """Every books route behind sign-in (R47), and what the areas share on the app."""
     app.state.numbered = list(NUMBERED)
     app.state.holds = list(HOLDS)
+    app.state.labels = dict(LABELS)
     for module in ROUTERS:
         app.include_router(module.router, dependencies=[Depends(current_person)])

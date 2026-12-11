@@ -1,5 +1,5 @@
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Response
@@ -7,6 +7,7 @@ from sqlalchemy import Connection, Row, delete, insert, select, update
 
 from accountable import api, db, who
 from accountable.auth import CurrentUser
+from accountable.books import post as books_post
 from accountable.company import documents, logo, schemas
 from accountable.company.tables import company_logo, company_settings
 from accountable.users import person, users
@@ -75,9 +76,9 @@ def _write_logo(conn: Connection, sent: dict[str, Any], checked: logo.Logo | Non
 
 
 def _refuse_what_breaks_the_rules(
-    conn: Connection, saved: Row, sent: dict, numbered: Sequence[documents.Numbered]
+    conn: Connection, saved: Row, sent: dict, today: date, numbered: Sequence[documents.Numbered]
 ) -> None:
-    """The checks on the settings as they'd be after the save, which no single field can make (B5, B6)."""
+    """The checks on the settings as they'd be after the save, which no single field can make (B5, B6, B24)."""
     after = {**saved._mapping, **sent}
     problems = {}
     if after["company_name"] is None:
@@ -92,8 +93,44 @@ def _refuse_what_breaks_the_rules(
         taken = documents.number_starting_with(conn, numbered, other, after[field])
         if taken is not None:
             problems[field] = schemas.taken_clash_message(other, taken)
+    problems.update(_opening_balance_problems(after, saved.opening_balance_on, today))
     if problems:
         raise api.FieldError(problems)
+
+
+def _opening_balance_problems(after: dict[str, Any], saved_on: date | None, today: date) -> dict[str, str]:
+    """The amount and its date go together (B23). A date changed to one after today is refused,
+    while one that was fine when it was saved stays fine (B24)."""
+    cents, on = after["opening_balance_cents"], after["opening_balance_on"]
+    if cents is not None and on is None:
+        return {"opening_balance_on": schemas.OPENING_DATE_MESSAGE}
+    if on is not None and cents is None:
+        return {"opening_balance_cents": schemas.OPENING_AMOUNT_MISSING_MESSAGE}
+    if on is not None and on != saved_on and on > today:
+        return {"opening_balance_on": schemas.OPENING_DATE_FUTURE_MESSAGE}
+    return {}
+
+
+def _post_opening_balance(conn: Connection, before: Row, after: Row, user: str, now: datetime) -> None:
+    """The opening balance's entry, reversed and posted again when its amount or its date changed (B25, J6)."""
+    if (before.opening_balance_cents, before.opening_balance_on) == (
+        after.opening_balance_cents,
+        after.opening_balance_on,
+    ):
+        return
+    had, has = before.opening_balance_cents is not None, after.opening_balance_cents is not None
+    if had:
+        event = "opening_balance_changed" if has else "opening_balance_cleared"
+        books_post.reverse(conn, source=books_post.OPENING_BALANCE_SOURCE, event=event, user=user, now=now)
+    if has:
+        books_post.opening_balance(
+            conn,
+            on=after.opening_balance_on,
+            cents=after.opening_balance_cents,
+            user=user,
+            now=now,
+            event="opening_balance_changed" if had else "opening_balance_set",
+        )
 
 
 @router.get("")
@@ -107,6 +144,7 @@ def save_settings(
     body: schemas.SettingsUpdate,
     user: CurrentUser,
     now: api.Now,
+    today: api.Today,
     numbered: documents.AppNumbered,
 ) -> schemas.CompanySettings:
     sent = body.model_dump(exclude_unset=True)
@@ -116,10 +154,11 @@ def save_settings(
     # Read, checked and written under the write lock, so two quick saves can't each pass against the old values.
     with db.writing() as conn:
         saved = _read(conn)
-        _refuse_what_breaks_the_rules(conn, saved, fields, numbered)
+        _refuse_what_breaks_the_rules(conn, saved, fields, today, numbered)
         altered = who.alterations(fields, saved)
         if _write_logo(conn, sent, checked, now) or altered:
             conn.execute(update(company_settings).where(_the_row).values(**altered, **who.changed(user, now)))
+        _post_opening_balance(conn, saved, _read(conn), user, now)
         return _reply(_read(conn))
 
 

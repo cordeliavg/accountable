@@ -1,4 +1,4 @@
-"""R2: migrations 0002, 0003 and 0004 upgrade a database from before them, keep its data, and leave it
+"""R2: migrations 0002 to 0005 upgrade a database from before them, keep its data, and leave it
 one that code from before still runs on."""
 
 from datetime import datetime
@@ -196,6 +196,8 @@ def test_0004_gives_a_database_that_existed_the_defaults_never_the_made_up_compa
         "invoice_prefix": "INV-",
         "invoice_design": "classic",
         "accent_color": "#073B4C",
+        "opening_balance_cents": None,
+        "opening_balance_on": None,
         "created_at": None,
         "updated_at": None,
         "updated_by": None,
@@ -208,3 +210,55 @@ def test_0004_can_be_undone(database_at_0003):
     migrate_to(database_at_0003, "0003", direction="downgrade")
     assert not QUOTES_TABLES & set(inspect(database_at_0003).get_table_names())
     assert _organization_names(database_at_0003) == ["Old org"]
+
+
+@pytest.fixture
+def database_at_0004(tmp_path):
+    """A database at migration 0004, such as the team's before invoices, with rows as code from then wrote them."""
+    engine = make_engine(sqlite_url(tmp_path / "at-0004.db"))
+    migrate_to(engine, "0004")
+    with engine.begin() as conn:
+        insert_old_rows(conn)
+    yield engine
+    engine.dispose()
+
+
+INVOICES_TABLES = {"invoices", "invoice_lines", "payments", "journal_entries", "journal_lines"}
+
+
+def test_0005_adds_the_invoices_and_books_tables_and_code_from_before_it_still_runs(database_at_0004):
+    assert upgrade(database_at_0004) is False
+    assert INVOICES_TABLES <= set(inspect(database_at_0004).get_table_names())
+    unique = {i["name"] for i in inspect(database_at_0004).get_indexes("invoices") if i["unique"]}
+    assert unique == {"ix_invoices_number", "ix_invoices_quote_id"}
+    with database_at_0004.begin() as conn:
+        insert_old_rows(conn, "Written by code from before 0005")
+        # Code from before 0005 saves the company settings without the opening balance's columns.
+        conn.execute(text("UPDATE company_settings SET company_name = 'Old company' WHERE id = 1"))
+    assert "Written by code from before 0005" in _organization_names(database_at_0004)
+
+
+def test_0005_leaves_no_opening_balance_and_posts_nothing(database_at_0004):
+    """R125: the tables are new and the opening balance starts blank, so there's nothing to post."""
+    upgrade(database_at_0004)
+    with database_at_0004.connect() as conn:
+        [settings] = conn.execute(select(company_settings)).all()
+        entries = conn.execute(text("SELECT count(*) FROM journal_entries")).scalar_one()
+    assert (settings.opening_balance_cents, settings.opening_balance_on) == (None, None)
+    assert entries == 0
+
+
+def test_0005_keeps_the_opening_balance_together(database_at_0004):
+    """The database refuses an amount without its date, as the form does (R119)."""
+    upgrade(database_at_0004)
+    with pytest.raises(Exception, match="CHECK constraint failed"), database_at_0004.begin() as conn:
+        conn.execute(text("UPDATE company_settings SET opening_balance_cents = 100 WHERE id = 1"))
+
+
+def test_0005_can_be_undone(database_at_0004):
+    upgrade(database_at_0004)
+    migrate_to(database_at_0004, "0004", direction="downgrade")
+    assert not INVOICES_TABLES & set(inspect(database_at_0004).get_table_names())
+    columns = {c["name"] for c in inspect(database_at_0004).get_columns("company_settings")}
+    assert not {"opening_balance_cents", "opening_balance_on"} & columns
+    assert _organization_names(database_at_0004) == ["Old org"]

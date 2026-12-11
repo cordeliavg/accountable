@@ -138,7 +138,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             with write_transaction(engine) as conn, clock.zone(clock.computer_zone()):
                 # Only a new database gets the made-up company, never one that existed (R79).
                 # Before the sample data, whose sent quotes keep the company's details.
-                sample_company.fill(conn, clock.now())
+                sample_company.fill(conn, clock.today(), clock.now())
                 load_sample_data(conn)
             log.info("Created the tables, with the sample data and a made-up company")
         app.state.engine = engine

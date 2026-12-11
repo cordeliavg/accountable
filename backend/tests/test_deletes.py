@@ -270,9 +270,13 @@ def quote_count() -> int:
         return count(conn, quotes)
 
 
-def test_quotes_hold_deals_on_the_app(api):
+def test_quotes_and_invoices_hold_deals_and_an_invoice_its_organization_on_the_app(api):
     assert api.app.state.holds == list(areas.HOLDS)
-    assert [(hold.held, hold.noun) for hold in api.app.state.holds] == [(deals, "quote")]
+    assert [(hold.held, hold.noun) for hold in api.app.state.holds] == [
+        (deals, "quote"),
+        (deals, "invoice"),
+        (organizations, "invoice"),
+    ]
 
 
 def test_a_deal_with_quotes_cant_be_deleted_whatever_the_choice(api, make):
@@ -376,3 +380,43 @@ def test_the_database_refuses_a_held_delete_that_gets_past_the_rules(api, make):
     add_quote(api, deal)
     with pytest.raises(IntegrityError), db.writing() as conn:
         conn.execute(delete(deals).where(deals.c.id == deal))
+
+
+# R113: an invoice holds its deal, drafts included, and an issued one the organization it was
+# billed to, which no choice can then delete.
+
+
+def test_a_deal_with_a_draft_invoice_cant_be_deleted(api, make):
+    deal = make.deal("Annual support", stage="won")
+    make.invoice(deal)
+    words = "This deal has 1 invoice, so it can't be deleted."
+    links = api.get(f"/api/deals/{deal}/links").json()
+    assert links["held_by"] == [{"noun": "invoice", "count": 1}]
+    refused = delete_through_api(api, f"/api/deals/{deal}", "all")
+    assert (refused.status_code, error_of(refused)["message"]) == (409, words)
+
+
+def test_an_organization_an_issued_invoice_was_billed_to_cant_be_deleted_by_any_choice(api, make):
+    organization = make.organization("Harbor & Pine")
+    deal = make.deal("Renewal", stage="won", organization_id=organization)
+    make.invoice(deal, status="issued", number="INV-0001", organization_id=organization)
+    make.invoice(deal, status="issued", number="INV-0002", organization_id=organization)
+    path = f"/api/organizations/{organization}"
+    words = "Harbor & Pine has 2 invoices, so it can't be deleted."
+
+    links = api.get(f"{path}/links").json()
+    assert links["held_by"] == [{"noun": "invoice", "count": 2}]
+    assert (links["effects"]["all"]["refused"], links["effects"]["only"]["refused"]) == (words, words)
+    for mode in ("all", "only", "some"):
+        refused = delete_through_api(api, path, mode)
+        assert (refused.status_code, error_of(refused)["message"]) == (409, words), mode
+    assert api.get(path).status_code == 200
+
+
+def test_only_this_organization_still_works_when_its_deal_holds_a_draft_invoice(api, make, deal_row):
+    """A draft isn't billed to anyone yet, so it holds the deal and not the organization."""
+    organization = make.organization("Harbor & Pine")
+    deal = make.deal("Renewal", stage="won", organization_id=organization)
+    make.invoice(deal)
+    assert delete_through_api(api, f"/api/organizations/{organization}", "only").status_code == 200
+    assert deal_row(deal).organization_id is None

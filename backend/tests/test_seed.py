@@ -5,15 +5,17 @@ import os
 import subprocess
 import sys
 from collections import Counter
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
 from conftest import NOW, SUPABASE_URL, TODAY, settings_for, signed_in_client, sqlite_url
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
+from accountable.books.tables import journal_entries
 from accountable.company.tables import company_settings
 from accountable.db import activities, contacts, deals, make_engine, organizations, user_settings, users
+from accountable.invoices.tables import invoice_lines, invoices
 from accountable.products.tables import products
 from accountable.quotes.tables import quotes
 from accountable.rules.dashboard import range_months
@@ -418,3 +420,49 @@ def test_the_test_reset_puts_the_made_up_company_back(seeded_client):
     seeded_client.post("/api/test/reset")
     company = seeded_client.get("/api/company").json()
     assert (company["company_name"], company["invoice_design"]) == ("Plainsong Systems", "banner")
+
+
+# The sample invoices and the books (docs/specs/sample-data.md, R125)
+
+
+def test_the_sample_invoices_are_numbered_from_inv_0001_in_the_order_they_were_issued(seeded):
+    rows = seeded.execute(
+        select(invoices.c.number, invoices.c.issue_date).where(invoices.c.number.is_not(None)).order_by(invoices.c.id)
+    ).all()
+    assert rows, "no issued sample invoices"
+    by_number = sorted(rows, key=lambda row: row.number)
+    assert by_number[0].number == "INV-0001"
+    assert [row.issue_date for row in by_number] == sorted(row.issue_date for row in rows)
+
+
+def test_each_sample_invoice_is_worth_its_won_deal_and_has_no_person(seeded):
+    rows = seeded.execute(
+        select(invoices.c.id, invoices.c.created_by, invoices.c.issued_by, deals.c.value_cents, deals.c.stage)
+        .join(deals, deals.c.id == invoices.c.deal_id)
+        .where(invoices.c.status != "void")
+    ).all()
+    for row in rows:
+        lines = seeded.execute(
+            select(func.sum(invoice_lines.c.quantity * invoice_lines.c.unit_price_cents)).where(
+                invoice_lines.c.invoice_id == row.id
+            )
+        ).scalar_one()
+        assert (row.stage, lines, row.created_by, row.issued_by) == ("won", row.value_cents, None, None)
+
+
+def test_a_won_deals_accepted_quote_is_linked_to_its_invoice(seeded):
+    accepted = seeded.execute(select(quotes.c.id, quotes.c.deal_id).where(quotes.c.status == "accepted")).all()
+    linked = dict(
+        seeded.execute(select(invoices.c.quote_id, invoices.c.deal_id).where(invoices.c.quote_id.is_not(None))).all()
+    )
+    assert accepted and {quote.id: quote.deal_id for quote in accepted} == linked
+
+
+def test_the_seed_posts_the_kept_opening_balance_again_and_nothing_else_for_it(conn):
+    conn.execute(update(company_settings).values(opening_balance_cents=250_000, opening_balance_on=date(2026, 1, 1)))
+    for _ in range(2):
+        load_sample_data(conn, TODAY, NOW)
+    opening = conn.execute(
+        select(journal_entries.c.entry_date, journal_entries.c.event).where(journal_entries.c.kind == "opening_balance")
+    ).all()
+    assert opening == [(date(2026, 1, 1), "opening_balance_set")]

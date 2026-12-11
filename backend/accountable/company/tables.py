@@ -1,6 +1,8 @@
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     Column,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -33,11 +35,19 @@ company_settings = Table(
     # How invoices look (B18): Classic in Midnight until someone chooses.
     Column("invoice_design", Text, nullable=False, server_default="classic"),
     Column("accent_color", Text, nullable=False, server_default="#073B4C"),
+    # The cash at the start of a day (B23, here R119): whole cents, below zero for an overdrawn
+    # account, and blank, both together, until someone enters one.
+    Column("opening_balance_cents", BigInteger),
+    Column("opening_balance_on", Date),
     Column("created_at", DateTime, nullable=False, default=utc_now),
     Column("updated_at", DateTime, nullable=False, default=utc_now),
     # Blank until someone saves them, and again after the clearing steps (B9).
     Column("updated_by", ForeignKey(users.c.id), index=True),
     CheckConstraint(column("id") == 1, name="one_row"),
+    CheckConstraint(
+        column("opening_balance_cents").is_(None) == column("opening_balance_on").is_(None),
+        name="opening_balance_together",
+    ),
     **TABLE_OPTIONS,
 )
 

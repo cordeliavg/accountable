@@ -20,6 +20,7 @@ from sqlalchemy import delete, insert, select, update
 from accountable import clock, db, records
 from accountable.auth.standin import ANA, PEOPLE
 from accountable.db import make_engine
+from accountable.invoices.tables import invoices, payments
 from accountable.migrate import upgrade
 from accountable.products.tables import name_key, products
 from accountable.rules import stages
@@ -193,6 +194,45 @@ def sign_in_as(api):
     return switch
 
 
+# The course's teammates, for the tests copied from it: the stand-in's people, each with an id
+# and the name replies give them, their display name or their email with none (R48).
+@dataclass(frozen=True)
+class Teammate:
+    id: str
+    name: str
+
+
+TEAMMATES = tuple(Teammate(person.id, person.display_name or person.email) for person in PEOPLE)
+
+
+def detail(message: str) -> dict[str, Any]:
+    """A refusal as this app's errors give it, for the course's tests that compare a whole reply
+    with {"detail": message} (docs/specs/api.md)."""
+    return {"error": {"code": "http_error", "message": message, "fields": {}}}
+
+
+def insert_row(conn, table, **values: Any) -> int:
+    """Inserts one row and returns its new id, as the course's tests do."""
+    return conn.execute(insert(table).values(**values).returning(table.c.id)).scalar_one()
+
+
+def fill_sample(conn) -> None:
+    """The course's `cli.fill_sample`: the made-up company, then every area's sample data, as a
+    new database's first start writes them (R79, R125)."""
+    from accountable.company import sample_data as sample_company
+    from accountable.seed.load import load_sample_data
+
+    sample_company.fill(conn, clock.today(), clock.now())
+    load_sample_data(conn)
+
+
+@pytest.fixture
+def local_app(api):
+    """The course's `local_app`: the app the api client talks to, whose clock a test can set."""
+    yield api.app
+    api.app.dependency_overrides.clear()
+
+
 # The course's fixed day, for the tests copied from it whose dates, and recorded PDFs, are its own.
 COURSE_TODAY = date(2026, 10, 31)
 COURSE_NOW = datetime(2026, 10, 31, 15, 0, 0)
@@ -236,6 +276,20 @@ class Make:
             statement = insert(products).values(name=name, name_key=name_key(name), **row).returning(products.c.id)
             return conn.execute(statement).scalar_one()
 
+    def invoice(self, deal_id: int, **values: Any) -> int:
+        """A draft on the deal, or an issued one if the values say so, put straight in the database."""
+        row = {"status": "draft", **values}
+        with db.writing() as conn:
+            return conn.execute(insert(invoices).values(deal_id=deal_id, **row).returning(invoices.c.id)).scalar_one()
+
+    def payment(self, invoice_id: int, amount_cents: int, paid_on: date = COURSE_TODAY, **values: Any) -> int:
+        row = {"method": "card", **values}
+        with db.writing() as conn:
+            statement = insert(payments).values(
+                invoice_id=invoice_id, amount_cents=amount_cents, paid_on=paid_on, **row
+            )
+            return conn.execute(statement.returning(payments.c.id)).scalar_one()
+
 
 @pytest.fixture
 def make(api) -> Make:
@@ -263,7 +317,7 @@ def contact_row(api):
 @dataclass
 class Billing:
     """The course's: a won deal for Harbor & Pine, with Sam Carter as its main contact, three
-    products, and the company's details saved. Its invoices' helpers come with the invoices."""
+    products, and the company's details saved, so a draft can be started and issued through the API."""
 
     api: Any
     organization: int
@@ -280,8 +334,30 @@ class Billing:
         finally:
             self.api.app.dependency_overrides.pop(db.local_today, None)
 
+    def draft(self, deal: int | None = None) -> dict[str, Any]:
+        reply = self.api.post("/api/invoices", json={"deal_id": deal or self.deal})
+        assert reply.status_code == 201, reply.text
+        return reply.json()
+
     def line(self, product: str, **values: Any) -> dict[str, Any]:
         return {"product_id": self.products[product], **values}
+
+    def issued(self, *lines: dict[str, Any], on: date = COURSE_TODAY, deal: int | None = None) -> dict[str, Any]:
+        """A draft issued on this day with these lines, or one Pro license if none are given."""
+        invoice = self.draft(deal)
+        with self.on(on):
+            reply = self.api.post(
+                f"/api/invoices/{invoice['id']}/issue", json={"lines": list(lines) or [self.line("Pro license")]}
+            )
+        assert reply.status_code == 200, reply.text
+        return reply.json()
+
+    def pay(self, invoice: dict[str, Any], cents: int, on: date = COURSE_TODAY, **values: Any) -> dict[str, Any]:
+        body = {"paid_on": on.isoformat(), "amount_cents": cents, "method": "bank_transfer", **values}
+        with self.on(on):
+            reply = self.api.post(f"/api/invoices/{invoice['id']}/payments", json=body)
+        assert reply.status_code == 201, reply.text
+        return reply.json()
 
 
 @pytest.fixture

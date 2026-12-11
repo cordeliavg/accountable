@@ -223,10 +223,23 @@ def _summary(kind: Kind, record_id: int, plan: Plan, refused: str | None = None)
     }
 
 
+def _held_itself(conn: Connection, kind: Kind, record_id: int, holds: Sequence[Hold]) -> str | None:
+    """Why an organization or a contact that is itself held can't be deleted by any choice, such
+    as an organization an issued invoice was billed to (R113). A held deal is said below."""
+    if kind == "deal":
+        return None
+    own = holding(conn, holds, TABLES[kind], record_id)
+    if not own:
+        return None
+    name = conn.execute(select(TABLES[kind].c.name).where(TABLES[kind].c.id == record_id)).scalar_one()
+    return f"{name} has {_what(own)}, so it can't be deleted."
+
+
 def _checked(conn: Connection, kind: Kind, record_id: int, plan: Plan, holds: Sequence[Hold]) -> dict[str, Any]:
-    """The plan's summary, with why it's refused if it would delete a held deal."""
+    """The plan's summary, with why it's refused if it would delete a held record."""
     held = _held_deals(conn, holds, plan.deals)
-    return _summary(kind, record_id, plan, _refusal(conn, kind, record_id, plan, held))
+    refused = _held_itself(conn, kind, record_id, holds) or _refusal(conn, kind, record_id, plan, held)
+    return _summary(kind, record_id, plan, refused)
 
 
 def links(conn: Connection, kind: Kind, record_id: int, holds: Sequence[Hold] = ()) -> dict[str, Any]:

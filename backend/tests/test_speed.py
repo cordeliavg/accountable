@@ -1,14 +1,17 @@
 """R42: with 5,000 contacts, 5,000 deals, 20,000 activities, 2,000 products and 2,000 quotes,
-each answer takes under 1 second, taking the median of 5 runs."""
+each answer takes under 1 second, taking the median of 5 runs. The books (R127) are held to
+200ms, with 10,000 entries in them."""
 
 import statistics
 import time
+from datetime import timedelta
 
 import pytest
 from conftest import settings_for, signed_in_client, sqlite_url
 from sqlalchemy import insert, select
 
 from accountable import clock
+from accountable.books.tables import journal_entries, journal_lines
 from accountable.db import deals, make_engine
 from accountable.migrate import upgrade
 from accountable.products.tables import name_key, products
@@ -29,12 +32,15 @@ def big_client(tmp_path_factory):
         volume.fill(conn, clock.today(), clock.now())
         conn.execute(insert(products), [_product(i) for i in range(PRODUCTS)])
         _add_quotes(conn)
+        _add_entries(conn)
     engine.dispose()
     with signed_in_client(settings_for(path)) as client:
         yield client
 
 
 PRODUCTS = 2_000
+ENTRIES = 10_000
+BOOKS_LIMIT_SECONDS = 0.2
 QUOTES = 2_000
 STATUSES = ("draft", "sent", "declined")
 
@@ -65,6 +71,35 @@ def _add_quotes(conn) -> None:
         {"quote_id": i, "position": p, **line, "created_at": now, "updated_at": now} for i in ids for p in (1, 2, 3)
     ]
     conn.execute(insert(quote_lines), lines)
+
+
+def _add_entries(conn) -> None:
+    """10,000 invoices' issue entries, three lines each, spread over the last 400 days."""
+    today, now = clock.today(), clock.now()
+    rows = [
+        {
+            "entry_date": today - timedelta(days=i % 400),
+            "kind": "invoice",
+            "source_id": i + 1,
+            "event": "invoice_issued",
+            "link": f"/invoices/{i + 1}",
+            "description": f"Invoice INV-{i + 1:05d} issued",
+            "document": f"INV-{i + 1:05d}",
+            "created_at": now,
+        }
+        for i in range(ENTRIES)
+    ]
+    conn.execute(insert(journal_entries), rows)
+    ids = conn.execute(select(journal_entries.c.id)).scalars().all()
+    sides = (("receivable", 10_875, 0), ("revenue", 0, 10_000), ("tax_payable", 0, 875))
+    conn.execute(
+        insert(journal_lines),
+        [
+            {"entry_id": i, "account": account, "debit_cents": debit, "credit_cents": credit, "created_at": now}
+            for i in ids
+            for account, debit, credit in sides
+        ],
+    )
 
 
 def _product(i: int) -> dict:
@@ -174,3 +209,20 @@ def test_the_quotes_list_with_two_thousand_quotes(big_client):
     reply = big_client.get("/api/quotes")
     assert len(reply.json()) == QUOTES
     assert median_seconds(lambda: big_client.get("/api/quotes")) < LIMIT_SECONDS
+
+
+BOOKS_REQUESTS = [
+    ("/api/books/balances", {}),
+    ("/api/books/months", {}),
+    ("/api/books/entries", {}),
+    ("/api/books/entries", {"q": "inv-0999"}),
+    ("/api/books/entries", {"account": "revenue", "from": "2026-01-01", "offset": 5_000}),
+    ("/api/books/accounts/receivable/ledger", {}),
+    ("/api/books/accounts/receivable/ledger", {"offset": 9_900}),
+]
+
+
+@pytest.mark.parametrize("path, params", BOOKS_REQUESTS)
+def test_the_books_answer_within_200ms_with_ten_thousand_entries(big_client, path, params):
+    """R127: the balances, the totals by month, a page of entries and a page of a ledger."""
+    assert median_seconds(lambda: big_client.get(path, params=params)) < BOOKS_LIMIT_SECONDS
