@@ -524,7 +524,7 @@ The second books change, from `products`, on the same bridge.
   - Accepting sets the deal's value to the cent, since a deal's value has cents here.
   - `npm run seed` leaves the company settings as they are, since it can run on the team's database.
   - The "Last changed by" line has no date, as R49's lines don't.
-- Next: `plan.md`.
+- `plan.md` written: what is copied, what the bridge adds (accepting through this app's move to Won, the holds on deletes, `/api/company` and the `["company"]` query key, the made-up company written only on a new database), in 11 steps. Next: the build.
 
 ## Ideas for later
 
