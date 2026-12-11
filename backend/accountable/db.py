@@ -185,6 +185,11 @@ IMMEDIATE = "accountable_begin_immediate"
 WRITE_LOCK = 4_202_612
 
 
+def _lower(value):
+    """Lowercase for every language, for SQLite's lower(). Anything but text, a blank included, stays as it is."""
+    return value.lower() if isinstance(value, str) else value
+
+
 def make_engine(url: str) -> Engine:
     """An engine for a `sqlite:///…` address or a Postgres one."""
     return _sqlite_engine(url) if is_sqlite(url) else _postgres_engine(url)
@@ -209,6 +214,10 @@ def _sqlite_engine(url: str) -> Engine:
         cursor.execute("PRAGMA journal_mode = WAL")
         cursor.execute("PRAGMA synchronous = NORMAL")
         cursor.close()
+        # SQLite's own lower() knows only A to Z, so the Journal's search, which compares
+        # lower() on both sides as the course's does, would miss "École" for "école". Postgres's
+        # lower() folds every language; this makes SQLite agree with it (R129).
+        dbapi_conn.create_function("lower", 1, _lower, deterministic=True)
 
     @event.listens_for(engine, "begin")
     def _on_begin(conn):

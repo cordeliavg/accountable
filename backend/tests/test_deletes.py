@@ -270,12 +270,13 @@ def quote_count() -> int:
         return count(conn, quotes)
 
 
-def test_quotes_and_invoices_hold_deals_and_an_invoice_its_organization_on_the_app(api):
+def test_quotes_invoices_and_bills_hold_what_they_point_at_on_the_app(api):
     assert api.app.state.holds == list(areas.HOLDS)
     assert [(hold.held, hold.noun) for hold in api.app.state.holds] == [
         (deals, "quote"),
         (deals, "invoice"),
         (organizations, "invoice"),
+        (organizations, "bill"),
     ]
 
 

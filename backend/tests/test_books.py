@@ -189,6 +189,41 @@ def add_bill(billing, **values) -> int:
     return reply.json()["id"]
 
 
+@pytest.mark.parametrize("category", ["software", "contractors", "travel", "office", "marketing", "other"])
+def test_a_bill_debits_its_categorys_expense_with_tax_in_it(billing, category):
+    bill_id = add_bill(billing, category=category)
+    [entry] = journal()
+    assert (entry["event"], entry["kind"], entry["source_id"], entry["entry_date"], entry["link"]) == (
+        "bill_added",
+        "bill",
+        bill_id,
+        ON,
+        f"/bills/{bill_id}",
+    )
+    assert entry["lines"] == balanced((f"expense_{category}", 135005, 0), ("payable", 0, 135005))
+
+
+def test_a_bill_added_paid_posts_its_paid_entry_on_the_paid_date(billing):
+    bill_id = add_bill(billing, paid_on="2026-10-09")
+    added, paid = journal()
+    assert added["event"] == "bill_added"
+    assert (paid["event"], paid["kind"], paid["source_id"], paid["entry_date"], paid["link"]) == (
+        "bill_paid",
+        "bill_payment",
+        bill_id,
+        date(2026, 10, 9),
+        f"/bills/{bill_id}",
+    )
+    assert paid["lines"] == balanced(("payable", 135005, 0), ("cash", 0, 135005))
+
+
+def test_marking_a_bill_paid_posts_its_paid_entry(billing):
+    bill_id = add_bill(billing)
+    assert billing.api.patch(f"/api/bills/{bill_id}", json={"paid_on": "2026-10-04"}).status_code == 200
+    [_, paid] = journal()
+    assert (paid["event"], paid["entry_date"]) == ("bill_paid", date(2026, 10, 4))
+
+
 def opening(billing, cents: int | None, on: str | None = "2026-01-01"):
     reply = billing.api.patch("/api/company", json={"opening_balance_cents": cents, "opening_balance_on": on})
     assert reply.status_code == 200, reply.text
@@ -246,6 +281,45 @@ def test_deleting_a_payment_reverses_its_entry(billing):
     assert reversal["lines"] == swapped(payment["lines"])
 
 
+def test_marking_a_bill_unpaid_reverses_its_paid_entry_and_the_undo_posts_a_new_one_on_the_old_date(billing):
+    bill_id = add_bill(billing, paid_on="2026-10-09")
+    assert billing.api.patch(f"/api/bills/{bill_id}", json={"paid_on": None}).status_code == 200
+    _, paid, unpaid = journal()
+    assert (unpaid["event"], unpaid["entry_date"], unpaid["reverses_id"]) == (
+        "bill_unpaid",
+        date(2026, 10, 9),
+        paid["id"],
+    )
+    assert billing.api.patch(f"/api/bills/{bill_id}", json={"paid_on": "2026-10-09"}).status_code == 200
+    again = journal()[-1]
+    assert (again["event"], again["entry_date"], again["lines"], again["reverses_id"]) == (
+        "bill_paid",
+        date(2026, 10, 9),
+        paid["lines"],
+        None,
+    )
+
+
+def test_deleting_an_unpaid_bill_reverses_its_entry(billing):
+    bill_id = add_bill(billing)
+    assert billing.api.delete(f"/api/bills/{bill_id}").status_code == 204
+    added, deleted = journal()
+    assert (deleted["event"], deleted["reverses_id"], deleted["lines"]) == (
+        "bill_deleted",
+        added["id"],
+        swapped(added["lines"]),
+    )
+
+
+def test_deleting_a_paid_bill_reverses_both_entries_and_the_links_stay(billing):
+    bill_id = add_bill(billing, paid_on="2026-10-09")
+    assert billing.api.delete(f"/api/bills/{bill_id}").status_code == 204
+    entries = journal()
+    assert [entry["event"] for entry in entries] == ["bill_added", "bill_paid", "bill_deleted", "bill_deleted"]
+    assert {entry["link"] for entry in entries} == {f"/bills/{bill_id}"}
+    assert [entry["reverses_id"] for entry in entries[2:]] == [entries[0]["id"], entries[1]["id"]]
+
+
 EXPENSE = ("expense_software", 135005, 0)
 PAYABLE = ("payable", 0, 135005)
 PAID = [("cash", 0, 135005), ("payable", 135005, 0)]
@@ -253,6 +327,63 @@ PAID = [("cash", 0, 135005), ("payable", 135005, 0)]
 
 def the_bill_entry(total: int, category: str = "software", on: date = ON) -> list:
     return [(f"expense_{category}", total, 0), ("payable", 0, total)]
+
+
+@pytest.mark.parametrize(
+    ("change", "new_lines", "new_date"),
+    [
+        ({"amount_cents": 150000}, the_bill_entry(161005), ON),
+        ({"tax_cents": 0}, the_bill_entry(124000), ON),
+        ({"category": "travel"}, the_bill_entry(135005, "travel"), ON),
+        ({"bill_date": "2026-09-20", "due_date": "2026-10-20"}, the_bill_entry(135005), date(2026, 9, 20)),
+    ],
+)
+def test_a_changed_unpaid_bill_is_reversed_and_posted_again(billing, change, new_lines, new_date):
+    bill_id = add_bill(billing)
+    start = len(journal())
+    assert billing.api.patch(f"/api/bills/{bill_id}", json=change).status_code == 200
+    reversal, fresh = since(start)
+    assert (reversal["event"], reversal["entry_date"], reversal["lines"]) == (
+        "bill_changed",
+        ON,
+        swapped(sorted(the_bill_entry(135005))),
+    )
+    assert (fresh["event"], fresh["entry_date"], fresh["lines"], fresh["kind"]) == (
+        "bill_changed",
+        new_date,
+        sorted(new_lines),
+        "bill",
+    )
+
+
+def test_changing_a_paid_bills_total_reverses_and_posts_both_entries_again(billing):
+    bill_id = add_bill(billing, paid_on="2026-10-09")
+    start = len(journal())
+    assert billing.api.patch(f"/api/bills/{bill_id}", json={"amount_cents": 150000}).status_code == 200
+    assert [(event, kind) for event, kind, _, _ in seen(since(start))] == [
+        ("bill_changed", "bill"),
+        ("bill_changed", "bill_payment"),
+        ("bill_changed", "bill"),
+        ("bill_changed", "bill_payment"),
+    ]
+    assert since(start)[3]["lines"] == sorted([("cash", 0, 161005), ("payable", 161005, 0)])
+    assert since(start)[3]["entry_date"] == date(2026, 10, 9)
+
+
+def test_moving_a_paid_bills_paid_date_reposts_only_the_paid_entry(billing):
+    bill_id = add_bill(billing, paid_on="2026-10-09")
+    start = len(journal())
+    assert billing.api.patch(f"/api/bills/{bill_id}", json={"paid_on": "2026-10-12"}).status_code == 200
+    reversal, fresh = since(start)
+    assert (reversal["kind"], reversal["entry_date"]) == ("bill_payment", date(2026, 10, 9))
+    assert (fresh["kind"], fresh["entry_date"], fresh["lines"]) == ("bill_payment", date(2026, 10, 12), sorted(PAID))
+
+
+def test_changing_a_paid_bills_category_leaves_the_paid_entry_alone(billing):
+    bill_id = add_bill(billing, paid_on="2026-10-09")
+    start = len(journal())
+    assert billing.api.patch(f"/api/bills/{bill_id}", json={"category": "office"}).status_code == 200
+    assert {entry["kind"] for entry in since(start)} == {"bill"}
 
 
 def test_changing_the_opening_balances_amount_or_date_reverses_it_and_posts_the_new_one(billing):
@@ -293,6 +424,15 @@ def test_a_draft_a_deleted_draft_and_a_quote_post_nothing(billing, open_deal):
     quote = billing.api.post("/api/quotes", json={"deal_id": open_deal})
     assert quote.status_code == 201, quote.text
     assert journal() == []
+
+
+def test_a_bills_notes_due_date_number_and_supplier_post_nothing(billing, make):
+    bill_id = add_bill(billing)
+    other = make.organization("Other supplier")
+    start = len(journal())
+    changes = {"notes": "Hello", "due_date": "2026-11-20", "bill_number": "B-9", "organization_id": other}
+    assert billing.api.patch(f"/api/bills/{bill_id}", json=changes).status_code == 200
+    assert since(start) == []
 
 
 def test_a_settings_save_that_leaves_the_opening_balance_posts_nothing(billing):
@@ -347,6 +487,24 @@ def test_a_payment_a_void_and_a_delete_that_cannot_post_change_nothing(billing):
     assert len(journal()) == entries
 
 
+def test_a_bills_add_edit_and_delete_that_cannot_post_change_nothing(billing):
+    from accountable.bills.tables import bills
+
+    bill_id = add_bill(billing)
+    entries = len(journal())
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(post, "_write", lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("down")))
+        with pytest.raises(RuntimeError):
+            billing.api.post("/api/bills", json=bill(billing.organization, bill_number="B-2"))
+        with pytest.raises(RuntimeError):
+            billing.api.patch(f"/api/bills/{bill_id}", json={"amount_cents": 1})
+        with pytest.raises(RuntimeError):
+            billing.api.delete(f"/api/bills/{bill_id}")
+    with db.reading() as conn:
+        assert conn.execute(select(bills.c.amount_cents)).scalars().all() == [124000]
+    assert len(journal()) == entries
+
+
 def test_a_settings_save_that_cannot_post_leaves_the_settings_alone(billing):
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(post, "_write", lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("down")))
@@ -356,7 +514,13 @@ def test_a_settings_save_that_cannot_post_leaves_the_settings_alone(billing):
     assert journal() == []
 
 
-def test_twenty_payments_at_once_keep_the_checks(billing):
+def test_a_refused_save_leaves_no_entry(billing):
+    reply = billing.api.post("/api/bills", json=bill(billing.organization, paid_on="2030-01-01"))
+    assert reply.status_code == 422
+    assert journal() == []
+
+
+def test_twenty_payments_and_bills_at_once_keep_the_four_checks(billing):
     invoice = billing.issued(billing.line("Annual support plan"), on=ON)
 
     def pay(number: int):
@@ -365,13 +529,22 @@ def test_twenty_payments_at_once_keep_the_checks(billing):
             json={"paid_on": "2026-10-10", "amount_cents": 1000, "method": "card"},
         ).status_code
 
+    def add(number: int):
+        return billing.api.post("/api/bills", json=bill(billing.organization, bill_number=f"N-{number}")).status_code
+
     with ThreadPoolExecutor(8) as pool:
-        codes = list(pool.map(pay, range(20)))
+        codes = list(pool.map(pay, range(10))) + list(pool.map(add, range(10)))
     assert codes == [201] * 20
     hold()
 
 
 # Who made each change
+
+
+def test_each_entry_is_put_down_to_the_signed_in_person_whatever_the_request_says(billing, sign_in_as):
+    sign_in_as(DANA.id)
+    add_bill(billing, created_by=ALEX.id, updated_by=ALEX.id)
+    assert {entry["created_by"] for entry in journal()} == {DANA.id}
 
 
 @pytest.mark.parametrize("method", ["post", "patch", "put", "delete"])

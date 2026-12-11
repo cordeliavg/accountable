@@ -11,7 +11,7 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -19,6 +19,7 @@ from sqlalchemy import delete, insert, select, update
 
 from accountable import clock, db, records
 from accountable.auth.standin import ANA, PEOPLE
+from accountable.bills.tables import bill_number_key, bills
 from accountable.db import make_engine
 from accountable.invoices.tables import invoices, payments
 from accountable.migrate import upgrade
@@ -281,6 +282,24 @@ class Make:
         row = {"status": "draft", **values}
         with db.writing() as conn:
             return conn.execute(insert(invoices).values(deal_id=deal_id, **row).returning(invoices.c.id)).scalar_one()
+
+    def bill(self, organization_id: int | None = None, bill_number: str = "INV-0042", **values: Any) -> int:
+        """The course's: unpaid, dated its day and due in 30 days, by nobody, from a supplier of
+        its own unless one is given."""
+        supplier = self.organization("Northwind Software") if organization_id is None else organization_id
+        row = {
+            "bill_date": COURSE_TODAY,
+            "due_date": COURSE_TODAY + timedelta(days=30),
+            "amount_cents": 124000,
+            "tax_cents": 0,
+            "category": "software",
+            **values,
+        }
+        with db.writing() as conn:
+            statement = insert(bills).values(
+                organization_id=supplier, bill_number=bill_number, bill_number_key=bill_number_key(bill_number), **row
+            )
+            return conn.execute(statement.returning(bills.c.id)).scalar_one()
 
     def payment(self, invoice_id: int, amount_cents: int, paid_on: date = COURSE_TODAY, **values: Any) -> int:
         row = {"method": "card", **values}

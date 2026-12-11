@@ -12,6 +12,7 @@ import pytest
 from conftest import NOW, SUPABASE_URL, TODAY, settings_for, signed_in_client, sqlite_url
 from sqlalchemy import func, select, update
 
+from accountable.bills.tables import bills
 from accountable.books.tables import journal_entries
 from accountable.company.tables import company_settings
 from accountable.db import activities, contacts, deals, make_engine, organizations, user_settings, users
@@ -39,7 +40,8 @@ def scalar(conn, query):
 
 def test_every_kind_of_record_stage_and_status_is_present(seeded):
     counts = load_sample_data(seeded, TODAY, NOW)
-    assert 14 <= counts["organizations"] <= 16
+    # The CRM's 16, and the six suppliers the sample bills come from (docs/specs/sample-data.md).
+    assert 20 <= counts["organizations"] <= 22
     assert 40 <= counts["contacts"] <= 50
     assert 45 <= counts["deals"] <= 55
     assert 140 <= counts["activities"] <= 160
@@ -466,3 +468,33 @@ def test_the_seed_posts_the_kept_opening_balance_again_and_nothing_else_for_it(c
         select(journal_entries.c.entry_date, journal_entries.c.event).where(journal_entries.c.kind == "opening_balance")
     ).all()
     assert opening == [(date(2026, 1, 1), "opening_balance_set")]
+
+
+def test_the_sample_bills_have_no_person_and_each_supplier_numbers_its_own(seeded):
+    rows = seeded.execute(select(bills.c.organization_id, bills.c.bill_number_key, bills.c.created_by)).all()
+    assert len(rows) > 50
+    assert {row.created_by for row in rows} == {None}
+    assert len({(row.organization_id, row.bill_number_key) for row in rows}) == len(rows)
+
+
+def test_the_four_customers_that_send_bills_were_already_held_by_their_invoices(seeded):
+    """So no organization the delete tests use becomes held (docs/changes/bills/intent.md, decision 2)."""
+    suppliers = set(seeded.execute(select(bills.c.organization_id)).scalars())
+    customers = {
+        name
+        for name, organization_id in seeded.execute(select(organizations.c.name, organizations.c.id))
+        if organization_id in suppliers
+        and seeded.execute(
+            select(func.count()).select_from(contacts).where(contacts.c.organization_id == organization_id)
+        ).scalar_one()
+    }
+    billed = set(
+        seeded.execute(select(invoices.c.organization_id).where(invoices.c.organization_id.is_not(None))).scalars()
+    )
+    held_names = {
+        name
+        for name, organization_id in seeded.execute(select(organizations.c.name, organizations.c.id))
+        if organization_id in billed
+    }
+    assert customers == {"Sundial Analytics", "Ferrous Works", "Granite & Vale Legal", "Alder & Finch Advisory"}
+    assert customers <= held_names

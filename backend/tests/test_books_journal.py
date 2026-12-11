@@ -117,6 +117,14 @@ def test_percent_underscore_and_slash_mean_only_themselves(books):
     assert descriptions(books, q="a_b") == []
 
 
+def test_a_search_folds_case_in_other_languages_as_the_top_bar_does(books):
+    with db.writing() as conn:
+        bill(conn, 9, 100, date(2026, 5, 1), "ÉCOLE-1", supplier="Café Müller")
+    assert descriptions(books, q="école") == ["Bill ÉCOLE-1 from Café Müller"]
+    assert descriptions(books, q="CAFÉ") == ["Bill ÉCOLE-1 from Café Müller"]
+    assert descriptions(books, q="müller") == ["Bill ÉCOLE-1 from Café Müller"]
+
+
 def test_a_search_that_finds_nothing_gives_an_empty_page(books):
     assert entries(books, q="zzz") == {"total": 0, "entries": []}
 

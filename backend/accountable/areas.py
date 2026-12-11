@@ -13,6 +13,10 @@ from types import ModuleType
 from fastapi import Depends, FastAPI
 
 from accountable.auth.person import current_person
+from accountable.bills import labels as bills_labels
+from accountable.bills import router as bills
+from accountable.bills import schemas as bills_schemas
+from accountable.bills import tables as bills_tables
 from accountable.books import router as books
 from accountable.books import schemas as books_schemas
 from accountable.company import router as company
@@ -30,7 +34,7 @@ from accountable.quotes import router as quotes
 from accountable.quotes import schemas as quotes_schemas
 from accountable.quotes import tables as quotes_tables
 
-ROUTERS: tuple[ModuleType, ...] = (products, company, quotes, invoices, payments, pdf, books)
+ROUTERS: tuple[ModuleType, ...] = (products, company, quotes, invoices, payments, pdf, bills, books)
 
 # The messages for each books area's fields, by the word its routes start with after /api,
 # such as "products". The CRM and products both have a description, and only the CRM's is
@@ -40,6 +44,7 @@ AREA_MESSAGES: dict[str, Mapping[str, str]] = {
     "company": company_schemas.FIELD_MESSAGES,
     "quotes": quotes_schemas.FIELD_MESSAGES,
     "invoices": invoices_schemas.FIELD_MESSAGES,
+    "bills": bills_schemas.FIELD_MESSAGES,
     "books": books_schemas.FIELD_MESSAGES,
 }
 
@@ -48,11 +53,15 @@ AREA_MESSAGES: dict[str, Mapping[str, str]] = {
 NUMBERED: tuple[Numbered, ...] = (*quotes_tables.NUMBERED, *invoices_tables.NUMBERED)
 
 # What holds a record of another area, so no delete leaves it pointing at nothing (R97).
-HOLDS: tuple[Hold, ...] = (*quotes_tables.HOLDS, *invoices_tables.HOLDS)
+HOLDS: tuple[Hold, ...] = (*quotes_tables.HOLDS, *invoices_tables.HOLDS, *bills_tables.HOLDS)
 
 # What each area calls its records, by the kind of books entry they post, so the books name
 # them without reading the area's tables (R127). A payment has no name of its own.
-LABELS: dict[str, Labels] = {"invoice": invoices_labels.labels}
+LABELS: dict[str, Labels] = {
+    "invoice": invoices_labels.labels,
+    "bill": bills_labels.labels,
+    "bill_payment": bills_labels.labels,
+}
 
 
 def area_messages(path: str) -> Mapping[str, str] | None:

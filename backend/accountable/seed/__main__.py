@@ -1,5 +1,5 @@
-"""`npm run seed`: replaces every organization, contact, deal, activity, product, quote, invoice
-and payment, and the books, with the sample data, for everyone using that database, after a confirmation (R4).
+"""`npm run seed`: replaces every organization, contact, deal, activity, product, quote, invoice,
+payment and bill, and the books, with the sample data, for everyone using that database, after a confirmation (R4).
 
 On Supabase the confirmation is the project's ref, typed out, since it replaces the team's
 data. On a SQLite file it's `yes`. `--yes` skips the question, for the tests, and works
@@ -52,7 +52,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     print(
-        "This replaces every organization, contact, deal, activity, product, quote, invoice and payment, "
+        "This replaces every organization, contact, deal, activity, product, quote, invoice, payment and bill, "
         f"and the books, in {database_name(settings)} with the sample data, for everyone using it. "
         "People, their settings and the company settings are kept."
     )
@@ -69,7 +69,7 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"Done: {counts['organizations']} organizations, {counts['contacts']} contacts, {counts['deals']} deals, "
         f"{counts['activities']} activities, {counts['products']} products, {counts['quotes']} quotes, "
-        f"{counts['invoices']} invoices and {counts['payments']} payments."
+        f"{counts['invoices']} invoices, {counts['payments']} payments and {counts['bills']} bills."
     )
     return 0
 

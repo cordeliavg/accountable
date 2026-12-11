@@ -1,5 +1,5 @@
 """Empties the record tables and loads the sample data, in one transaction: the CRM's, then
-the price list's, the quotes' and the invoices', from the course (docs/specs/sample-data.md).
+the price list's, the quotes', the invoices' and the bills', from the course (docs/specs/sample-data.md).
 
 People and their settings are kept (R4, R51), and so are the company settings, which are the
 business's details, not sample records (R79). The books go with the records, and the opening
@@ -16,6 +16,8 @@ from sqlalchemy import func, select
 from sqlalchemy.engine import Connection
 
 from accountable import clock
+from accountable.bills import sample_data as sample_bills
+from accountable.bills.tables import bills
 from accountable.books import post as books_post
 from accountable.books.tables import journal_entries, journal_lines
 from accountable.company.tables import company_settings, number_counters
@@ -51,6 +53,7 @@ CLEARED = (
     payments,
     invoice_lines,
     invoices,
+    bills,
     quote_lines,
     quotes,
     number_counters,
@@ -77,6 +80,7 @@ def load_sample_data(conn: Connection, today: date | None = None, now: datetime 
     sample_products.fill(conn, today)
     sample_quotes.fill(conn, today)
     sample_invoices.fill(conn, today)
+    sample_bills.fill(conn, today)
     post_opening_balance_again(conn, now)
     return counts(conn)
 
@@ -320,5 +324,6 @@ def counts(conn: Connection) -> dict[str, int]:
         "quotes": n(quotes),
         "invoices": n(invoices),
         "payments": n(payments),
+        "bills": n(bills),
         "journal_entries": n(journal_entries),
     }

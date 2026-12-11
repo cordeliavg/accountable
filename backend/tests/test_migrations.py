@@ -262,3 +262,33 @@ def test_0005_can_be_undone(database_at_0004):
     columns = {c["name"] for c in inspect(database_at_0004).get_columns("company_settings")}
     assert not {"opening_balance_cents", "opening_balance_on"} & columns
     assert _organization_names(database_at_0004) == ["Old org"]
+
+
+@pytest.fixture
+def database_at_0005(tmp_path):
+    """A database at migration 0005, such as the team's before bills, with rows as code from then wrote them."""
+    engine = make_engine(sqlite_url(tmp_path / "at-0005.db"))
+    migrate_to(engine, "0005")
+    with engine.begin() as conn:
+        insert_old_rows(conn)
+    yield engine
+    engine.dispose()
+
+
+def test_0006_adds_the_bills_table_and_code_from_before_it_still_runs(database_at_0005):
+    assert upgrade(database_at_0005) is False
+    assert "bills" in inspect(database_at_0005).get_table_names()
+    unique = {i["name"] for i in inspect(database_at_0005).get_indexes("bills") if i["unique"]}
+    assert unique == {"ix_bills_supplier_number"}
+    with database_at_0005.begin() as conn:
+        insert_old_rows(conn, "Written by code from before 0006")
+        entries = conn.execute(text("SELECT count(*) FROM journal_entries")).scalar_one()
+    assert "Written by code from before 0006" in _organization_names(database_at_0005)
+    assert entries == 0  # nothing to post (R125)
+
+
+def test_0006_can_be_undone(database_at_0005):
+    upgrade(database_at_0005)
+    migrate_to(database_at_0005, "0005", direction="downgrade")
+    assert "bills" not in inspect(database_at_0005).get_table_names()
+    assert _organization_names(database_at_0005) == ["Old org"]

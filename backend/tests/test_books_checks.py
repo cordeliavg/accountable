@@ -1,10 +1,7 @@
-"""The checks on the books (J11, here R126), read from the rows with SQLAlchemy Core and never
-through the code that posts, so a mistake in the posting can't hide from them.
+"""The four checks on the books (J11), read from the rows with SQLAlchemy Core and never through the
+code that posts, so a mistake in the posting can't hide from them.
 
-Copied from the course, which wrote it once with four checks. Here it has three until `bills`
-brings the bills, their entries and the fourth, Payable against the unpaid bills, as the course
-wrote it, with its two tests. After that, no change edits it: one that needs another check adds
-it in a file of its own.
+Written once: no later change may edit this file. A later change that needs another check adds it in a file of its own.
 """
 
 from datetime import date, timedelta
@@ -39,6 +36,12 @@ lines = table(
 )
 invoices = table("invoices", column("id", Integer), column("status", Text), column("total_cents", BigInteger))
 payments = table("payments", column("invoice_id", Integer), column("amount_cents", BigInteger))
+bills = table(
+    "bills",
+    column("amount_cents", BigInteger),
+    column("tax_cents", BigInteger),
+    column("paid_on"),
+)
 
 
 def _sum(query, conn: Connection) -> int:
@@ -86,15 +89,21 @@ def receivable_is_what_issued_invoices_still_owe(conn: Connection) -> None:
     assert _balance(conn, "receivable", debit_side=True) == billed - paid
 
 
+def payable_is_what_unpaid_bills_total(conn: Connection) -> None:
+    owed = _sum(select(func.sum(bills.c.amount_cents + bills.c.tax_cents)).where(bills.c.paid_on.is_(None)), conn)
+    assert _balance(conn, "payable", debit_side=False) == owed
+
+
 CHECKS = [
     every_entry_balances,
     the_books_balance,
     receivable_is_what_issued_invoices_still_owe,
+    payable_is_what_unpaid_bills_total,
 ]
 
 
 def hold() -> None:
-    """Runs the checks on the database as it is now."""
+    """Runs the four checks on the database as it is now."""
     with db.reading() as conn:
         for check in CHECKS:
             check(conn)
@@ -105,8 +114,7 @@ def test_the_checks_hold_on_the_sample_data(database):
         fill_sample(conn)
     hold()
     with db.reading() as conn:
-        # This app's sample has 16 won deals and no bills, so fewer entries than the course's.
-        assert _sum(select(func.count()).select_from(entries), conn) > 30
+        assert _sum(select(func.count()).select_from(entries), conn) > 100
 
 
 STRAY_ENTRY = {"entry_date": TODAY, "kind": "bill", "source_id": 1, "event": "x", "link": "/", "created_at": NOW}
@@ -123,6 +131,12 @@ def test_the_first_three_checks_fail_when_their_rule_is_broken(database):
         for check in (every_entry_balances, the_books_balance, receivable_is_what_issued_invoices_still_owe):
             with pytest.raises(AssertionError):
                 check(conn)
+
+
+def test_the_payable_check_fails_for_an_unpaid_bill_with_no_entry(make):
+    make.bill()
+    with db.reading() as conn, pytest.raises(AssertionError):
+        payable_is_what_unpaid_bills_total(conn)
 
 
 # One scenario: every kind of change in J5 and J6, one after another, with the four checks after each.
@@ -163,6 +177,37 @@ def bill(supplier: int, **values) -> dict:
         "category": "software",
         **values,
     }
+
+
+def test_the_checks_hold_after_every_kind_of_bill_change(billing):
+    api, supplier = billing.api, billing.organization
+    unpaid = api.post("/api/bills", json=bill(supplier)).json()["id"]
+    hold()
+    paid = api.post("/api/bills", json=bill(supplier, bill_number="B-2", paid_on="2026-10-05")).json()["id"]
+    hold()
+    changes = [
+        (unpaid, {"amount_cents": 150000}),
+        (unpaid, {"tax_cents": 0}),
+        (unpaid, {"category": "travel"}),
+        (unpaid, {"bill_date": "2026-09-20", "due_date": "2026-10-20"}),
+        (unpaid, {"paid_on": "2026-10-10"}),
+        (unpaid, {"paid_on": None}),
+        (unpaid, {"paid_on": "2026-10-10"}),
+        (unpaid, {"amount_cents": 99900}),
+        (paid, {"paid_on": "2026-10-08"}),
+        (paid, {"tax_cents": 5}),
+        (paid, {"category": "office", "bill_date": "2026-10-02"}),
+        (paid, {"paid_on": None}),
+        (paid, {"paid_on": "2026-10-09"}),
+        (paid, {"notes": "Only a note", "bill_number": "B-2b", "due_date": "2026-11-15"}),
+    ]
+    for bill_id, change in changes:
+        assert api.patch(f"/api/bills/{bill_id}", json=change).status_code == 200, change
+        hold()
+    assert api.delete(f"/api/bills/{unpaid}").status_code == 204
+    hold()
+    assert api.delete(f"/api/bills/{paid}").status_code == 204
+    hold()
 
 
 def test_the_checks_hold_after_every_kind_of_opening_balance_change(billing):

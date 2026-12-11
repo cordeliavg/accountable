@@ -30,7 +30,7 @@ def test_a_new_database_is_created_and_filled_on_first_start(tmp_path):
     with start(path) as client:
         assert path.exists()
         assert client.get("/api/deals").json()["total"] == 52
-        assert client.get("/api/organizations").json()["total"] == 16
+        assert client.get("/api/organizations").json()["total"] == 22
 
 
 def test_an_existing_database_is_left_as_it_is(tmp_path):
@@ -38,9 +38,9 @@ def test_an_existing_database_is_left_as_it_is(tmp_path):
     with start(path) as client:
         org = client.post("/api/organizations", json={"name": "Mine"}).json()
         client.post(f"/api/organizations/{org['id']}/delete", json={"mode": "all"})
-        assert client.get("/api/organizations").json()["total"] == 16
+        assert client.get("/api/organizations").json()["total"] == 22
     with start(path) as client:
-        assert client.get("/api/organizations").json()["total"] == 16
+        assert client.get("/api/organizations").json()["total"] == 22
         assert client.get("/api/organizations", params={"q": "mine"}).json()["total"] == 0
 
 

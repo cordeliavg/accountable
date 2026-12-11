@@ -4,7 +4,7 @@ Part of the [Accountable spec](../spec.md). What the sample data holds, and the 
 
 One sample data file, in English (`backend/accountable/seed/sample_data.py`). Every company and person is made up, with no real brands. Its records have no person who added them, and show "Sample data" instead (R49). Putting it back keeps the people who use Accountable and their settings (R4).
 
-- **16 organizations**, across software, manufacturing, retail, healthcare, logistics, education, hospitality and professional services. One, "Casa Solana México", has an accent for the search.
+- **16 organizations**, and the six suppliers below, 22 in all, across software, manufacturing, retail, healthcare, logistics, education, hospitality and professional services. One, "Casa Solana México", has an accent for the search.
 - **45 contacts**: about half leads, a quarter qualified and a quarter customers. A few have no organization.
 - **52 deals**, with values from $2,000 to $250,000:
   - every stage represented;
