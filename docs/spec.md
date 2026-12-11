@@ -36,7 +36,7 @@ A search box in the top bar finds any organization, contact, deal or active prod
 
 Behind the invoices, payments and bills, Accountable keeps double-entry books: every event that moves money posts a balanced journal entry, never changed once posted, so the figures can be checked the way an accountant would ([books](specs/books.md)). From them come three reports: Profit and loss ([profit-and-loss](specs/profit-and-loss.md)), the Balance sheet ([balance-sheet](specs/balance-sheet.md)) and Aged balances ([aged-balances](specs/aged-balances.md)). Below the dashboard's own part, a Money section shows the cash flow, the cash month by month with a three-month forecast ([cash flow](specs/cash-flow.md)), what customers owe and what the business owes its suppliers ([Money section](specs/money.md)).
 
-The **Copilot**, a panel opened from the top bar on any page, answers questions about the CRM in plain language and makes everyday changes once the person confirms them. It looks everything up through Accountable's own API, as the signed-in person, and shows the records each answer is based on. It stays within the CRM and treats the text in the records as data, never as instructions. Its model comes from OpenRouter.
+The **Copilot**, a panel opened from the top bar on any page, answers questions about the CRM and the books in plain language and makes everyday changes to the CRM once the person confirms them; it only reads the books. It looks everything up through Accountable's own API, as the signed-in person, and shows the records each answer is based on. It stays within Accountable and treats the text in the records as data, never as instructions. Its model comes from OpenRouter.
 
 It works with these kinds of record:
 
@@ -97,7 +97,7 @@ Roles and permissions (everyone can do everything); a sign-up page, a password r
 | [Aged balances](specs/aged-balances.md) | Who owes the business money and whom it owes, by organization and how late, on any day up to today | R201–R220 |
 | [The Money section](specs/money.md) | The dashboard's Money section: what customers owe us and what the business owes its suppliers, beside the cash flow | R221–R229 |
 | [The books](specs/books.md) | The accounts, the journal entries invoices, payments and the opening balance post, the checks, reading the books, the Journal, the ledgers and the Accounting panels | R120–R132 |
-| [Copilot](specs/copilot.md) | The Copilot panel, its tools and evidence, changes confirmed on cards, what it refuses, untrusted text, the OpenRouter key and its warnings, and the stand-in for OpenRouter | R57–R66 |
+| [Copilot](specs/copilot.md) | The Copilot panel, its tools for the CRM and the books and its evidence, changes confirmed on cards, what it refuses, untrusted text, the OpenRouter key and its warnings, and the stand-in for OpenRouter | R57–R66 |
 | [Data model](specs/data-model.md) | The tables and columns, and the rules for storing data | |
 | [API](specs/api.md) | The endpoints, errors, the host check, where the rules live, and where the course's code meets this app | |
 | [Libraries](specs/libraries.md) | The libraries the frontend, backend and tests use | |

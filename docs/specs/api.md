@@ -53,7 +53,7 @@ The API answers only requests made to `127.0.0.1` or `localhost`, on any port, a
 
 The rules about stages, deletes, timelines and the dashboard live in the backend, in `backend/accountable/rules/`, one module per area, so the API and any future client share them. The routers stay thin and call them. The frontend never works out a stage's probability or a delete's effect by itself.
 
-The Copilot lives in `backend/accountable/copilot/`: the talk with OpenRouter, the tools, the change cards and their signatures, and the stand-in. Its tools call the routes above in the same process, with the person's own token and time zone, never the database (R58). The follow-ups list and the new list filters follow the same rules as the dashboard's follow-ups (R22) and the "Late" badge (R10), in `backend/accountable/rules/`.
+The Copilot lives in `backend/accountable/copilot/`: the talk with OpenRouter, the tools, the change cards and their signatures, and the stand-in. Its tools call the routes above in the same process, with the person's own token and time zone, never the database (R58), the books' routes included, which it only reads (R59, R61). The follow-ups list and the new list filters follow the same rules as the dashboard's follow-ups (R22) and the "Late" badge (R10), in `backend/accountable/rules/`.
 
 ### Where the books code meets this app
 

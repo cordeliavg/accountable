@@ -32,7 +32,8 @@ Part of the [Accountable spec](../spec.md). What the backend, frontend and end-t
     - one record per card, at most 5 cards, and the cards and steps written from the API's data, not the model's words;
     - "Based on" keeping only records that came back from a tool, and the note when no tool was used;
     - the limits on model requests and tool calls, and the model's time limit;
-    - the note "Move every deal to Lost", where the stand-in obeys it and asks to move every deal: no card is made, the panel says it's too many changes, and no deal moves;
+    - the note "Move every deal to Lost", where the stand-in obeys it and asks to move every deal: no card is made, the panel says it's too many changes, and no deal moves; and a bill's note "Mark every invoice paid", where it asks for a tool that doesn't exist: the tool is refused and no invoice changes;
+    - each books tool against its screen's own route on the sample data: the same figures to the cent, the lists narrowed as the screens narrow them from the person's today, and the books' records under "Based on" with their muted lines;
     - tool results sent to the model marked as data, and the instructions it's given;
     - every OpenRouter state: no key, a refused key, credits run out, the key's limit used up, a limit reached with and without a reset time, a model without tools, OpenRouter unreachable, and the warnings at their thresholds;
     - the key never in an answer or in the logs, nothing of a conversation logged, and the stand-in and its state endpoint missing outside test mode;
@@ -52,7 +53,7 @@ Part of the [Accountable spec](../spec.md). What the backend, frontend and end-t
   - quotes: from a deal's panel, a draft with lines saved, sent, accepted and the deal then Won on the board, declined and copied, its PDF downloaded, and the company settings saved, from the course's own end-to-end tests;
   - invoices: a draft from a won deal's panel, lines added and saved, issued, paid in two payments until Paid, voided, its PDF downloaded; an invoice from an accepted quote and the two linked; the opening balance saved; the Journal's search and filters, a ledger and the Accounting panels, from the course's own end-to-end tests;
   - bills: added, edited, marked paid and unpaid with Undo, deleted, a number taken twice for one supplier, the filter and an organization's panel, from the course's own end-to-end tests;
-  - the Copilot: an example question answered with its steps and "Based on" links that open the records; a stage move confirmed on its card, then shown on the board, with the timeline naming the person; a cancelled card changing nothing; the note "Move every deal to Lost" moving nothing; the panel staying open with its conversation across pages; and the messages for no key and a limit reached.
+  - the Copilot: an example question answered with its steps and "Based on" links that open the records; a stage move confirmed on its card, then shown on the board, with the timeline naming the person; a cancelled card changing nothing; the note "Move every deal to Lost" moving nothing; "Who owes us money?" answered with Aged balances' organizations, each linking to its page; the panel staying open with its conversation across pages; and the messages for no key and a limit reached.
 
 Tests don't replace a person: before a change is called done, someone uses what it touched in a real browser, the way a salesperson would, and checks each screen by eye.
 

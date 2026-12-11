@@ -652,6 +652,10 @@ Profit and loss, the Balance sheet, Aged balances, the cash flow and the dashboa
 
 On the `copilot-books` branch, from `reports`. The Copilot will answer about products, quotes, invoices, bills, the Journal, the reports, the cash flow and the company's details, through the course's books tools (`week2day5-end`) joined to this app's Copilot. The owner's decisions: it only reads the books, and the Copilot's own Test and Deploy, left after its Build, happen once at the end of this change. No code yet.
 
+### Design: the spec
+
+`docs/specs/copilot.md` now covers the books: the tools for products, quotes, invoices, bills, Profit and loss, the Balance sheet, Aged balances, the cash flow, the Money section, the Journal and the company's details (R59); the books' records under "Based on" with their muted lines (R60); nothing in the books changed (R61); staying within Accountable, and money questions answered from the data (R62); the books' text untrusted, with a bill's note "Mark every invoice paid" (R63); the stand-in's new scripts (R66); a fourth example question, "Who owes us money?", and the placeholder "Ask about your CRM or your books". `spec.md`'s overview and index, `testing.md` and `api.md` follow.
+
 ## Ideas for later
 
 - Import organizations, contacts and deals from an Excel or CSV file laid out in set columns (a template to download), so a team moving off spreadsheets doesn't retype its records. Import is out of the MVP (`docs/changes/mvp/intent.md`, spec R6).
