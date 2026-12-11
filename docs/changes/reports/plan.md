@@ -48,3 +48,17 @@ How [intent.md](intent.md) gets built, as `docs/specs/cash-flow.md` (R142–R163
 ## Build notes
 
 Where the build differs from the plan above, and why.
+
+**Found while building**
+
+- **The likely deals are worked out to the cent**, with this app's `money.expected_cents`, where the course rounded each to whole dollars; the course's test of a $1,010 deal at 5% expects $50.50 here, and R154 says so.
+- **Missing theme values, again caught by AGENTS.md's check:** the cash flow's paler forecast bars (`--color-sea-green-soft`, `-coral-soft`, `-marigold-soft`), Aged balances' oldest part (`--color-deep-raspberry`) and the charts' tooltip shadow (`--shadow-tooltip`) weren't defined here. They're tokens now, with the course's values, under `--chart-…` names where this app's `--sea-green-soft` already meant a background tint. `--shadow-tooltip` and `--shadow-popover` were already read since `invoices` (the chart tooltips, the draft's product list) and drew no shadow; the product list takes `--shadow-dialog`, as quotes' popovers do.
+- **The balance sheet's slider had no styles**: the course kept `.date-slider` in its own stylesheet, which no copied component carries. It's in `finance/components.css` now, its focus ring this app's.
+- **The copied pages' own padding** (Profit and loss, Balance sheet, Aged balances, the Money section) is taken off, as AGENTS.md asks.
+- **`tokens.test.ts`** took `border-spacing-y` for a color named `spacing-y`; it knows better now.
+- **This app's sample differs from the course's**, which R182, R200 and R219 now say: no revenue in the current month (its wins are drafts), nothing owed either way and a loss at the balance sheet's earliest stops, and at least one organization, not two, in each part of Aged balances. A loss has no segment in the bars, so on those days the bars aren't level (balance-sheet.md, Known limits).
+
+**Tests changed from the course's, and why**
+
+- Backend: the course's `test_money.py` is `test_invoices_money.py` here, since this app has its own `test_money.py`. The cash flow's deals are given in cents; read-only checks allow this app's plain `BEGIN`; read counts count only the books' reads. A new test checks the books' Cash against the cash flow's Cash today on the sample data (R157).
+- End to end: the three report specs on this app's helpers, its menu button, black dark panels and box-shadow focus ring; the revenue entries opened on the quarter; the sample assumptions above. `money.spec.ts` is new: the Money section's figures against the API, and Cash today against the books.

@@ -630,6 +630,15 @@ Bills from suppliers, copied from the course on the bridge, with their postings 
 - **Harness:** a test for the double-press or focus rule must be seen to fail without what it guards (AGENTS.md), seen in invoices and bills; three first sightings in "Seen once".
 - **Still to do:** the Supabase by-hand check before the merge, with the earlier branches'.
 
+## 2026-12-11: The reports and the Money section, the build (`docs/changes/reports/`)
+
+Profit and loss, the Balance sheet, Aged balances, the cash flow and the dashboard's Money section, copied from the course on the bridge; the plan's build notes list each difference.
+
+- **Backend:** `cash.py`, `crm_cash.py` (the likely deals, on this app's deals and expected revenue), `cashflow/`, `aging/`, `books/profit_and_loss.py` and the routes left out earlier, `invoices/routers/money.py` and the bills' `/dashboard`.
+- **Frontend:** the three report pages in the Accounting group (four links, `/accounting` opening Profit and loss), the Money section under the dashboard's own part, the cash flow's row and month dialog; the chart and shadow tokens the copied code needed; the balance sheet slider's styles.
+- **Tests:** backend 1,873; Vitest 1,440; end to end 153, with the course's three report specs and a new `money.spec.ts`, on this app's sample. The spec's sample promises (R182, R200, R219) now say what this app's sample has.
+- **Still to do:** Deploy (review, ui-check, screenshots, the harness round); the Supabase by-hand check before the merges.
+
 ## Ideas for later
 
 - Import organizations, contacts and deals from an Excel or CSV file laid out in set columns (a template to download), so a team moving off spreadsheets doesn't retype its records. Import is out of the MVP (`docs/changes/mvp/intent.md`, spec R6).

@@ -63,7 +63,7 @@ The Balance sheet page under Accounting shows what the business owns and what it
 - **R197** `GET /books/entries` takes `account` more than once, to keep the entries with a line in any of them, so Profit to date is one read, not seven (R127). The page adds no route. Every read keeps to R42's 200ms (R127), at the limits in R42.
 - **R198** On a day before any entry, every figure is `$0.00`, the bars are empty, the mark says the two sides are equal, and the chart's place says "Nothing in the books by this date." Nothing divides by zero.
 - **R199** A read that fails shows the usual "Couldn't load this." with Try again in the place of the bars and the columns, under the slider, and the slider keeps working. The page is never blank, and the console stays clear (R42).
-- **R200** On a fresh copy with the sample data, at every one of the 12 stops, every account's figure is above zero, Profit to date's included, so the bars and the columns are full at each stop, and the two sides are equal. So are they after every kind of change in R122 and R123, by R126.
+- **R200** On a fresh copy with the sample data, at every one of the 12 stops, Cash, Receivable, Payable, Tax payable and Owner's equity are zero or more, Cash and Owner's equity above zero, and the two sides are equal. This app's smaller sample can have nothing owed either way at the earliest stops, and Profit to date below zero there, since its first bills come before its first invoices. So are they after every kind of change in R122 and R123, by R126.
 
 ## Screens
 
@@ -109,3 +109,7 @@ Balance sheet
 ### Entries dialog
 
 A dialog titled "Cash up to Oct 31, 2026", on the raised surface, 560px wide, as the month dialog on the cash flow ([Month dialog](cash-flow.md#month-dialog)) is. Under the title, the figure in JetBrains Mono at the headline size, with "Balance on Oct 31, 2026" in muted ink beside it. Then the entries, each one row: the date in JetBrains Mono in muted ink, the event's words as a link in ink to its source's page, and under it, in muted ink, who made it, such as "Alex Rivera", left out when nobody is recorded. On the right, its effect on the figure in JetBrains Mono, with a minus sign when it takes it down. The list scrolls inside the dialog when it's long. Under it, "Showing 100 of 230" in muted ink and the Show more button, a secondary button, while there are more. Close and Escape close it.
+
+## Known limits
+
+- A figure below zero has no segment in the bars (R189), so on a day with a loss, Profit to date below zero, the right bar is taller than the left by the loss, though the columns and their totals are equal and the mark says so. This app's sample shows it at its earliest stops.
