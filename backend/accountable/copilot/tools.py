@@ -27,6 +27,22 @@ class BadArguments(Exception):
     """The model's arguments can't make an API call. The message goes back to the model."""
 
 
+# What reading an argument of the wrong kind raises, such as a date given as a number or a choice
+# given as a list. It goes back to the model as an error it can act on, never as a server error (R58).
+WRONG_KIND = (TypeError, ValueError, AttributeError)
+WRONG_KIND_ERROR = (
+    "An argument was of the wrong kind. Give dates as YYYY-MM-DD text, and each choice as one text value."
+)
+
+
+def subject_of(tool: Any, args: dict[str, Any]) -> str:
+    """What the tool looks up, for its step, or its name when the arguments can't be read."""
+    try:
+        return tool.subject(args)
+    except WRONG_KIND:
+        return tool.name
+
+
 @dataclass(frozen=True)
 class Outcome:
     label: str
@@ -50,11 +66,13 @@ class ReadTool:
         }
 
     async def run(self, api: httpx.AsyncClient, args: dict[str, Any]) -> Outcome:
-        subject = self.subject(args)
+        subject = subject_of(self, args)
         try:
             path, params = self.request(args)
         except BadArguments as error:
             return Outcome(f"Couldn't look up {subject}", {"error": str(error)}, ok=False)
+        except WRONG_KIND:
+            return Outcome(f"Couldn't look up {subject}", {"error": WRONG_KIND_ERROR}, ok=False)
         response = await api.get(path, params=params)
         if response.status_code >= 400:
             return Outcome(f"Couldn't look up {subject}", api_error(response), ok=False)

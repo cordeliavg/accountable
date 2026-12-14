@@ -27,3 +27,4 @@ Dates are stored relative to the day of seeding, so the data looks current whene
 ## Known limits
 
 - Times in the sample data are in UTC; the app shows them in the browser's time zone.
+- From about the 19th of a month, fewer than two sample invoices are not yet due: the CRM's last wins of the month before are past their 30 days, and this month's one win is the draft. So Issued, Part paid or both have no invoice, and the end-to-end test that expects every status in the Invoices filter fails until the next month begins. More recent wins in the CRM sample, or a new drafts rule, would fix it; both change the CRM sample's figures.

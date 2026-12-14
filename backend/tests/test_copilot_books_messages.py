@@ -65,6 +65,14 @@ def test_the_cash_in_the_coming_months_with_the_invoices_and_bills_behind_it(see
     assert [(r["kind"], r["id"]) for r in answer["based_on"]] == behind
 
 
+def test_the_cash_without_an_opening_balance_says_how_to_add_one(seeded_client):
+    cleared = seeded_client.patch("/api/company", json={"opening_balance_cents": None, "opening_balance_on": None})
+    assert cleared.status_code == 200, cleared.text
+    events = ask(seeded_client, "How much cash will we have in the next three months?")
+    assert steps_of(events) == ["Looked up the cash flow: no opening balance"]
+    assert "add the opening balance in Company settings" in answer_of(events)["text"]
+
+
 def test_issuing_an_invoice_is_declined_and_says_where(seeded_client):
     before = invoices_now(seeded_client)
     events = ask(seeded_client, "Issue the invoice for Route planning licence")

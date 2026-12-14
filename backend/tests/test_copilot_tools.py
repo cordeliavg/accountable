@@ -144,6 +144,14 @@ async def test_each_tool_uses_the_persons_time_zone(client, december, monkeypatc
     assert (await run(client, "list_deals", "America/Mexico_City", late=True)).content["total"] == 0
 
 
+async def test_arguments_of_the_wrong_kind_go_back_to_the_model(client, december):
+    """R58: a date given as a number, not text, is an error the model can act on."""
+    found = await run(client, "list_deals", close_from=20261201)
+    assert not found.ok
+    assert found.label.startswith("Couldn't look up")
+    assert found.content["error"]
+
+
 async def test_bad_arguments_come_back_as_the_error(client, december):
     bad_date = await run(client, "list_deals", close_from="soon")
     assert not bad_date.ok

@@ -674,6 +674,22 @@ On the `copilot-books` branch, from `reports`. The Copilot will answer about pro
 - Not seen by ui-check: "and N more" (no answer had over 8 links), which Vitest covers.
 - The Copilot's own success criteria (`docs/changes/copilot/intent.md`): 1 to 9 pass against the stand-in. Number 10, answering in Spanish, and this change's number 9, need a try with a real model, which is the owner's to do before the merge.
 
+### Deploy: review fixes
+
+The reviewer went over the whole Copilot (the `copilot` change, never reviewed before, and this one) against `main`. It found 3 Important items, all fixed, each with a test seen to fail without its fix:
+- **Asking had no ref guard.** Two presses of Send, Enter or an example question before React redrew sent two questions, and paid for two answers. `send()` now guards with a ref, and two Vitest tests press twice inside one `act()`.
+- **The Confirm double-press test used `dblClick`,** which passes with the guard taken out. It now presses twice inside one `act()`, and fails without the `saving` guard.
+- **The cash flow without an opening balance ended the answer with a server error.** `get_cash_flow` now gives the money in and out, and says no opening balance is set and where to add it (R151, R159).
+
+Also fixed, from its Minor items:
+- An argument of the wrong kind, such as a date given as a number or a choice given as a list, ended the whole answer. It now goes back to the model as a tool error (R58).
+- The app's notes after a card reached the model without the data mark, though they hold a record's name. Their text is marked as data now (R63).
+- Added to the spec's Known limits: a cancelled card's signed change stays valid on the server until it expires, a refused confirmation can't be retried, a tool result has no size limit of its own, and the invoice sample's limit from the 19th.
+
+Left for a real model, as the spec already says: whether some free models' tool calls carry extra fields that the next request's check refuses.
+
+`npm run check` passes: pytest 1,959 (97%), Vitest 1,447, end to end 156.
+
 ## Ideas for later
 
 - Import organizations, contacts and deals from an Excel or CSV file laid out in set columns (a template to download), so a team moving off spreadsheets doesn't retype its records. Import is out of the MVP (`docs/changes/mvp/intent.md`, spec R6).

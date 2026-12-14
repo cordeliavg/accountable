@@ -85,6 +85,8 @@ export function useConversation(onAnswered: () => void) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const history = useRef<CopilotMessage[]>([]);
   const controller = useRef<AbortController | null>(null);
+  /** True from a question's press until its answer ends, so a second press before React redraws is ignored. */
+  const asking = useRef(false);
   const saving = useRef(new Set<string>());
   const nextId = useRef(1);
   const pending = turns.some((t) => t.pending);
@@ -114,7 +116,8 @@ export function useConversation(onAnswered: () => void) {
 
   async function send(question: string) {
     const text = question.trim();
-    if (!text || pending) return;
+    if (!text || pending || asking.current) return;
+    asking.current = true;
     cancelWaiting();
     const id = nextId.current++;
     history.current = [...history.current, { role: "user", content: text }];
@@ -132,6 +135,7 @@ export function useConversation(onAnswered: () => void) {
       else update(id, (t) => ({ ...t, error: { code: "error", message: errorMessage(error) } }));
     } finally {
       if (controller.current === abort) controller.current = null;
+      asking.current = false;
       update(id, finished);
       onAnswered();
     }

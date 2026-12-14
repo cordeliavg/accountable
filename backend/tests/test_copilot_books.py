@@ -315,6 +315,37 @@ async def test_the_cash_flow_and_an_expected_month(seeded_client, fixed_clock):
     assert {"Overdue", "Unpaid"} <= {line.rsplit(" · ", 1)[1] for line in lines}
 
 
+async def test_the_cash_flow_without_an_opening_balance(seeded_client):
+    """R151, R157, R159: with no opening balance, money in and out still show, with no cash balance."""
+    cleared = seeded_client.patch("/api/company", json={"opening_balance_cents": None, "opening_balance_on": None})
+    assert cleared.status_code == 200, cleared.text
+    route = seeded_client.get("/api/cash-flow").json()
+    found = await run(seeded_client, "get_cash_flow")
+    assert found.ok, found.content
+    assert found.label == "Looked up the cash flow: no opening balance"
+    assert found.content["cash_today"] is None
+    assert "Company settings" in found.content["no_opening_balance"]
+    assert [m["money_in"] for m in found.content["months"]] == [dollars(m["in_cents"]) for m in route["months"]]
+    assert all("cash_at_end" not in m for m in found.content["months"])
+
+
+@pytest.mark.parametrize(
+    ("name", "args"),
+    [
+        ("list_bills", {"state": ["overdue"]}),
+        ("list_invoices", {"shows_as": {"is": "overdue"}}),
+        ("get_profit_and_loss", {"on": 20261130}),
+        ("list_journal_entries", {"from": 20261101}),
+    ],
+)
+async def test_arguments_of_the_wrong_kind_go_back_to_the_model(seeded_client, name, args):
+    """R58: a bad argument gives the model an error it can act on, never a server error."""
+    found = await run(seeded_client, name, **args)
+    assert not found.ok
+    assert found.label.startswith("Couldn't look up")
+    assert found.content["error"]
+
+
 async def test_the_money_section(seeded_client):
     owed = seeded_client.get("/api/invoices/money").json()
     we_owe = seeded_client.get("/api/bills/dashboard").json()

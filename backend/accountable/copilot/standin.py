@@ -278,6 +278,8 @@ def cash_ahead(asked: Asked, _match: re.Match) -> Reply:
     overview = next((c for name, c in asked.results if name == "get_cash_flow" and "cash_today" in c), None)
     if overview is None:
         return call("get_cash_flow")
+    if overview["cash_today"] is None:
+        return Reply(overview["no_opening_balance"])
     expected = next((c for name, c in asked.results if name == "get_cash_flow" and "month" in c), None)
     if expected is None:
         return call("get_cash_flow", month=asked.today.strftime("%Y-%m"))

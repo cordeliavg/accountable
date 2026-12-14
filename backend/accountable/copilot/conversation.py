@@ -85,9 +85,10 @@ def recent(history: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def for_model(message: dict[str, Any]) -> dict[str, Any]:
     """A message as OpenRouter takes it. The app's own notes, such as a confirmed card, go as
-    the person's, marked as the app's."""
+    the person's, marked as the app's, with their text marked as data, since a card's summary holds
+    a record's name, which anyone can type (R63)."""
     if message["role"] == "app":
-        return {"role": "user", "content": APP_NOTE + (message.get("content") or "")}
+        return {"role": "user", "content": APP_NOTE + tools.wrap("app_note", {"text": message.get("content") or ""})}
     return {key: value for key, value in message.items() if value is not None}
 
 
@@ -177,7 +178,7 @@ async def _call(turn: Turn, call: dict[str, Any]) -> AsyncIterator[dict]:
         yield {"type": "step", "id": step, "label": "Preparing a change", "state": "running"}
         label, content, ok = await _change(turn, name, args)
     elif name in READS:
-        running = f"Looking up {READS[name].subject(args or {})}"
+        running = f"Looking up {tools.subject_of(READS[name], args or {})}"
         yield {"type": "step", "id": step, "label": running, "state": "running"}
         label, content, ok = await _read(turn, name, args)
     else:
@@ -189,7 +190,11 @@ async def _call(turn: Turn, call: dict[str, Any]) -> AsyncIterator[dict]:
 async def _read(turn: Turn, name: str, args: dict[str, Any] | None) -> tuple[str, dict[str, Any], bool]:
     tool = READS[name]
     if args is None:
-        return f"Couldn't look up {tool.subject({})}", {"error": "The arguments weren't a JSON object."}, False
+        return (
+            f"Couldn't look up {tools.subject_of(tool, {})}",
+            {"error": "The arguments weren't a JSON object."},
+            False,
+        )
     outcome = await tool.run(turn.api, args)
     return outcome.label, outcome.content, outcome.ok
 

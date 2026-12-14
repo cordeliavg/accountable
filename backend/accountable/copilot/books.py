@@ -27,6 +27,8 @@ from accountable.copilot.tools import (
     PAGE,
     PAGE_SIZE,
     STRING,
+    WRONG_KIND,
+    WRONG_KIND_ERROR,
     BadArguments,
     Outcome,
     _object,
@@ -35,6 +37,7 @@ from accountable.copilot.tools import (
     named,
     page_of,
     record_id,
+    subject_of,
 )
 
 # The app's own choices, written as its screens write them. The tests check they agree with the areas that own them.
@@ -98,7 +101,7 @@ class BookTool:
         }
 
     async def run(self, api: httpx.AsyncClient, args: dict[str, Any]) -> Outcome:
-        subject = self.subject(args)
+        subject = subject_of(self, args)
         try:
             requests = self.request(args)
             answers = []
@@ -110,6 +113,8 @@ class BookTool:
             content, found = self.shape(answers, args)
         except BadArguments as error:
             return Outcome(f"Couldn't look up {subject}", {"error": str(error)}, ok=False)
+        except WRONG_KIND:
+            return Outcome(f"Couldn't look up {subject}", {"error": WRONG_KIND_ERROR}, ok=False)
         return Outcome(f"Looked up {subject}: {found}", content, ok=True)
 
 
@@ -606,25 +611,31 @@ def _expected_group(group: dict[str, Any], kind: str, shown: dict[int, str]) -> 
 
 
 def _month_row(month: dict[str, Any]) -> dict[str, Any]:
-    if month["kind"] == "past":
-        return {
-            "month": month_name(month["month"]),
-            "kind": "past",
-            "money_in": dollars(month["in_cents"]),
-            "money_out": dollars(month["out_cents"]),
-            "cash_at_end": dollars(month["balance_cents"]),
-        }
-    return {
+    """A month's figures. A month with no balance, before the opening balance's date or with no
+    opening balance at all, has no cash at its end (R151)."""
+    row = {
         "month": month_name(month["month"]),
         "kind": month["kind"],
         "money_in": dollars(month["in_cents"]),
         "money_out": dollars(month["out_cents"]),
-        "expected_in": dollars(month["expected_in_cents"]),
-        "expected_out": dollars(month["expected_out_cents"]),
-        "likely_from_deals": dollars(month["likely_cents"]),
-        "cash_at_end": dollars(month["balance_cents"]),
-        "cash_at_end_with_likely_deals": dollars(month["balance_with_deals_cents"]),
     }
+    if month["kind"] != "past":
+        row.update(
+            expected_in=dollars(month["expected_in_cents"]),
+            expected_out=dollars(month["expected_out_cents"]),
+            likely_from_deals=dollars(month["likely_cents"]),
+        )
+    if month["balance_cents"] is not None:
+        row["cash_at_end"] = dollars(month["balance_cents"])
+        if month["kind"] != "past":
+            row["cash_at_end_with_likely_deals"] = dollars(month["balance_with_deals_cents"])
+    return row
+
+
+NO_OPENING_BALANCE = (
+    "No opening balance is set in Company settings, so the cash flow has money in and out "
+    "but no cash balance. Someone can add the opening balance in Company settings."
+)
 
 
 def _cash_flow_shape(answers: Answers, args: dict[str, Any]) -> tuple[dict[str, Any], str]:
@@ -638,12 +649,16 @@ def _cash_flow_shape(answers: Answers, args: dict[str, Any]) -> tuple[dict[str, 
             "likely_from_open_deals": _expected_group(answer["likely_deals"], "deal", shown),
         }
         return content, f"{content['coming_in_from_invoices']['total']} coming in"
+    months = [_month_row(month) for month in answer["months"]]
+    if answer["opening"] is None:
+        content = {"cash_today": None, "no_opening_balance": NO_OPENING_BALANCE, "months": months}
+        return content, "no opening balance"
     content = {
         "cash_today": dollars(answer["cash_today"]),
         "cash_at_end_of_forecast": dollars(answer["forecast_end"]),
         "cash_at_end_of_forecast_with_likely_deals": dollars(answer["forecast_end_with_deals"]),
         "opening_balance": {"amount": dollars(answer["opening"]["balance_cents"]), "on": day(answer["opening"]["on"])},
-        "months": [_month_row(month) for month in answer["months"]],
+        "months": months,
     }
     return content, f"{content['cash_today']} today"
 

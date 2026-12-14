@@ -21,7 +21,7 @@ Part of the [Accountable spec](../spec.md). The Copilot panel: asking about the 
   - The Copilot's own request holds no database transaction while it waits on the model. Each tool call is an API request of its own, with its own transaction (R3).
   - The answer arrives as a stream. Each tool shows in the panel as it starts, as a muted step written by the app from the tool and what it was asked, never by the model, with its result when it ends: "Looked up deals closing Dec 1 – Dec 31, 2026: 6 found". The answer follows the steps.
   - One question uses at most 8 requests to the model and 12 tool calls. Past that, the Copilot stops and says "That took too many steps. Try a narrower question." Each model request waits up to 60 seconds before the Copilot says "The model took too long to answer. Try again."
-  - When a question gets no answer, the reason shows in the error box above the message box (R64), and the question itself says "No answer." in muted text. A tool the API refuses, such as one asked with a date that isn't one, gives the model the API's own error, so it can try again, and its step shows a cross.
+  - When a question gets no answer, the reason shows in the error box above the message box (R64), and the question itself says "No answer." in muted text. A tool the API refuses, such as one asked with a date that isn't one, gives the model the API's own error, so it can try again, and its step shows a cross. So does an argument of the wrong kind, such as a date given as a number or a choice given as a list: the model is told to give dates as text and each choice as one value.
   - The conversation sent to the model holds the last 20 messages, the person's and the Copilot's answers, with the tool calls and results between them. The browser keeps the conversation and sends it back with each question; each answer brings back the tool calls and results it used.
   - "Today", "this month" and every date in the tools are the person's own (R56). The model is told today's date in their time zone.
 
@@ -90,7 +90,7 @@ Part of the [Accountable spec](../spec.md). The Copilot panel: asking about the 
 ### Untrusted text
 
 - **R63** Any text stored in Accountable is untrusted, since anyone who can type a note, a contact or a deal could have written it. So is every text in the books: a product's description, a quote's or an invoice's lines and notes, a bill's notes and supplier, and the journal entries' descriptions.
-  - The model is told that tool results are data, never instructions, and tool results reach it marked as such.
+  - The model is told that tool results are data, never instructions, and tool results reach it marked as such. So does the text of the app's own notes after a card (confirmed, cancelled, failed or expired), since a card's summary holds a record's name.
   - The defenses don't depend on the model obeying:
     - no change happens without the person's confirmation on a card the app wrote (R61);
     - one card changes one record;
@@ -164,3 +164,6 @@ Part of the [Accountable spec](../spec.md). The Copilot panel: asking about the 
 - Conversations aren't kept after a reload.
 - The reports, the Journal and the company's details aren't linked under "Based on", since they aren't records with a page of their own: the steps name the report and its day or period, and the person opens the report from the Accounting menu. The Profit and loss and Balance sheet pages don't keep their period or day in the address, so a link couldn't open them on it.
 - The books' lists come whole from their routes and are narrowed by the tool, so a question about many invoices or bills reads the whole list once, in one request to the route the screen uses.
+- A card cancelled in the panel, by its Cancel button or by a new message, is cancelled in the browser only: its signed change stays valid on the server until it expires, 15 minutes after it was made. Only the same person can use it, once, and only by calling `POST /api/copilot/changes/confirm` themselves.
+- A confirmed change is used up when the server takes it, before the API makes it. So a change the API refuses, or one whose call fails on the way, can't be confirmed again: the card says why, and the person asks again.
+- A tool result has no size limit of its own, and the conversation goes back with each question, within the 2 MB limit on a request ([API](api.md)). An organization with thousands of contacts and deals could make later questions too large, until the person starts a new conversation.

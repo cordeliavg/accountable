@@ -1,5 +1,5 @@
 /** R61: a change card shows the change, waits for Confirm, and settles once with the server's result. */
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { answer, card, copilotApi, liveStream, renderCopilot, streamOf } from "../test/copilot";
@@ -41,7 +41,9 @@ describe("a change card (R61)", () => {
     expect(within(shown).getByRole("button", { name: "Confirm" })).toBeEnabled();
   });
 
-  it("confirms with one request, even on a double click, then says Done and refreshes the data on screen", async () => {
+  // Both presses land inside one act(), before React redraws the button as disabled, so only the
+  // conversation's own ref can stop the second (AGENTS.md). A double click a tick apart wouldn't show it.
+  it("confirms with one request however quickly it's pressed, then says Done and refreshes the data on screen", async () => {
     let finish: Deferred["resolve"] = () => {};
     const { confirmed } = copilotApi({
       onAsk: oneCard(),
@@ -51,7 +53,11 @@ describe("a change card (R61)", () => {
     const refresh = vi.spyOn(queryClient, "invalidateQueries");
     renderCopilot(queryClient);
     await askForCards("Move deal: Atlas renewal");
-    await userEvent.dblClick(within(cardFor()).getByRole("button", { name: "Confirm" }));
+    const confirm = within(cardFor()).getByRole("button", { name: "Confirm" });
+    act(() => {
+      confirm.click();
+      confirm.click();
+    });
     expect(within(cardFor()).getByRole("button", { name: "Saving…" })).toBeDisabled();
     expect(within(cardFor()).getByRole("button", { name: "Cancel" })).toBeDisabled();
     refresh.mockClear();

@@ -1,5 +1,5 @@
 /** R57, R58: opening and closing the panel, asking, Stop, a new conversation, and steps as they stream. */
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { answer, copilotApi, liveStream, renderCopilot, streamOf } from "../test/copilot";
@@ -69,6 +69,39 @@ describe("the Copilot panel (R57)", () => {
     expect(await screen.findByText("6 open deals close this month.")).toBeVisible();
     expect(asked[0].messages).toEqual([{ role: "user", content: "Which deals close this month?" }]);
     expect(screen.queryByText(/Ask about your CRM and your books/)).not.toBeInTheDocument();
+  });
+
+  // Both presses land inside one act(), before React redraws, so only the conversation's own ref can
+  // stop the second (AGENTS.md). A double click a tick apart wouldn't show it.
+  it("asks once however quickly an example is pressed", async () => {
+    const { asked } = copilotApi({ onAsk: () => liveStream() });
+    renderCopilot();
+    await openPanel();
+    const example = screen.getByRole("button", { name: "Who owes us money?" });
+    act(() => {
+      example.click();
+      example.click();
+    });
+    await waitFor(() => expect(asked).toHaveLength(1));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(asked).toHaveLength(1);
+    expect(within(panel()).getAllByText("Who owes us money?")).toHaveLength(1);
+  });
+
+  it("asks once however quickly Send is pressed", async () => {
+    const { asked } = copilotApi({ onAsk: () => liveStream() });
+    renderCopilot();
+    await openPanel();
+    await userEvent.type(messageBox(), "Which invoices are overdue?");
+    const send = within(panel()).getByRole("button", { name: "Send" });
+    act(() => {
+      send.click();
+      send.click();
+    });
+    await waitFor(() => expect(asked).toHaveLength(1));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(asked).toHaveLength(1);
+    expect(within(panel()).getAllByText("Which invoices are overdue?")).toHaveLength(1);
   });
 
   it("sends with Enter, and Shift+Enter starts a new line", async () => {
