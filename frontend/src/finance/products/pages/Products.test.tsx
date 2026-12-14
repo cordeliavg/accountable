@@ -4,7 +4,7 @@ import { MemoryRouter, useLocation } from "react-router";
 import { Toaster, toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
 
-import { holdSaves, mockApi, queryDefaults, SignedIn, user, type Call } from "../../../test/finance";
+import { holdSaves, mockApi, queryDefaults, SignedIn, user, type Call, pressTwice } from "../../../test/finance";
 import { ANA, fakeAuth, SAM, sessionFor } from "../../../test/fakeAuth";
 import { Providers } from "../../../test/utils";
 import type { ProductRow } from "../queries";
@@ -164,7 +164,7 @@ describe("archiving from the table", () => {
     const calls = await showProducts();
     const archive = await screen.findByRole("button", { name: "Archive Training day" });
     const release = holdSaves();
-    await user().dblClick(archive);
+    pressTwice(archive);
     release();
 
     expect(await screen.findByText("Product archived.")).toBeTruthy();

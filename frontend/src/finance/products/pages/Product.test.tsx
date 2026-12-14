@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { Toaster } from "sonner";
 import { describe, expect, it } from "vitest";
 
-import { holdSaves, mockApi, queryDefaults, user, type Call } from "../../../test/finance";
+import { holdSaves, mockApi, queryDefaults, user, type Call, pressTwice } from "../../../test/finance";
 import type { ProductDetail } from "../queries";
 import { Product } from "./Product";
 
@@ -167,7 +167,8 @@ describe("archiving from a product's page", () => {
   it("stays on the page, once however quickly Archive is pressed", async () => {
     const { calls } = await showProduct();
     const release = holdSaves();
-    await user().dblClick(screen.getByRole("button", { name: "Archive" }));
+    const archive = screen.getByRole("button", { name: "Archive" });
+    pressTwice(archive);
     release();
 
     expect(await screen.findByText("Product archived.")).toBeTruthy();

@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
 
-import { holdSaves, mockApi, renderApp, user, type Call } from "../../test/finance";
+import { holdSaves, mockApi, renderApp, user, type Call, pressTwice } from "../../test/finance";
 import { ProductForm } from "./ProductForm";
 import type { ProductDetail } from "./queries";
 
@@ -223,7 +223,7 @@ describe("saving", () => {
     const { calls, onClose } = await openAdd();
     await fill("Seat", "10");
     const release = holdSaves();
-    await user().dblClick(screen.getByRole("button", { name: "Save product" }));
+    pressTwice(screen.getByRole("button", { name: "Save product" }));
     release();
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());

@@ -24,4 +24,19 @@ export default tseslint.config(
       complexity: ["error", 15],
     },
   },
+  {
+    // A double click's two clicks are a tick apart, so a double-press test written with it passes
+    // with the button's ref guard taken out (AGENTS.md, Testing). Seen in bills, products, invoices
+    // and the Copilot.
+    files: ["frontend/**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "CallExpression[callee.property.name='dblClick']",
+          message: "To test a double press, use pressTwice (test/finance.tsx): two presses inside one act().",
+        },
+      ],
+    },
+  },
 );

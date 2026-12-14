@@ -7,7 +7,7 @@
  * - signing in and out goes through this app's SessionProvider, with the fake sign-in client.
  */
 import { QueryClient, QueryClientProvider, type DefaultOptions } from "@tanstack/react-query";
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
@@ -78,6 +78,20 @@ export function renderApp(ui: ReactNode) {
     </QueryClientProvider>,
   );
   return { ...view, client };
+}
+
+/**
+ * Presses a button twice inside one act(), before React can redraw it as disabled, so only the
+ * button's own ref guard can stop the second press (AGENTS.md). A double click is a tick apart
+ * and passes without the guard.
+ */
+export function pressTwice(button: HTMLElement) {
+  act(() => {
+    // A real press focuses the button first.
+    button.focus();
+    button.click();
+    button.click();
+  });
 }
 
 export function user() {

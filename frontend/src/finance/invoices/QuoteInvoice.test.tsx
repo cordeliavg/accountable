@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { Toaster } from "sonner";
 import { describe, expect, it } from "vitest";
 
-import { type Call, holdSaves, mockApi, queryDefaults, user } from "../../test/finance";
+import { type Call, holdSaves, mockApi, queryDefaults, user, pressTwice } from "../../test/finance";
 import { QuoteInvoiceButton, QuoteInvoiceLine } from "./QuoteInvoice";
 import type { InvoiceRow } from "./queries";
 
@@ -104,7 +104,9 @@ describe("Create invoice", () => {
     const release = holdSaves();
     show();
     const button = (await createButton()) as HTMLButtonElement;
-    await user().dblClick(button);
+    // Enabled once the quote's invoice, none yet, has been read.
+    await waitFor(() => expect(button.disabled).toBe(false));
+    pressTwice(button);
     await waitFor(() => expect(button.disabled).toBe(true));
     release();
     await waitFor(() => expect(screen.getByTestId("address").textContent).toBe("/invoices/43"));

@@ -690,6 +690,12 @@ Left for a real model, as the spec already says: whether some free models' tool 
 
 `npm run check` passes: pytest 1,959 (97%), Vitest 1,447, end to end 156.
 
+### Deploy: harness improved (`docs/IMPROVE.md`)
+
+- **ESLint refuses `dblClick` in a test.** A double-press test written with it passes with the guard taken out, and the mistake came back after AGENTS.md named it in bills: in the Copilot's Confirm, and in four tests from products and invoices. A shared `pressTwice` (`test/finance.tsx`) presses twice inside one `act()`, focusing the button first as a real press does. The four tests use it now, and each was seen to fail without its guard. QuoteInvoice's test now waits until its button can be pressed, which `dblClick`'s delay had hidden.
+- **AGENTS.md:** a field a route or a table allows to be empty is handled and tested empty (twice: the cash flow's deal with no close date in `reports`, the Copilot's opening balance here). The double-press rule names `pressTwice`, the lint and the Copilot.
+- **IMPROVE.md:** "Seen once" gains the day-dependent sample, the muted lines from a route without their fields, the wrong-kind arguments, the app's notes without the data mark, and an ignore comment caught before the commit. The `reports` item it now covers is gone. Step 1 says to search the whole tree for a mistake's mark, and not to call a failure flaky before finding what changed, the date included.
+
 ## Ideas for later
 
 - Import organizations, contacts and deals from an Excel or CSV file laid out in set columns (a template to download), so a team moving off spreadsheets doesn't retype its records. Import is out of the MVP (`docs/changes/mvp/intent.md`, spec R6).
