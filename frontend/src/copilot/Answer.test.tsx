@@ -64,6 +64,34 @@ describe("an answer (R60, R62)", () => {
     expect(items[2]).toHaveTextContent("Organization · Logistics");
   });
 
+  it("links the books' records to their pages, each with its kind and line, and no stage dot", () => {
+    show({
+      text: "x",
+      based_on: [
+        { kind: "invoice", id: 7, name: "INV-0007", line: "Atlas Freight · Overdue", stage: null },
+        { kind: "bill", id: 3, name: "Bill NS-10471", line: "Northstar Supply · Unpaid", stage: null },
+        { kind: "quote", id: 5, name: "Q-0005", line: "Atlas Freight · Expired", stage: null },
+        { kind: "product", id: 9, name: "Onboarding workshop", line: "$1,200.00", stage: null },
+      ],
+    });
+    const list = screen.getByText("Based on").nextElementSibling as HTMLElement;
+    const links = within(list).getAllByRole("link");
+    expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
+      ["INV-0007", "/invoices/7"],
+      ["Bill NS-10471", "/bills/3"],
+      ["Q-0005", "/quotes/5"],
+      ["Onboarding workshop", "/products/9"],
+    ]);
+    const items = within(list).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual([
+      "INV-0007 Invoice · Atlas Freight · Overdue",
+      "Bill NS-10471 Bill · Northstar Supply · Unpaid",
+      "Q-0005 Quote · Atlas Freight · Expired",
+      "Onboarding workshop Product · $1,200.00",
+    ]);
+    for (const item of items) expect(item.querySelector(".dot")).toBeNull();
+  });
+
   it('shows 10 records, then "and 4 more", which expands in place', async () => {
     show({ text: "x", based_on: Array.from({ length: 14 }, (_, i) => deal(i + 1)) });
     expect(screen.getAllByRole("link")).toHaveLength(10);

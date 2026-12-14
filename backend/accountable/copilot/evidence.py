@@ -1,8 +1,10 @@
 """What an answer is based on (R60).
 
-The model marks each record it names as [[deal:12]]. Only records that came back from a tool
-in this conversation are kept, each with its kind, its name and a muted line like the search
-results' (R52); a mark naming any other record is dropped. Every mark is taken out of the text.
+The model marks each record it names as [[deal:12]] or [[invoice:7]]. Only records that came
+back from a tool in this conversation are kept, each with its kind, its name and a muted line
+like the search results' (R52); a mark naming any other record is dropped. Every mark is taken
+out of the text. The books' records with a page of their own are kinds too: a product, a quote,
+an invoice and a bill.
 """
 
 import json
@@ -11,7 +13,9 @@ from typing import Any
 
 from accountable.rules.stages import STAGES
 
-MARK = re.compile(r"\s?\[\[\s*(organization|contact|deal)\s*:\s*(\d+)\s*\]\]")
+KINDS = "organization|contact|deal|product|quote|invoice|bill"
+MARK = re.compile(rf"\s?\[\[\s*({KINDS})\s*:\s*(\d+)\s*\]\]")
+REF = re.compile(rf"({KINDS}):\d+")
 DATA = re.compile(r"<accountable-data[^>]*>\n(.*)\n</accountable-data>", re.DOTALL)
 STAGE_KEYS = {stage.name: stage.key for stage in STAGES}
 
@@ -28,14 +32,29 @@ def _rows(value: Any):
             yield from _rows(inner)
 
 
+def _name(value: Any) -> str | None:
+    """A name given as text, or as a record with its ref."""
+    return value.get("name") if isinstance(value, dict) else value
+
+
+def _line(kind: str, row: dict[str, Any]) -> str | None:
+    """The muted line beside the record's name, like the search results' (R52)."""
+    if kind == "organization":
+        return row.get("industry")
+    if kind == "deal":
+        return " · ".join(part for part in (_name(row.get("organization")), row.get("stage")) if part)
+    if kind == "product":
+        return row.get("unit_price")
+    if kind in ("quote", "invoice"):
+        return " · ".join(part for part in (_name(row.get("organization")), row.get("shows_as")) if part)
+    if kind == "bill":
+        return " · ".join(part for part in (_name(row.get("supplier")), row.get("shows_as")) if part)
+    return _name(row.get("organization"))
+
+
 def _record(row: dict[str, Any]) -> dict[str, Any]:
     kind, _, record_id = row["ref"].partition(":")
-    if kind == "organization":
-        line = row.get("industry")
-    elif kind == "deal":
-        line = " · ".join(part for part in (row.get("organization"), row.get("stage")) if part)
-    else:
-        line = row.get("organization")
+    line = _line(kind, row)
     return {
         "kind": kind,
         "id": int(record_id),
@@ -57,7 +76,7 @@ def looked_up(messages: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
         except ValueError:
             continue
         for row in _rows(result):
-            if not re.fullmatch(r"(organization|contact|deal):\d+", row["ref"]):
+            if not REF.fullmatch(row["ref"]):
                 continue
             record = _record(row)
             known = found.get(row["ref"])

@@ -12,7 +12,7 @@ value. It's added after the deal was won, issued that day, so INV-0001 is the ol
 - two invoices in each of the four overdue groups of How late are left for different organizations, some
   part paid, so the aged balances have customers in every part;
 - about 2 not yet due are part paid, last month's first, and the latest 2 are left issued with nothing
-  paid, so even with eight overdue, most invoices are paid;
+  paid, or one of each when only two are not yet due, so even with eight overdue, most invoices are paid;
 - the oldest is paid on its issue date, and one invoice is paid late, today, so each of the 12
   months has a payment: the latest win of each month is always paid, and its payment lands next month;
 - every other one, the rest not yet due included, is paid, in one or two payments.
@@ -41,7 +41,7 @@ OVERDUE = [(10, 0), (22, 30), (45, 40), (55, 0), (75, 0), (85, 50), (120, 25), (
 VOIDED_DAYS_AGO = 120
 PART_PAID_NOT_DUE = 2
 KEPT_ISSUED = 2
-"""At least this many are issued and not yet due, with nothing paid."""
+"""This many are issued and not yet due, with nothing paid, or one when only two are not yet due."""
 DRAFTS = (2, 3)
 """At least 2 drafts, and at most 3, from this month's wins of the last few days."""
 METHODS = ["bank_transfer", "card", "check"]
@@ -176,7 +176,9 @@ class _Plan:
         self._overdue()
         # Last month's first, then this month's, leaving some issued with nothing paid.
         not_due = [plan for plan in self._issued() if self._due(plan) >= self.today]
-        part_paid = max(min(PART_PAID_NOT_DUE, len(not_due) - KEPT_ISSUED), 0)
+        # With only two or three not yet due, the oldest is still part paid, so Part paid
+        # always has one (this app's CRM has fewer recent wins than the course's).
+        part_paid = min(PART_PAID_NOT_DUE, max(len(not_due) - KEPT_ISSUED, len(not_due) // 2))
         for number, plan in enumerate(not_due[:part_paid]):
             self._part_paid(plan, 30 + number * 5, 5 + number)
         # The ones between are paid early, leaving the latest issued.

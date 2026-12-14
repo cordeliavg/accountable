@@ -24,7 +24,7 @@ describe("the Copilot panel (R57)", () => {
     expect(copilotButton()).toHaveAttribute("aria-pressed", "true");
     expect(copilotButton()).toHaveAttribute("aria-controls", "copilot-panel");
     expect(messageBox()).toHaveFocus();
-    expect(messageBox()).toHaveAttribute("placeholder", "Ask about your CRM");
+    expect(messageBox()).toHaveAttribute("placeholder", "Ask about your CRM or your books");
     expect(await screen.findByText("Model: openrouter/free")).toBeInTheDocument();
   });
 
@@ -57,17 +57,18 @@ describe("the Copilot panel (R57)", () => {
     const { asked } = copilotApi({ onAsk: () => streamOf(answer("6 open deals close this month.")) });
     renderCopilot();
     await openPanel();
-    expect(screen.getByText("Ask about your organizations, contacts and deals, or ask for a change.")).toBeVisible();
+    expect(screen.getByText("Ask about your CRM and your books, or ask for a change to the CRM.")).toBeVisible();
     const examples = [
       "Which deals close this month?",
       "Which follow-ups are overdue?",
       "Which open deals haven't moved in 30 days?",
+      "Who owes us money?",
     ];
     for (const example of examples) expect(screen.getByRole("button", { name: example })).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Which deals close this month?" }));
     expect(await screen.findByText("6 open deals close this month.")).toBeVisible();
     expect(asked[0].messages).toEqual([{ role: "user", content: "Which deals close this month?" }]);
-    expect(screen.queryByText(/Ask about your organizations/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Ask about your CRM and your books/)).not.toBeInTheDocument();
   });
 
   it("sends with Enter, and Shift+Enter starts a new line", async () => {

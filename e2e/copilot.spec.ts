@@ -52,6 +52,37 @@ test("an example question is answered with its steps, and Based on links that op
   await expect(panel(page)).toBeVisible();
 });
 
+test("Who owes us money? reads Aged balances, and Based on opens each customer", async ({ page }) => {
+  await page.goto("/");
+  await openPanel(page);
+  await panel(page).getByRole("button", { name: "Who owes us money?" }).click();
+  await expect(
+    panel(page).getByText(/^Looked up aged balances for customers for today: \d+ organizations$/),
+  ).toBeVisible();
+  await expect(panel(page).getByText(/^Customers owe us \$[\d,]+\.\d{2} in all:/)).toBeVisible();
+  const based = panel(page).locator(".copilot-based-on");
+  await expect(based.getByRole("listitem").first()).toContainText("Organization");
+  const links = based.getByRole("link");
+  expect(await links.count()).toBeGreaterThan(0);
+  const name = await links.first().innerText();
+  await links.first().click();
+  await expect(page).toHaveURL(/\/organizations\/\d+$/);
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+});
+
+test("an overdue invoice in Based on opens the invoice's page", async ({ page }) => {
+  await page.goto("/");
+  await openPanel(page);
+  await ask(page, "Which invoices are overdue?");
+  const based = panel(page).locator(".copilot-based-on");
+  await expect(based.getByRole("listitem").first()).toContainText(/Invoice · .+ · Overdue/);
+  const link = based.getByRole("link").first();
+  const name = await link.innerText();
+  await link.click();
+  await expect(page).toHaveURL(/\/invoices\/\d+$/);
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+});
+
 test("a stage move waits for Confirm, then shows on the board and in the timeline as Ana's", async ({ page }) => {
   await page.goto("/pipeline");
   await expect(inColumn(page, "New", "Fleet tracking pilot")).toBeVisible();

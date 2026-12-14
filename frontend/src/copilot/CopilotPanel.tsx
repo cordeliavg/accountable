@@ -26,6 +26,7 @@ export const EXAMPLES = [
   "Which deals close this month?",
   "Which follow-ups are overdue?",
   "Which open deals haven't moved in 30 days?",
+  "Who owes us money?",
 ];
 /** The gap between the top bar and the panel. */
 const GAP = 12;
@@ -33,7 +34,7 @@ const GAP = 12;
 function Empty({ onAsk, disabled }: { onAsk: (question: string) => void; disabled: boolean }) {
   return (
     <div className="copilot-empty">
-      <p>Ask about your organizations, contacts and deals, or ask for a change.</p>
+      <p>Ask about your CRM and your books, or ask for a change to the CRM.</p>
       <ul>
         {EXAMPLES.map((example) => (
           <li key={example}>
@@ -169,7 +170,7 @@ export function CopilotPanel() {
             ref={box}
             rows={1}
             maxLength={MESSAGE_LIMIT}
-            placeholder="Ask about your CRM"
+            placeholder="Ask about your CRM or your books"
             value={draft}
             disabled={noKey}
             onChange={(event) => setDraft(event.target.value)}

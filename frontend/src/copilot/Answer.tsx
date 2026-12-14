@@ -9,7 +9,15 @@ import type { AnswerView } from "./useConversation";
 import { RecordLink } from "./RecordLink";
 
 const SHOWN = 10;
-const KINDS: Record<CopilotRecord["kind"], string> = { organization: "Organization", contact: "Contact", deal: "Deal" };
+const KINDS: Record<CopilotRecord["kind"], string> = {
+  organization: "Organization",
+  contact: "Contact",
+  deal: "Deal",
+  product: "Product",
+  quote: "Quote",
+  invoice: "Invoice",
+  bill: "Bill",
+};
 
 function BasedOn({ records }: { records: CopilotRecord[] }) {
   const [all, setAll] = useState(false);

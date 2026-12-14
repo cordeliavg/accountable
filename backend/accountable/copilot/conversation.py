@@ -20,7 +20,7 @@ from typing import Any
 
 import httpx
 
-from accountable.copilot import changes, evidence, prompt, tools
+from accountable.copilot import books, changes, evidence, prompt, tools
 from accountable.copilot.changes import Card, Signer
 from accountable.copilot.openrouter import OpenRouter
 from accountable.copilot.problems import OpenRouterFailed, Problem
@@ -33,7 +33,9 @@ MAX_TOOL_CALLS = 12
 MAX_CARDS = 5
 HISTORY_MESSAGES = 20
 APP_NOTE = "Note from the Accountable app, not typed by the person: "
-SCHEMAS = [tool.schema() for tool in tools.READ_TOOLS] + [tool.schema() for tool in changes.CHANGE_TOOLS]
+# The read tools, the CRM's and the books' (R59), then the changes, none of them to the books (R61).
+READS: dict[str, tools.ReadTool | books.BookTool] = {**tools.BY_NAME, **books.BY_NAME}
+SCHEMAS = [tool.schema() for tool in READS.values()] + [tool.schema() for tool in changes.CHANGE_TOOLS]
 
 
 class Stop(Exception):
@@ -174,8 +176,8 @@ async def _call(turn: Turn, call: dict[str, Any]) -> AsyncIterator[dict]:
             raise Stop(Problem("too_many_changes"))
         yield {"type": "step", "id": step, "label": "Preparing a change", "state": "running"}
         label, content, ok = await _change(turn, name, args)
-    elif name in tools.BY_NAME:
-        running = f"Looking up {tools.BY_NAME[name].subject(args or {})}"
+    elif name in READS:
+        running = f"Looking up {READS[name].subject(args or {})}"
         yield {"type": "step", "id": step, "label": running, "state": "running"}
         label, content, ok = await _read(turn, name, args)
     else:
@@ -185,7 +187,7 @@ async def _call(turn: Turn, call: dict[str, Any]) -> AsyncIterator[dict]:
 
 
 async def _read(turn: Turn, name: str, args: dict[str, Any] | None) -> tuple[str, dict[str, Any], bool]:
-    tool = tools.BY_NAME[name]
+    tool = READS[name]
     if args is None:
         return f"Couldn't look up {tool.subject({})}", {"error": "The arguments weren't a JSON object."}, False
     outcome = await tool.run(turn.api, args)

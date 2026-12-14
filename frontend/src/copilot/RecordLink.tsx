@@ -5,6 +5,10 @@ const PATHS: Record<CopilotRecord["kind"], string> = {
   organization: "/organizations",
   contact: "/contacts",
   deal: "/deals",
+  product: "/products",
+  quote: "/quotes",
+  invoice: "/invoices",
+  bill: "/bills",
 };
 
 /** A link to a record's page in Accountable: the only links the panel shows (R60, R63). */

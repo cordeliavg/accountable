@@ -230,7 +230,7 @@ export interface CopilotStatus {
 
 /** A record an answer is based on, linked to its page (R60). */
 export interface CopilotRecord {
-  kind: "organization" | "contact" | "deal";
+  kind: "organization" | "contact" | "deal" | "product" | "quote" | "invoice" | "bill";
   id: number;
   name: string;
   line: string | null;

@@ -498,3 +498,20 @@ def test_the_four_customers_that_send_bills_were_already_held_by_their_invoices(
     }
     assert customers == {"Sundial Analytics", "Ferrous Works", "Granite & Vale Legal", "Alder & Finch Advisory"}
     assert customers <= held_names
+
+
+# Days 1 to 18 of a month after a 31-day one and of one after a 30-day one. Later, fewer than two
+# of last month's wins are under 30 days old, and this month's one win is the draft, so Issued
+# and Part paid can't both have one: see docs/specs/sample-data.md.
+EVERY_STATUS_DAYS = [date(2026, 11, day) for day in range(1, 19)] + [date(2026, 12, day) for day in range(1, 19)]
+
+
+@pytest.mark.parametrize("today", EVERY_STATUS_DAYS, ids=str)
+def test_the_sample_invoices_show_every_status(client, fixed_clock, today):
+    """R114's filter has something under each status whatever day the sample is loaded on."""
+    from datetime import datetime
+
+    fixed_clock.today, fixed_clock.now = today, datetime.combine(today, datetime.min.time()) + timedelta(hours=15)
+    assert client.post("/api/test/reset").status_code == 200
+    shown = Counter(row["shows_as"] for row in client.get("/api/invoices").json())
+    assert set(shown) == {"draft", "issued", "part_paid", "overdue", "paid", "void"}, shown
