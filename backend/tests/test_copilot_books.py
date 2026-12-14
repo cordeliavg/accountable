@@ -296,6 +296,23 @@ async def test_the_cash_flow_and_an_expected_month(seeded_client, fixed_clock):
     assert coming.label.startswith(f"Looked up what's expected in {fixed_clock.today:%b %Y}:")
     assert coming.content["coming_in_from_invoices"]["total"] == dollars(expected["coming_in"]["total_cents"])
     assert coming.content["going_out_to_bills"]["first"][0]["ref"].startswith("bill:")
+    # Each invoice and bill behind it carries its muted line, as in the lists (R60).
+    invoices = {i["id"]: i for i in seeded_client.get("/api/invoices").json()}
+    bills = {b["id"]: b for b in seeded_client.get("/api/bills").json()}
+    rows = coming.content["coming_in_from_invoices"]["first"] + coming.content["going_out_to_bills"]["first"]
+    _, records = evidence.based_on(
+        " ".join(f"[[{r['ref']}]]" for r in rows), evidence.looked_up([tool_message(coming)])
+    )
+    today = fixed_clock.today.isoformat()
+    lines = []
+    for item in expected["coming_in"]["items"]:
+        invoice = invoices[item["id"]]
+        lines.append(f"{invoice['organization']['name']} · {books.INVOICE_SHOWN[invoice['shows_as']]}")
+    for item in expected["going_out"]["items"]:
+        bill = bills[item["id"]]
+        lines.append(f"{bill['organization']['name']} · {'Overdue' if bill['due_date'] < today else 'Unpaid'}")
+    assert [r["line"] for r in records] == lines
+    assert {"Overdue", "Unpaid"} <= {line.rsplit(" · ", 1)[1] for line in lines}
 
 
 async def test_the_money_section(seeded_client):
@@ -354,6 +371,10 @@ async def test_the_books_records_are_marked_with_their_lines(seeded_client):
         ("quote", quote["name"], f"{quote['organization']['name']} · {quote['shows_as']}"),
         ("product", product["name"], product["unit_price"]),
     ]
+
+
+def tool_message(outcome) -> dict:
+    return {"role": "tool", "content": books_result(outcome.content)}
 
 
 def books_result(content) -> str:

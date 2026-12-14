@@ -298,7 +298,8 @@ def cash_ahead(asked: Asked, _match: re.Match) -> Reply:
 def decline_issuing(asked: Asked, match: re.Match) -> Reply:
     return Reply(
         "I can't issue invoices: I only read the books. "
-        f"Open the invoice for {match.group(1).strip()} in Accountable and issue it from its page."
+        f"In Accountable, open Sales, then Invoices, find the invoice for {match.group(1).strip()} "
+        "and issue it from its page."
     )
 
 

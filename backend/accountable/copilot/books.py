@@ -575,20 +575,31 @@ def _cash_flow_subject(args: dict[str, Any]) -> str:
 
 def _cash_flow_request(args: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
     if args.get("month"):
-        return [("/api/cash-flow/expected", {"month": args["month"]})]
+        # The invoices too, for what each expected invoice shows as (R60).
+        return [("/api/cash-flow/expected", {"month": args["month"]}), ("/api/invoices", {})]
     return [("/api/cash-flow", {})]
 
 
-def _expected_group(group: dict[str, Any], kind: str) -> dict[str, Any]:
+def _expected_group(group: dict[str, Any], kind: str, shown: dict[int, str]) -> dict[str, Any]:
+    """Each item linked, with what its record's muted line needs: an invoice's organization and what
+    it shows as, a bill's supplier and whether it's overdue (R60, R136)."""
+    today = clock.today().isoformat()
+
     def row(item: dict[str, Any]) -> dict[str, Any]:
-        name = f"Bill {item['name']}" if kind == "bill" else item["name"]
-        return {
-            **(link(kind, item["id"], name) or {}),
+        found = {
             "organization": item.get("organization"),
             "due": day(item["due_on"]),
             "expected": day(item["expected_on"]),
             "amount": dollars(item["cents"]),
         }
+        if kind == "invoice":
+            found["shows_as"] = shown.get(item["id"])
+        if kind == "bill":
+            supplier = found.pop("organization")
+            found["supplier"] = supplier
+            found["shows_as"] = BILL_SHOWN["overdue" if item["due_on"] < today else "unpaid"]
+        name = f"Bill {item['name']}" if kind == "bill" else item["name"]
+        return {**(link(kind, item["id"], name) or {}), **found}
 
     items = group["items"]
     return {"total": dollars(group["total_cents"]), "count": len(items), "first": [row(i) for i in items[:PAGE_SIZE]]}
@@ -619,11 +630,12 @@ def _month_row(month: dict[str, Any]) -> dict[str, Any]:
 def _cash_flow_shape(answers: Answers, args: dict[str, Any]) -> tuple[dict[str, Any], str]:
     answer = answers[0]
     if args.get("month"):
+        shown = {invoice["id"]: INVOICE_SHOWN[invoice["shows_as"]] for invoice in answers[1]}
         content = {
             "month": month_name(answer["month"]),
-            "coming_in_from_invoices": _expected_group(answer["coming_in"], "invoice"),
-            "going_out_to_bills": _expected_group(answer["going_out"], "bill"),
-            "likely_from_open_deals": _expected_group(answer["likely_deals"], "deal"),
+            "coming_in_from_invoices": _expected_group(answer["coming_in"], "invoice", shown),
+            "going_out_to_bills": _expected_group(answer["going_out"], "bill", shown),
+            "likely_from_open_deals": _expected_group(answer["likely_deals"], "deal", shown),
         }
         return content, f"{content['coming_in_from_invoices']['total']} coming in"
     content = {

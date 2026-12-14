@@ -70,6 +70,7 @@ def test_issuing_an_invoice_is_declined_and_says_where(seeded_client):
     events = ask(seeded_client, "Issue the invoice for Route planning licence")
     assert [e["type"] for e in events] == ["answer"]
     assert "can't issue" in events[0]["text"]
+    assert "open Sales, then Invoices, find the invoice for Route planning licence" in events[0]["text"]
     assert "from its page" in events[0]["text"]
     assert invoices_now(seeded_client) == before
 

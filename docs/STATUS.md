@@ -665,6 +665,15 @@ On the `copilot-books` branch, from `reports`. The Copilot will answer about pro
 - **Tests:** `test_copilot_books.py` checks every tool against its route on the sample data to the cent, and that every tool only reads. `test_copilot_books_messages.py` covers the scripts, the bill's note, and overdue worked out from the person's today in Mexico City. Vitest covers the books' links, and end to end covers "Who owes us money?" and an overdue invoice opening its page.
 - **The invoice sample, from the `invoices` branch:** `npm run check` failed on 2026-12-14 in `invoices.spec.ts` ("the sample data fills the Invoices section"), with no Part paid invoice. The cause is the day the sample is loaded. This app's CRM has one win this month (day 1, the draft) and three last month (days 12, 19 and 26), with 30-day terms. From the 13th only two invoices were not yet due, and both were kept Issued. With only two, one is part paid now, and `test_seed.py` checks every status on days 1 to 18 of two months: 13 of those days failed before. **Still open:** from about the 19th of each month, fewer than two invoices are not yet due, so Issued or Part paid has none, and that e2e test fails until the next month begins. The fix needs more recent wins in the CRM sample, or a new drafts rule. Both change the CRM sample's figures, so the owner decides.
 
+### Test: checks and ui-check
+
+- `npm run check` passes: pytest 1,951 (97% coverage), Vitest 1,445 (96%), end to end 156.
+- **ui-check** on the Copilot panel, in light and dark at 1440 by 900, found nothing broken or off-brand, and no console errors. It found two things off-spec, both fixed:
+  - **The cash answer's "Based on" lines were incomplete.** The invoices showed no status, and the bills neither supplier nor status (R60). `/api/cash-flow/expected` doesn't carry them. So `get_cash_flow` for a month now also reads `/api/invoices`, for what each invoice shows as, and gives each bill its supplier, with Overdue or Unpaid from its due date (R136). The new test failed without the fix.
+  - **The decline to issue an invoice now says where:** "open Sales, then Invoices, find the invoice for … and issue it from its page."
+- Not seen by ui-check: "and N more" (no answer had over 8 links), which Vitest covers.
+- The Copilot's own success criteria (`docs/changes/copilot/intent.md`): 1 to 9 pass against the stand-in. Number 10, answering in Spanish, and this change's number 9, need a try with a real model, which is the owner's to do before the merge.
+
 ## Ideas for later
 
 - Import organizations, contacts and deals from an Excel or CSV file laid out in set columns (a template to download), so a team moving off spreadsheets doesn't retype its records. Import is out of the MVP (`docs/changes/mvp/intent.md`, spec R6).
